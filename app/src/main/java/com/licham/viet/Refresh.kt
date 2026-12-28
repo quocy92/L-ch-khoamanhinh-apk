@@ -10,6 +10,8 @@ import androidx.work.*
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import java.time.ZonedDateTime
+import java.time.temporal.ChronoUnit
 import java.util.concurrent.TimeUnit
 
 object Scheduler {
@@ -18,13 +20,17 @@ object Scheduler {
 
     fun schedule(context: Context) {
         val am = context.getSystemService(AlarmManager::class.java)
-        val next = LunarCalendar.today().plusDays(1).atStartOfDay(LunarCalendar.zone)
-            .toInstant().toEpochMilli() + 1_000
+        // Mốc kế tiếp: đầu giờ âm (giờ lẻ) cho widget giờ, hoặc 0h00
+        val now = ZonedDateTime.now(LunarCalendar.zone)
+        var time = now.truncatedTo(ChronoUnit.HOURS).plusHours(1)
+        while (time.hour != 0 && time.hour % 2 == 0) time = time.plusHours(1)
+        val next = time.toInstant().toEpochMilli() + 1_000
+        val type = if (time.hour == 0) AlarmManager.RTC_WAKEUP else AlarmManager.RTC
         val pi = PendingIntent.getBroadcast(context, 0,
             Intent(context, MidnightAlarmReceiver::class.java),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
-        if (canExact(context)) am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, next, pi)
-        else am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, next, pi)
+        if (canExact(context)) am.setExactAndAllowWhileIdle(type, next, pi)
+        else am.setAndAllowWhileIdle(type, next, pi)
 
         // Dự phòng khi hệ thống trì hoãn hoặc huỷ báo thức
         WorkManager.getInstance(context).enqueueUniquePeriodicWork("refresh",

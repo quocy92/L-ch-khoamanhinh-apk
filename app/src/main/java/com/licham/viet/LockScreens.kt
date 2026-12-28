@@ -29,7 +29,7 @@ import kotlinx.coroutines.withContext
 private val SOLID = listOf(0xFF263238, 0xFF0F3D33, 0xFF3E2723, 0xFF1A237E, 0xFF7F0000, 0xFFEFE3C8, 0xFFFFFFFF)
 
 @Composable
-private fun Choices(names: List<String>, selected: Int, onPick: (Int) -> Unit) =
+fun Choices(names: List<String>, selected: Int, onPick: (Int) -> Unit) =
     Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         names.forEachIndexed { i, name ->
             if (i == selected) Button({ onPick(i) }) { Text(name) }
@@ -144,6 +144,8 @@ fun LockScreen() {
         key(version) {
             Text("Kiểu hiển thị")
             Choices(listOf("Tờ lịch đầy đủ", "Tối giản"), if (store.minimal) 1 else 0) { change { store.minimal = it == 1 } }
+            Text("Nền tờ lịch")
+            Choices(listOf("Đặc", "Trong suốt"), if (store.clear) 1 else 0) { change { store.clear = it == 1 } }
             ThemeRow(store.theme) { change { store.theme = it } }
             Text("Nền con giáp")
             val zodiacNames = listOf("Năm nay") + ZODIAC.map { "${it.second} ${it.first}" }

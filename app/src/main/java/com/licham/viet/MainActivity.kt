@@ -67,6 +67,8 @@ fun CalendarScreen() {
     val scope = rememberCoroutineScope()
     var today by remember { mutableStateOf(LunarCalendar.today()) }
     var selected by remember { mutableStateOf(today) }
+    var picking by remember { mutableStateOf(false) }
+    if (picking) MonthPicker(selected, { picking = false }) { selected = it; picking = false }
 
     LifecycleResumeEffect(Unit) {
         val now = LunarCalendar.today()
@@ -82,18 +84,20 @@ fun CalendarScreen() {
             verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 TextButton({ selected = selected.minusMonths(1) }) { Text("‹", fontSize = 28.sp) }
-                Text("Tháng ${selected.monthValue}/${selected.year}", Modifier.weight(1f),
+                Text("Tháng ${selected.monthValue}/${selected.year} ▾",
+                    Modifier.weight(1f).clickable { picking = true },
                     style = MaterialTheme.typography.titleLarge)
                 TextButton({ selected = today }) { Text("Hôm nay") }
                 TextButton({ selected = selected.plusMonths(1) }) { Text("›", fontSize = 28.sp) }
             }
             MonthView(selected, today) { selected = it }
             DayCard(selected)
+            ConvertCard { selected = it }
             Card(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text("Widget", style = MaterialTheme.typography.titleMedium)
-                    Text("Nhấn giữ màn hình chính > Tiện ích > Lịch Như Ý, chọn 2x1, 2x2, 4x2 hoặc 4x4. " +
-                        "Nếu widget chưa đổi ngày, bấm nút cập nhật và cho phép ứng dụng chạy nền trong cài đặt pin.")
+                    Text("Nhấn giữ màn hình chính > Tiện ích > Lịch Như Ý để thêm: Lịch ngày, Đếm ngược Tết, " +
+                        "Thầy dặn, Ngày và giờ, Lịch tháng.")
                     Button({ scope.launch { refreshAllWidgets(context) } }) { Text("Cập nhật widget ngay") }
                     if (Build.VERSION.SDK_INT >= 31 && !Scheduler.canExact(context)) {
                         OutlinedButton({

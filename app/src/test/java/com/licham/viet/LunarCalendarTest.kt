@@ -21,6 +21,16 @@ class LunarCalendarTest {
         check(2025, 7, 25, LunarDate(1, 6, 2025, true))
     }
 
+    @Test fun widgetsAndConvert() {
+        val d = LocalDate.of(2026, 12, 28)
+        assertEquals("Trực Kiến: hợp Xuất hành.", LunarCalendar.advice(d))
+        assertEquals("Giờ Kỷ Hợi · hắc đạo", LunarCalendar.hourText(d, 22))
+        assertEquals(LocalDate.of(2027, 2, 6), LunarCalendar.nextTet(d))
+        assertEquals(d, LunarCalendar.toSolar(20, 11, 2026, false))
+        assertEquals(LocalDate.of(2025, 7, 25), LunarCalendar.toSolar(1, 6, 2025, true))
+        assertEquals(null, LunarCalendar.toSolar(30, 1, 2025, true))
+    }
+
     @Test fun midAutumn() = check(2026, 9, 25, LunarDate(15, 8, 2026, false))
 
     @Test fun canChi() {

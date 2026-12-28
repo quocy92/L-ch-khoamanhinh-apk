@@ -119,6 +119,43 @@ object LunarCalendar {
     /** Tiết khí đang diễn ra tính đến hết ngày d. */
     fun solarTerm(d: LocalDate) = TERMS[(sunLongitude(jdn(d) + 1) / 15).toInt()]
 
+    private val TRUC = listOf("Kiến" to "Xuất hành", "Trừ" to "Dọn dẹp, chữa bệnh", "Mãn" to "Cầu tài, lễ bái",
+        "Bình" to "Sửa sang nhà cửa", "Định" to "Ký kết, nhập học", "Chấp" to "Xây dựng, trồng cây",
+        "Phá" to "Phá dỡ đồ cũ", "Nguy" to "Cúng lễ, cẩn thận đi xa", "Thành" to "Khai trương, cưới hỏi",
+        "Thu" to "Thu hoạch, thu tiền", "Khai" to "Mở hàng, động thổ", "Bế" to "Đắp đập, cất giữ")
+
+    /** Lời dặn theo Trực: chi ngày so với chi tháng tiết khí. */
+    fun advice(d: LocalDate): String {
+        val monthChi = (((sunLongitude(jdn(d) + 1) + 45) % 360 / 30).toInt() + 2) % 12
+        val t = TRUC[((jdn(d) + 1) % 12 - monthChi + 12) % 12]
+        return "Trực ${t.first}: hợp ${t.second}."
+    }
+
+    /** Ví dụ "Giờ Kỷ Hợi · hắc đạo" cho giờ đồng hồ hour (0-23). */
+    fun hourText(d: LocalDate, hour: Int): String {
+        val chi = (hour + 1) / 2 % 12
+        // 23h đã thuộc giờ Tý của ngày hôm sau
+        val day = if (hour == 23) d.plusDays(1) else d
+        val can = ((jdn(day) + 9) % 10 * 2 + chi) % 10
+        val good = HOANG_DAO[(jdn(day) + 1) % 12 % 6][chi] == '1'
+        return "Giờ ${CAN[can]} ${CHI[chi]} · ${if (good) "hoàng đạo" else "hắc đạo"}"
+    }
+
+    fun goodHourNames(d: LocalDate): String {
+        val row = HOANG_DAO[(jdn(d) + 1) % 12 % 6]
+        return (0..11).filter { row[it] == '1' }.joinToString { CHI[it] }
+    }
+
+    fun nextTet(from: LocalDate): LocalDate = generateSequence(from) { it.plusDays(1) }
+        .first { val l = toLunar(it); l.day == 1 && l.month == 1 && !l.leap }
+
+    /** Âm -> Dương. Trả về null nếu ngày âm không tồn tại. */
+    fun toSolar(day: Int, month: Int, year: Int, leap: Boolean): LocalDate? {
+        val want = LunarDate(day, month, year, leap)
+        val start = LocalDate.of(year, 1, 1)
+        return (0L..430L).asSequence().map { start.plusDays(it) }.firstOrNull { toLunar(it) == want }
+    }
+
     fun holiday(d: LocalDate): String? {
         val l = toLunar(d)
         val lunar = if (l.leap) null else mapOf("1/1" to "Tết Nguyên Đán", "15/1" to "Rằm tháng Giêng",

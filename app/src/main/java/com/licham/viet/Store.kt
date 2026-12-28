@@ -26,6 +26,7 @@ class Store(context: Context) {
     var zodiac: Int get() = int("zodiac", -1); set(v) = put("zodiac", v)
     var color: Int get() = int("color", 0xFF263238.toInt()); set(v) = put("color", v)
     var center: Boolean get() = p.getBoolean("center", false); set(v) = p.edit().putBoolean("center", v).apply()
+    var clear: Boolean get() = p.getBoolean("clear", false); set(v) = p.edit().putBoolean("clear", v).apply()
     var auto: Boolean get() = p.getBoolean("auto", true); set(v) = p.edit().putBoolean("auto", v).apply()
     var appliedDay: Long get() = p.getLong("applied", -1); set(v) = p.edit().putLong("applied", v).apply()
 
