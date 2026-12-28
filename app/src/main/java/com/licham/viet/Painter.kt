@@ -1,0 +1,168 @@
+package com.licham.viet
+
+import android.content.Context
+import android.graphics.*
+import java.time.LocalDate
+import kotlin.math.max
+
+class Palette(val name: String, val head: Int, val deep: Int, val paper: Int)
+
+val PALETTES = listOf(
+    Palette("Đỏ son", 0xFFC62828.toInt(), 0xFF5D0B0B.toInt(), 0xFFFFFCF5.toInt()),
+    Palette("Đỏ Tết", 0xFFB71C1C.toInt(), 0xFF7F1010.toInt(), 0xFFFFE9A8.toInt()),
+    Palette("Đêm", 0xFF2B2F36.toInt(), 0xFF0E1013.toInt(), 0xFFF2F2F2.toInt()),
+    Palette("Giấy dó", 0xFF5D4037.toInt(), 0xFF2E1C16.toInt(), 0xFFF3E8D3.toInt()),
+    Palette("Ngọc bích", 0xFF1B5E46.toInt(), 0xFF082A20.toInt(), 0xFFF0F8F4.toInt()),
+    Palette("Biển", 0xFF1C3664.toInt(), 0xFF07142B.toInt(), 0xFFF0F5FC.toInt()),
+    Palette("Hoa đào", 0xFFD4607A.toInt(), 0xFF7A2A41.toInt(), 0xFFFFF3F6.toInt()),
+)
+val TEMPLATES = listOf("Cổ điển", "Lịch bloc", "Âm lịch lớn")
+val ZODIAC = listOf("Tý" to "🐀", "Sửu" to "🐂", "Dần" to "🐅", "Mão" to "🐈", "Thìn" to "🐉", "Tỵ" to "🐍",
+    "Ngọ" to "🐎", "Mùi" to "🐐", "Thân" to "🐒", "Dậu" to "🐓", "Tuất" to "🐕", "Hợi" to "🐖")
+
+private val QUOTES = listOf("Thất bại là mẹ thành công.", "Chị ngã em nâng.", "Có công mài sắt, có ngày nên kim.",
+    "Ăn quả nhớ kẻ trồng cây.", "Một cây làm chẳng nên non.", "Đi một ngày đàng, học một sàng khôn.",
+    "Lá lành đùm lá rách.", "Uống nước nhớ nguồn.", "Kiến tha lâu cũng đầy tổ.", "Học thầy không tày học bạn.")
+private const val GOLD = 0xFFE9C46A.toInt()
+private const val INK = 0xFF1E1E1E.toInt()
+
+fun weekday(d: LocalDate) = if (d.dayOfWeek.value == 7) "CHỦ NHẬT"
+else listOf("HAI", "BA", "TƯ", "NĂM", "SÁU", "BẢY")[d.dayOfWeek.value - 1].let { "THỨ $it" }
+
+/** Vẽ tờ lịch: dùng chung cho xem trước và hình nền khoá để hai nơi giống nhau. */
+object Painter {
+    private fun paint(color: Int) = Paint(Paint.ANTI_ALIAS_FLAG).apply { this.color = color }
+
+    private fun Canvas.text(s: String, x: Float, y: Float, size: Float, color: Int,
+                            maxW: Float = 10000f, bold: Boolean = false) {
+        val p = paint(color).apply {
+            textSize = size
+            textAlign = Paint.Align.CENTER
+            typeface = Typeface.create(Typeface.SERIF, if (bold) Typeface.BOLD else Typeface.NORMAL)
+        }
+        val width = p.measureText(s)
+        if (width > maxW) p.textSize = size * maxW / width
+        drawText(s, x, y, p)
+    }
+
+    /** Một tờ lịch đơn lẻ, tỉ lệ rộng:cao = 5:6. */
+    fun sheet(context: Context, d: LocalDate, width: Int): Bitmap {
+        val store = Store(context)
+        val bmp = Bitmap.createBitmap(width, width * 6 / 5, Bitmap.Config.ARGB_8888)
+        drawSheet(Canvas(bmp), store, d, RectF(0f, 0f, width.toFloat(), bmp.height.toFloat()))
+        return bmp
+    }
+
+    private fun drawSheet(c: Canvas, store: Store, d: LocalDate, r: RectF) {
+        val pal = PALETTES[store.theme.coerceIn(PALETTES.indices)]
+        val w = r.width()
+        val h = r.height()
+        val x = r.centerX()
+        fun y(f: Float) = r.top + h * f
+        val round = w * 0.045f
+        c.drawRoundRect(r, round, round, paint(pal.head))
+        c.drawRoundRect(RectF(r.left, y(0.1f), r.right, r.bottom), round, round, paint(pal.paper))
+        c.drawRect(r.left, y(0.1f), r.right, y(0.14f), paint(pal.paper))
+        c.text("THÁNG ${d.monthValue}  •  ${d.year}", x, y(0.068f), w * 0.05f, Color.WHITE, bold = true)
+        if (store.template == 1) for (i in 1..6)
+            c.drawCircle(r.left + w * i / 7, y(0.018f), w * 0.013f, paint(GOLD))
+
+        val l = LunarCalendar.toLunar(d)
+        val lunarBig = store.template == 2
+        val full = LunarCalendar.toLunar(d.plusDays((30 - l.day).toLong())).day == 30
+        c.text(if (lunarBig) "${l.day}" else "${d.dayOfMonth}", x, y(0.39f), w * 0.34f, INK, bold = true)
+        c.text(if (lunarBig) "Âm lịch tháng ${l.text.substringAfter('/')}" else weekday(d),
+            x, y(0.475f), w * 0.065f, INK, w * 0.9f, true)
+        val note = store.events.firstOrNull { it.on(d) }?.name ?: LunarCalendar.holiday(d)
+        c.text(note ?: "“${QUOTES[Math.floorMod(d.toEpochDay(), QUOTES.size.toLong()).toInt()]}”",
+            x, y(0.545f), w * 0.044f, if (note != null) pal.head else Color.GRAY, w * 0.9f)
+        c.drawRect(r.left + w * 0.04f, y(0.58f), r.right - w * 0.04f, y(0.582f), paint(Color.LTGRAY))
+
+        val left = r.left + w * 0.17f
+        val right = r.right - w * 0.17f
+        val small = w * 0.042f
+        val colW = w * 0.3f
+        c.text("Tháng ${l.text.substringAfter('/')}", left, y(0.645f), small, Color.DKGRAY, colW)
+        c.text(if (full) "Đủ" else "Thiếu", left, y(0.695f), small, INK, colW, true)
+        c.text("Năm ${LunarCalendar.canChiYear(l)}", left, y(0.745f), small, Color.DKGRAY, colW)
+        c.text(if (lunarBig) "DƯƠNG LỊCH" else "ÂM LỊCH", x, y(0.645f), w * 0.036f, Color.GRAY)
+        c.text(if (lunarBig) "${d.dayOfMonth}/${d.monthValue}" else "${l.day}", x, y(0.74f),
+            w * 0.11f, pal.head, colW, true)
+        c.text("Ngày ${LunarCalendar.canChiDay(d)}", right, y(0.645f), small, Color.DKGRAY, colW)
+        c.text("Tháng ${LunarCalendar.canChiMonth(l)}", right, y(0.695f), small, Color.DKGRAY, colW)
+        c.text(weekday(d), right, y(0.745f), small, INK, colW, true)
+
+        val hours = LunarCalendar.goodHours(d).split(", ")
+        c.text("Giờ hoàng đạo", x, y(0.825f), small, pal.head, bold = true)
+        hours.chunked(3).forEachIndexed { i, row ->
+            c.text(row.joinToString("  •  "), x, y(0.875f + i * 0.042f), w * 0.037f, Color.DKGRAY, w * 0.92f)
+        }
+        c.text("Tiết ${LunarCalendar.solarTerm(d)}", x, y(0.975f), w * 0.037f, Color.GRAY)
+    }
+
+    /** Toàn bộ hình nền màn hình khoá. */
+    fun wallpaper(context: Context, d: LocalDate, w: Int, h: Int): Bitmap {
+        val store = Store(context)
+        val pal = PALETTES[store.theme.coerceIn(PALETTES.indices)]
+        val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+        val c = Canvas(bmp)
+        fun gradient(top: Int, bottom: Int) = c.drawPaint(Paint().apply {
+            shader = LinearGradient(0f, 0f, 0f, h.toFloat(), top, bottom, Shader.TileMode.CLAMP)
+        })
+        val photo = if (store.background == 3) decodePhoto(store, max(w, h)) else null
+        when {
+            photo != null -> {
+                val s = max(w.toFloat() / photo.width, h.toFloat() / photo.height)
+                val dx = (w - photo.width * s) / 2
+                val dy = (h - photo.height * s) / 2
+                c.drawBitmap(photo, null, RectF(dx, dy, w - dx, h - dy), Paint(Paint.FILTER_BITMAP_FLAG))
+            }
+            store.background == 2 -> c.drawColor(store.color)
+            store.background == 1 -> gradient(pal.head, pal.deep)
+            else -> {
+                gradient(0xFFB71C1C.toInt(), 0xFF4A0808.toInt())
+                val dot = paint(0x44E9C46A)
+                for (i in 0 until 40) c.drawCircle((i * 397 % w).toFloat(), (i * 911 % h).toFloat(), w * 0.006f, dot)
+            }
+        }
+
+        val sheetW = w * 0.76f
+        val sheetH = if (store.minimal) sheetW * 0.48f else sheetW * 1.2f
+        val top = if (store.center) (h - sheetH) / 2 + h * 0.06f else h * 0.9f - sheetH
+        val x = w / 2f
+        if (store.background == 0) {
+            val chi = if (store.zodiac >= 0) store.zodiac
+            else (LunarCalendar.toLunar(d).year + 8) % 12
+            val radius = w * 0.11f
+            val cy = top - radius * 0.7f
+            c.drawCircle(x, cy, radius * 1.1f, paint(GOLD))
+            c.drawCircle(x, cy, radius, paint(0xFF8E1414.toInt()))
+            c.text(ZODIAC[chi].second, x, cy + radius * 0.12f, radius * 1.1f, Color.WHITE)
+        }
+        val rect = RectF((w - sheetW) / 2, top, (w + sheetW) / 2, top + sheetH)
+        if (!store.minimal) drawSheet(c, store, d, rect) else {
+            val l = LunarCalendar.toLunar(d)
+            c.drawRoundRect(rect, w * 0.04f, w * 0.04f, paint(0x88000000.toInt()))
+            listOf(rect.left + sheetW * 0.26f, rect.right - sheetW * 0.26f).forEachIndexed { i, cx ->
+                val color = if (i == 0) Color.WHITE else GOLD
+                c.text(if (i == 0) "DƯƠNG LỊCH" else "ÂM LỊCH", cx, top + sheetH * 0.2f, w * 0.028f, color)
+                c.text("${if (i == 0) d.dayOfMonth else l.day}", cx, top + sheetH * 0.55f, w * 0.14f, color, bold = true)
+                c.text("Tháng ${if (i == 0) "${d.monthValue}" else l.text.substringAfter('/')}",
+                    cx, top + sheetH * 0.72f, w * 0.035f, color, bold = true)
+                c.text(if (i == 0) weekday(d) else "Năm ${LunarCalendar.canChiYear(l)}",
+                    cx, top + sheetH * 0.87f, w * 0.03f, color, sheetW * 0.45f)
+            }
+            c.drawRect(x - 1, top + sheetH * 0.15f, x + 1, top + sheetH * 0.85f, paint(0x66FFFFFF))
+        }
+        return bmp
+    }
+
+    private fun decodePhoto(store: Store, target: Int): Bitmap? {
+        if (!store.photo.exists()) return null
+        val o = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        BitmapFactory.decodeFile(store.photo.path, o)
+        var sample = 1
+        while (max(o.outWidth, o.outHeight) / (sample * 2) >= target) sample *= 2
+        return BitmapFactory.decodeFile(store.photo.path, BitmapFactory.Options().apply { inSampleSize = sample })
+    }
+}
