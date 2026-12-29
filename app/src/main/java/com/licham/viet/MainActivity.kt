@@ -1,3 +1,79 @@
+package com.licham.viet
+
+import android.os.Bundle
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.LifecycleResumeEffect
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import java.time.LocalDate
+
+class MainActivity : ComponentActivity() {
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        setContent {
+            MaterialTheme(lightColorScheme(primary = Color(0xFF00796B),
+                primaryContainer = Color(0xFFB2DFDB),
+                surface = Color(0xFFFFF7EC), background = Color(0xFFFFF7EC))) { App() }
+        }
+    }
+}
+
+@Composable
+fun App() {
+    var tab by rememberSaveable { mutableIntStateOf(0) }
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    LifecycleResumeEffect(Unit) {
+        Scheduler.schedule(context)
+        scope.launch(Dispatchers.Default) {
+            refreshAllWidgets(context.applicationContext)
+            LockWallpaper.refresh(context.applicationContext)
+            Reminders.sync(context.applicationContext)
+        }
+        onPauseOrDispose { }
+    }
+    Column(Modifier.fillMaxSize()) {
+        Box(Modifier.weight(1f).consumeWindowInsets(WindowInsets.navigationBars)) {
+            when (tab) { 0 -> TodayScreen(); 1 -> EventsScreen(); else -> LockScreen() }
+        }
+        NavigationBar(
+            modifier = Modifier.background(Color.White).navigationBarsPadding().height(60.dp),
+            containerColor = Color.White,
+            windowInsets = WindowInsets(0)
+        ) {
+            listOf(Triple(R.drawable.tab_day, "Lịch", 0), Triple(R.drawable.tab_event, "Sự kiện", 1),
+                Triple(R.drawable.tab_lock, "Màn Khóa", 2)).forEach { (icon, name, i) ->
+                NavigationBarItem(tab == i, { tab = i }, { Icon(painterResource(icon), null, Modifier.size(24.dp)) },
+                    label = { Text(name, fontSize = 12.sp) },
+                    colors = NavigationBarItemDefaults.colors(unselectedIconColor = Color.Black,
+                        unselectedTextColor = Color.Black))
+            }
+        }
+    }
+}
+
 @Composable
 fun DayCard(d: LocalDate) {
     val context = LocalContext.current
@@ -22,7 +98,6 @@ fun DayCard(d: LocalDate) {
             modifier = Modifier.padding(18.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            // Header: Tóm tắt ngày (i)
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     text = "Tóm tắt ngày",
@@ -50,13 +125,12 @@ fun DayCard(d: LocalDate) {
                 )
             }
 
-            // Vòng tròn đánh giá + ĐÁNH GIÁ NGÀY
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(14.dp)
             ) {
                 Box(modifier = Modifier.size(46.dp), contentAlignment = Alignment.Center) {
-                    androidx.compose.foundation.Canvas(modifier = Modifier.fillMaxSize()) {
+                    Canvas(modifier = Modifier.fillMaxSize()) {
                         val stroke = 5.dp.toPx()
                         val segments = 8
                         val gap = 10f
@@ -68,10 +142,7 @@ fun DayCard(d: LocalDate) {
                                 startAngle = -90f + i * (sweep + gap),
                                 sweepAngle = sweep,
                                 useCenter = false,
-                                style = androidx.compose.ui.graphics.drawscope.Stroke(
-                                    width = stroke,
-                                    cap = androidx.compose.ui.graphics.StrokeCap.Round
-                                )
+                                style = Stroke(width = stroke, cap = StrokeCap.Round)
                             )
                         }
                     }
@@ -93,7 +164,6 @@ fun DayCard(d: LocalDate) {
                 }
             }
 
-            // Mô tả ngắn & lời khuyên
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(summary.subtitle, fontSize = 14.sp, color = valueColor)
                 Text(summary.adviceNote, fontSize = 14.sp, color = labelColor)
@@ -101,26 +171,23 @@ fun DayCard(d: LocalDate) {
 
             HorizontalDivider(color = Color(0xFFE5E7E1))
 
-            // Bảng thông tin 2 cột
             val labelWidth = 96.dp
 
-            // 1. Nên làm
             Row(Modifier.fillMaxWidth()) {
                 Text("Nên làm", Modifier.width(labelWidth), color = labelColor, fontSize = 14.sp)
                 Text(summary.shouldDo, Modifier.weight(1f), color = valueColor, fontSize = 14.sp)
             }
 
-            // 2. Việc kỵ
             Row(Modifier.fillMaxWidth()) {
                 Text("Việc kỵ", Modifier.width(labelWidth), color = labelColor, fontSize = 14.sp)
                 Column(Modifier.weight(1f)) {
                     Text(
-                        text = androidx.compose.ui.text.buildAnnotatedString {
-                            pushStyle(androidx.compose.ui.text.SpanStyle(fontWeight = FontWeight.Bold, color = valueColor))
+                        text = buildAnnotatedString {
+                            pushStyle(SpanStyle(fontWeight = FontWeight.Bold, color = valueColor))
                             append(summary.avoidMain)
                             pop()
                             append(" ")
-                            pushStyle(androidx.compose.ui.text.SpanStyle(color = labelColor))
+                            pushStyle(SpanStyle(color = labelColor))
                             append(summary.avoidNote)
                             pop()
                         },
@@ -129,7 +196,6 @@ fun DayCard(d: LocalDate) {
                 }
             }
 
-            // 3. Ngày kỵ + Xem ý nghĩa
             Row(Modifier.fillMaxWidth()) {
                 Text("Ngày kỵ", Modifier.width(labelWidth), color = labelColor, fontSize = 14.sp)
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -164,28 +230,27 @@ fun DayCard(d: LocalDate) {
 
             HorizontalDivider(color = Color(0xFFE5E7E1))
 
-            // 4. Giờ tốt
             Column(Modifier.fillMaxWidth().clickable { showAllHours = !showAllHours }) {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     Text("Giờ tốt", Modifier.width(labelWidth), color = labelColor, fontSize = 14.sp)
                     Text(
-                        text = androidx.compose.ui.text.buildAnnotatedString {
+                        text = buildAnnotatedString {
                             val firstParts = summary.goodHoursHighlight.first.split(" ")
-                            pushStyle(androidx.compose.ui.text.SpanStyle(fontWeight = FontWeight.Bold, color = highlightOrange))
+                            pushStyle(SpanStyle(fontWeight = FontWeight.Bold, color = highlightOrange))
                             append(firstParts.first())
                             pop()
                             if (firstParts.size > 1) {
-                                pushStyle(androidx.compose.ui.text.SpanStyle(color = labelColor))
+                                pushStyle(SpanStyle(color = labelColor))
                                 append(" " + firstParts.drop(1).joinToString(" "))
                                 pop()
                             }
                             append(" · ")
                             val secondParts = summary.goodHoursHighlight.second.split(" ")
-                            pushStyle(androidx.compose.ui.text.SpanStyle(fontWeight = FontWeight.Bold, color = valueColor))
+                            pushStyle(SpanStyle(fontWeight = FontWeight.Bold, color = valueColor))
                             append(secondParts.first())
                             pop()
                             if (secondParts.size > 1) {
-                                pushStyle(androidx.compose.ui.text.SpanStyle(color = labelColor))
+                                pushStyle(SpanStyle(color = labelColor))
                                 append(" " + secondParts.drop(1).joinToString(" "))
                                 pop()
                             }
@@ -204,22 +269,21 @@ fun DayCard(d: LocalDate) {
                 }
             }
 
-            // 5. Hướng tốt
             Column(Modifier.fillMaxWidth().clickable { showDirectionDetail = !showDirectionDetail }) {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     Text("Hướng tốt", Modifier.width(labelWidth), color = labelColor, fontSize = 14.sp)
                     Text(
-                        text = androidx.compose.ui.text.buildAnnotatedString {
-                            pushStyle(androidx.compose.ui.text.SpanStyle(fontWeight = FontWeight.Bold, color = valueColor))
+                        text = buildAnnotatedString {
+                            pushStyle(SpanStyle(fontWeight = FontWeight.Bold, color = valueColor))
                             append(summary.goodDirections.first)
                             pop()
-                            pushStyle(androidx.compose.ui.text.SpanStyle(color = labelColor))
+                            pushStyle(SpanStyle(color = labelColor))
                             append(" (Hỷ Thần) · ")
                             pop()
-                            pushStyle(androidx.compose.ui.text.SpanStyle(fontWeight = FontWeight.Bold, color = valueColor))
+                            pushStyle(SpanStyle(fontWeight = FontWeight.Bold, color = valueColor))
                             append(summary.goodDirections.second)
                             pop()
-                            pushStyle(androidx.compose.ui.text.SpanStyle(color = labelColor))
+                            pushStyle(SpanStyle(color = labelColor))
                             append(" (Tài Thần)")
                             pop()
                         },
@@ -237,7 +301,6 @@ fun DayCard(d: LocalDate) {
                 }
             }
 
-            // 6. Tuổi xung
             Row(Modifier.fillMaxWidth()) {
                 Text("Tuổi xung", Modifier.width(labelWidth), color = labelColor, fontSize = 14.sp)
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
@@ -246,7 +309,6 @@ fun DayCard(d: LocalDate) {
                 }
             }
 
-            // Sự kiện / Ngày lễ nếu có
             val dayEvents = Store(context).events.filter { it.on(d) }
             val holidayName = LunarCalendar.holiday(d)
             if (dayEvents.isNotEmpty() || holidayName != null) {
