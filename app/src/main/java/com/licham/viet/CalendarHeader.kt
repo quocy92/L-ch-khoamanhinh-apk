@@ -80,12 +80,23 @@ private fun DayCell(date: LocalDate, selected: Boolean, today: Boolean, inMonth:
     val l = LunarCalendar.toLunar(date)
     val base = if (date.dayOfWeek.value == 7) Red else Color.Black
     val text = if (selected) Color.White else base.copy(alpha = if (inMonth) 1f else 0.35f)
+    val lunarText = if (selected) Color.White.copy(alpha = 0.9f) else Color.Gray.copy(alpha = if (inMonth) 1f else 0.35f)
     val bg = if (selected) color else if (today) color.copy(alpha = 0.18f) else Color.Transparent
     Column(modifier.clip(RoundedCornerShape(8.dp)).background(bg).clickable(onClick = onClick)
-        .padding(vertical = 2.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-        Text("${date.dayOfMonth}${if (hasEvent) " ■" else ""}", color = text, fontSize = 16.sp)
+        .padding(vertical = 3.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        Text(
+            text = "${date.dayOfMonth}${if (hasEvent) " ■" else ""}",
+            color = text,
+            fontSize = 17.sp,
+            fontWeight = FontWeight.Bold // In đậm ngày dương lịch
+        )
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(if (l.day == 1) "1/${l.month}" else "${l.day}", color = text, fontSize = 11.sp)
+            Text(
+                text = if (l.day == 1) "1/${l.month}" else "${l.day}",
+                color = lunarText,
+                fontSize = 11.sp,
+                fontWeight = if (l.day == 1 || l.day == 15) FontWeight.SemiBold else FontWeight.Normal
+            )
             Text(" ●", color = if (LunarCalendar.isGoodDay(date)) Orange else Color.Gray, fontSize = 8.sp)
         }
     }
