@@ -76,7 +76,16 @@ object LunarCalendar {
         return i - 1
     }
 
-    fun toLunar(date: LocalDate): LunarDate {
+    private val cache = java.util.concurrent.ConcurrentHashMap<LocalDate, LunarDate>()
+    fun toLunar(date: LocalDate): LunarDate = cache.getOrPut(date) { computeLunar(date) }
+
+    /** Ngày hoàng đạo theo vòng Thanh Long của tháng âm. */
+    fun isGoodDay(d: LocalDate): Boolean {
+        val start = (toLunar(d).month - 1) % 6 * 2
+        return ((jdn(d) + 1) % 12 - start + 12) % 12 in setOf(0, 1, 4, 5, 7, 10)
+    }
+
+    private fun computeLunar(date: LocalDate): LunarDate {
         val day = jdn(date)
         val k = floor((day - 2415021.076998695) / 29.530588853).toInt()
         var start = newMoon(k + 1)
@@ -156,12 +165,5 @@ object LunarCalendar {
         return (0L..430L).asSequence().map { start.plusDays(it) }.firstOrNull { toLunar(it) == want }
     }
 
-    fun holiday(d: LocalDate): String? {
-        val l = toLunar(d)
-        val lunar = if (l.leap) null else mapOf("1/1" to "Tết Nguyên Đán", "15/1" to "Rằm tháng Giêng",
-            "10/3" to "Giỗ Tổ Hùng Vương", "15/4" to "Phật Đản", "5/5" to "Tết Đoan Ngọ",
-            "15/7" to "Vu Lan", "15/8" to "Tết Trung Thu", "23/12" to "Ông Công Ông Táo")["${l.day}/${l.month}"]
-        return lunar ?: mapOf("1/1" to "Tết Dương lịch", "30/4" to "Giải phóng miền Nam",
-            "1/5" to "Quốc tế Lao động", "2/9" to "Quốc khánh")["${d.dayOfMonth}/${d.monthValue}"]
-    }
+    fun holiday(d: LocalDate): String? = HOLIDAYS.firstOrNull { it.on(d) }?.name
 }

@@ -13,34 +13,6 @@ import java.time.LocalDate
 private val YEARS = 1900..2100
 
 @Composable
-fun MonthPicker(current: LocalDate, onClose: () -> Unit, onPick: (LocalDate) -> Unit) {
-    var year by remember { mutableStateOf(current.year.toString()) }
-    val y = year.toIntOrNull()?.takeIf { it in YEARS }
-    AlertDialog(
-        onDismissRequest = onClose,
-        title = { Text("Chọn tháng năm") },
-        text = {
-            Column {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    TextButton({ y?.let { year = (it - 1).coerceIn(YEARS).toString() } }) { Text("‹") }
-                    NumberField("Năm", year, Modifier.weight(1f)) { year = it }
-                    TextButton({ y?.let { year = (it + 1).coerceIn(YEARS).toString() } }) { Text("›") }
-                }
-                (1..12).chunked(3).forEach { row ->
-                    Row {
-                        row.forEach { m ->
-                            TextButton({ onPick(LocalDate.of(y!!, m, 1)) }, Modifier.weight(1f), enabled = y != null) {
-                                Text("Th $m")
-                            }
-                        }
-                    }
-                }
-            }
-        },
-        confirmButton = { TextButton(onClose) { Text("Đóng") } })
-}
-
-@Composable
 private fun NumberField(label: String, value: String, modifier: Modifier, onChange: (String) -> Unit) =
     OutlinedTextField(value, { onChange(it.filter(Char::isDigit).take(4)) }, modifier,
         label = { Text(label) }, singleLine = true,

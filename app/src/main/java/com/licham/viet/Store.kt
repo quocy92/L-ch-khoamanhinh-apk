@@ -33,7 +33,7 @@ class Store(context: Context) {
                 Event(o.getString("name"), o.getInt("day"), o.getInt("month"), o.getBoolean("lunar"),
                     o.getInt("year"), o.getInt("type"), o.getBoolean("repeat"),
                     (0 until r.length()).map { r.getInt(it) }.toSet(), o.getInt("hour"), o.getInt("minute"),
-                    o.getString("note"), o.getLong("id"))
+                    o.getString("note"), o.getLong("id"), o.optInt("every", 4))
             }
         }
         set(v) {
@@ -42,7 +42,7 @@ class Store(context: Context) {
                 a.put(JSONObject().put("name", it.name).put("day", it.day).put("month", it.month)
                     .put("lunar", it.lunar).put("year", it.year).put("type", it.type).put("repeat", it.repeat)
                     .put("remind", JSONArray(it.remind.toList())).put("hour", it.hour).put("minute", it.minute)
-                    .put("note", it.note).put("id", it.id))
+                    .put("note", it.note).put("id", it.id).put("every", it.every))
             }
             p.edit().putString("events2", a.toString()).apply()
         }

@@ -42,6 +42,15 @@ class LunarCalendarTest {
         assertEquals(false, Event("C", 1, 1, false, 2026, repeat = false).on(LocalDate.of(2027, 1, 1)))
     }
 
+    @Test fun repeatAndGoodDay() {
+        val weekly = Event("Họp", 28, 12, false, 2026, every = 2)
+        assertEquals(true, weekly.on(LocalDate.of(2027, 1, 4)))
+        assertEquals(false, weekly.on(LocalDate.of(2026, 12, 21)))
+        assertEquals("Tết Nguyên Đán", LunarCalendar.holiday(LocalDate.of(2027, 2, 6)))
+        // 21/11 âm, ngày Sửu: Kim Đường hoàng đạo
+        assertEquals(true, LunarCalendar.isGoodDay(LocalDate.of(2026, 12, 29)))
+    }
+
     @Test fun midAutumn() = check(2026, 9, 25, LunarDate(15, 8, 2026, false))
 
     @Test fun canChi() {

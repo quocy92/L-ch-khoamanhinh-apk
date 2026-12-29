@@ -28,7 +28,7 @@ private fun Title(text: String) = Text(text, color = Color.Gray, fontWeight = Fo
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun Chips(names: List<String>, selected: (Int) -> Boolean, onPick: (Int) -> Unit) =
+fun Chips(names: List<String>, selected: (Int) -> Boolean, onPick: (Int) -> Unit) =
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         names.forEachIndexed { i, name ->
             if (selected(i)) Button({ onPick(i) }) { Text(name) }
@@ -54,16 +54,17 @@ private fun Stepper(label: String, value: Int, range: IntRange, modifier: Modifi
     }
 
 @Composable
-fun EventForm(initial: Event?, date: LocalDate, onClose: () -> Unit, onSave: (Event) -> Unit) {
+fun EventForm(initial: Event?, date: LocalDate, newType: Int, onClose: () -> Unit,
+              onDelete: () -> Unit, onSave: (Event) -> Unit) {
     val context = LocalContext.current
     val start = LunarCalendar.toLunar(date)
     var name by remember { mutableStateOf(initial?.name ?: "") }
-    var type by remember { mutableStateOf(initial?.type ?: 0) }
+    var type by remember { mutableStateOf(initial?.type ?: newType) }
     var lunar by remember { mutableStateOf(initial?.lunar ?: true) }
     var day by remember { mutableStateOf(initial?.day ?: start.day) }
     var month by remember { mutableStateOf(initial?.month ?: start.month) }
     var year by remember { mutableStateOf(initial?.year ?: start.year) }
-    var repeat by remember { mutableStateOf(initial?.repeat ?: true) }
+    var every by remember { mutableStateOf(initial?.let { if (it.repeat) it.every else 0 } ?: 4) }
     var remind by remember { mutableStateOf(initial?.remind ?: setOf(0)) }
     var hour by remember { mutableStateOf(initial?.hour ?: 8) }
     var minute by remember { mutableStateOf(initial?.minute ?: 0) }
@@ -83,8 +84,8 @@ fun EventForm(initial: Event?, date: LocalDate, onClose: () -> Unit, onSave: (Ev
     }
 
     fun save() {
-        onSave(Event(name.trim(), day, month, lunar, year, type, repeat, remind, hour, minute, note.trim(),
-            System.currentTimeMillis()))
+        onSave(Event(name.trim(), day, month, lunar, year, type, every > 0, remind, hour, minute, note.trim(),
+            System.currentTimeMillis(), if (every > 0) every else 4))
     }
     val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { save() }
 
@@ -107,7 +108,7 @@ fun EventForm(initial: Event?, date: LocalDate, onClose: () -> Unit, onSave: (Ev
                     OutlinedTextField(name, { name = it }, Modifier.fillMaxWidth(),
                         placeholder = { Text("VD: Giỗ ông nội") }, singleLine = true)
                     Title("LOẠI")
-                    Chips(EVENT_TYPES, { it == type }) { type = it }
+                    Chips(TYPE_ORDER.map { EVENT_TYPES[it] }, { TYPE_ORDER[it] == type }) { type = TYPE_ORDER[it] }
                     Title("NGÀY")
                     Chips(listOf("Âm lịch", "Dương lịch"), { (it == 0) == lunar }) {
                         val asLunar = it == 0
@@ -132,12 +133,9 @@ fun EventForm(initial: Event?, date: LocalDate, onClose: () -> Unit, onSave: (Ev
                             }) { Text("Chọn trên lịch") }
                         }
                     }
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Switch(repeat, { repeat = it })
-                        Text("  Lặp lại hằng năm")
-                    }
-                    Text("Hằng năm tính theo tháng thường. Ngày 30 ở tháng thiếu sẽ tính vào ngày 29.",
-                        color = Color.Gray, fontSize = 13.sp)
+                    Title("LẶP LẠI")
+                    Chips(REPEATS, { it == every }) { every = it }
+                    Text("Ngày 30 ở tháng thiếu sẽ tính vào ngày 29.", color = Color.Gray, fontSize = 13.sp)
                     Title("NHẮC TRƯỚC")
                     Chips(REMIND_OPTIONS.map(::remindLabel), { REMIND_OPTIONS[it] in remind }) {
                         val v = REMIND_OPTIONS[it]
@@ -148,6 +146,7 @@ fun EventForm(initial: Event?, date: LocalDate, onClose: () -> Unit, onSave: (Ev
                     }, Modifier.fillMaxWidth()) { Text("Giờ nhắc: %02d:%02d".format(hour, minute)) }
                     Title("GHI CHÚ")
                     OutlinedTextField(note, { note = it }, Modifier.fillMaxWidth(), minLines = 3)
+                    if (initial != null) OutlinedButton(onDelete, Modifier.fillMaxWidth()) { Text("Xoá sự kiện") }
                 }
             }
         }

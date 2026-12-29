@@ -21,6 +21,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -61,45 +62,31 @@ private fun Page(content: @Composable ColumnScope.() -> Unit) = Surface(Modifier
 fun TodayScreen() {
     val context = LocalContext.current
     val store = remember { Store(context) }
-    var date by remember { mutableStateOf(LunarCalendar.today()) }
+    var today by remember { mutableStateOf(LunarCalendar.today()) }
+    var date by remember { mutableStateOf(today) }
     var version by remember { mutableIntStateOf(0) }
-    var adding by remember { mutableStateOf(false) }
-    var editing by remember { mutableStateOf<Event?>(null) }
-    val scope = rememberCoroutineScope()
-    fun saveEvents(list: List<Event>) {
-        store.events = list
-        version++
-        scope.launch(Dispatchers.Default) { Reminders.sync(context.applicationContext) }
-    }
     val sheet = remember(date, version) { Painter.sheet(context, date, 900).asImageBitmap() }
-
-    Page {
-        Image(sheet, "Tờ lịch", Modifier.fillMaxWidth().aspectRatio(5f / 6f))
-        Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween) {
-            OutlinedButton({ date = date.minusDays(1) }) { Text("‹ Trước") }
-            TextButton({ date = LunarCalendar.today() }) { Text("Hôm nay") }
-            OutlinedButton({ date = date.plusDays(1) }) { Text("Sau ›") }
-        }
-        Text("Mẫu tờ lịch")
-        Choices(TEMPLATES, store.template.also { version }) { store.template = it; version++ }
-        ThemeRow(store.theme.also { version }) { store.theme = it; version++ }
-        Button({ adding = true }, Modifier.fillMaxWidth()) { Text("Thêm sự kiện ngày ${date.dayOfMonth}/${date.monthValue}") }
-        store.events.also { version }.forEachIndexed { i, e ->
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("${e.name}\n${EVENT_TYPES[e.type]} • ${e.day}/${e.month} ${if (e.lunar) "âm" else "dương"}",
-                    Modifier.weight(1f))
-                TextButton({ editing = e; adding = true }) { Text("Sửa") }
-                TextButton({ saveEvents(store.events.filterIndexed { j, _ -> j != i }) }) { Text("Xoá") }
-            }
-        }
+    LifecycleResumeEffect(Unit) {
+        val now = LunarCalendar.today()
+        if (date == today) date = now
+        today = now
+        version++
+        onPauseOrDispose { }
     }
 
-    if (adding) {
-        EventForm(editing, date, { adding = false; editing = null }) { e ->
-            val old = editing
-            saveEvents(if (old == null) store.events + e else store.events.map { if (it == old) e else it })
-            adding = false
-            editing = null
+    Surface(Modifier.fillMaxSize()) {
+        Column(Modifier.verticalScroll(rememberScrollState())) {
+            CalendarHeader(date, today, Color(PALETTES[store.theme.also { version }.coerceIn(PALETTES.indices)].head),
+                store.events) { date = it }
+            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Image(sheet, "Tờ lịch", Modifier.fillMaxWidth().aspectRatio(5f / 6f))
+                DayCard(date)
+                Text("Mẫu tờ lịch")
+                Choices(TEMPLATES, store.template.also { version }) { store.template = it; version++ }
+                ThemeRow(store.theme.also { version }) { store.theme = it; version++ }
+                ConvertCard { date = it }
+                WidgetCard()
+            }
         }
     }
 }
