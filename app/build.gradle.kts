@@ -10,8 +10,8 @@ android {
         applicationId = "com.licham.viet"
         minSdk = 26
         targetSdk = 35
-        versionCode = 4
-        versionName = "4.0"
+        versionCode = 5
+        versionName = "4.1"
     }
     buildFeatures { compose = true }
     compileOptions {
