@@ -57,11 +57,15 @@ fun App() {
         Box(Modifier.weight(1f).consumeWindowInsets(WindowInsets.navigationBars)) {
             when (tab) { 0 -> TodayScreen(); 1 -> CalendarScreen(); else -> LockScreen() }
         }
-        NavigationBar(containerColor = Color.White) {
+        NavigationBar(
+            modifier = Modifier.navigationBarsPadding().height(60.dp),
+            containerColor = Color.White,
+            windowInsets = WindowInsets(0)
+        ) {
             listOf(Triple(R.drawable.tab_day, "Ngày", 0), Triple(R.drawable.tab_month, "Tháng", 1),
                 Triple(R.drawable.tab_lock, "Màn Khóa", 2)).forEach { (icon, name, i) ->
-                NavigationBarItem(tab == i, { tab = i }, { Icon(painterResource(icon), null, Modifier.size(32.dp)) },
-                    label = { Text(name, fontSize = 15.sp) },
+                NavigationBarItem(tab == i, { tab = i }, { Icon(painterResource(icon), null, Modifier.size(26.dp)) },
+                    label = { Text(name, fontSize = 12.sp) },
                     colors = NavigationBarItemDefaults.colors(unselectedIconColor = Color.Black,
                         unselectedTextColor = Color.Black))
             }
@@ -94,7 +98,7 @@ fun CalendarScreen() {
                 TextButton({ selected = selected.minusMonths(1) }) { Text("‹", fontSize = 28.sp) }
                 Text("Tháng ${selected.monthValue}/${selected.year} ▾",
                     Modifier.weight(1f).clickable { picking = true },
-                    style = MaterialTheme.typography.titleLarge)
+                    style = MaterialTheme.typography.titleLarge)NavigationBar
                 TextButton({ selected = today }) { Text("Hôm nay") }
                 TextButton({ selected = selected.plusMonths(1) }) { Text("›", fontSize = 28.sp) }
             }
@@ -104,7 +108,7 @@ fun CalendarScreen() {
             Card(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text("Widget", style = MaterialTheme.typography.titleMedium)
-                    Text("Nhấn giữ màn hình chính > Tiện ích > Lịch Như Ý để thêm: Lịch ngày, Đếm ngược Tết, " +
+                    Text("Nhấn giữ màn hình chính > Tiện ích > Lịch Âm để thêm: Lịch ngày, Đếm ngược Tết, " +
                         "Thầy dặn, Ngày và giờ, Lịch tháng.")
                     Button({ scope.launch { refreshAllWidgets(context) } }) { Text("Cập nhật widget ngay") }
                     if (Build.VERSION.SDK_INT >= 31 && !Scheduler.canExact(context)) {
