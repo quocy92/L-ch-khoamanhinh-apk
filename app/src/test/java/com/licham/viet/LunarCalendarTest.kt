@@ -31,6 +31,17 @@ class LunarCalendarTest {
         assertEquals(null, LunarCalendar.toSolar(30, 1, 2025, true))
     }
 
+    @Test fun events() {
+        val lunar = Event("Giỗ", 20, 11, true)
+        assertEquals(true, lunar.on(LocalDate.of(2026, 12, 28)))
+        // Tháng 10 âm 2026 đủ 30 ngày, tháng 9 âm thiếu: ngày 30 rơi vào ngày 29
+        val d29 = LunarCalendar.toSolar(29, 9, 2026, false)!!
+        val short = LunarCalendar.toSolar(30, 9, 2026, false) == null
+        assertEquals(short, Event("A", 30, 9, true).on(d29))
+        assertEquals(true, Event("B", 29, 2, false).on(LocalDate.of(2027, 2, 28)))
+        assertEquals(false, Event("C", 1, 1, false, 2026, repeat = false).on(LocalDate.of(2027, 1, 1)))
+    }
+
     @Test fun midAutumn() = check(2026, 9, 25, LunarDate(15, 8, 2026, false))
 
     @Test fun canChi() {

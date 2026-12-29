@@ -41,6 +41,7 @@ object Scheduler {
 
 class RefreshWorker(c: Context, p: WorkerParameters) : CoroutineWorker(c, p) {
     override suspend fun doWork(): Result {
+        Reminders.sync(applicationContext)
         LockWallpaper.refresh(applicationContext)
         refreshAllWidgets(applicationContext)
         return Result.success()
@@ -52,6 +53,7 @@ private fun BroadcastReceiver.refreshAndReschedule(context: Context) {
     val pending = goAsync()
     CoroutineScope(Dispatchers.Default).launch {
         try {
+            Reminders.sync(context.applicationContext)
             LockWallpaper.refresh(context.applicationContext)
             refreshAllWidgets(context.applicationContext)
         } finally { pending.finish() }

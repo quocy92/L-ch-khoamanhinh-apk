@@ -64,6 +64,13 @@ fun TodayScreen() {
     var date by remember { mutableStateOf(LunarCalendar.today()) }
     var version by remember { mutableIntStateOf(0) }
     var adding by remember { mutableStateOf(false) }
+    var editing by remember { mutableStateOf<Event?>(null) }
+    val scope = rememberCoroutineScope()
+    fun saveEvents(list: List<Event>) {
+        store.events = list
+        version++
+        scope.launch(Dispatchers.Default) { Reminders.sync(context.applicationContext) }
+    }
     val sheet = remember(date, version) { Painter.sheet(context, date, 900).asImageBitmap() }
 
     Page {
@@ -79,35 +86,21 @@ fun TodayScreen() {
         Button({ adding = true }, Modifier.fillMaxWidth()) { Text("Thêm sự kiện ngày ${date.dayOfMonth}/${date.monthValue}") }
         store.events.also { version }.forEachIndexed { i, e ->
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("${e.name}: ${e.day}/${e.month}${if (e.lunar) " âm" else " dương"}", Modifier.weight(1f))
-                TextButton({ store.events = store.events.filterIndexed { j, _ -> j != i }; version++ }) { Text("Xoá") }
+                Text("${e.name}\n${EVENT_TYPES[e.type]} • ${e.day}/${e.month} ${if (e.lunar) "âm" else "dương"}",
+                    Modifier.weight(1f))
+                TextButton({ editing = e; adding = true }) { Text("Sửa") }
+                TextButton({ saveEvents(store.events.filterIndexed { j, _ -> j != i }) }) { Text("Xoá") }
             }
         }
     }
 
     if (adding) {
-        var name by remember { mutableStateOf("") }
-        var lunar by remember { mutableStateOf(0) }
-        AlertDialog(
-            onDismissRequest = { adding = false },
-            title = { Text("Sự kiện hằng năm") },
-            text = {
-                Column {
-                    OutlinedTextField(name, { name = it }, label = { Text("Tên") }, singleLine = true)
-                    Choices(listOf("Dương lịch", "Âm lịch"), lunar) { lunar = it }
-                }
-            },
-            confirmButton = {
-                TextButton({
-                    val l = LunarCalendar.toLunar(date)
-                    store.events = store.events + Event(name.replace('\t', ' ').trim(),
-                        if (lunar == 1) l.day else date.dayOfMonth,
-                        if (lunar == 1) l.month else date.monthValue, lunar == 1)
-                    adding = false
-                    version++
-                }, enabled = name.isNotBlank()) { Text("Lưu") }
-            },
-            dismissButton = { TextButton({ adding = false }) { Text("Huỷ") } })
+        EventForm(editing, date, { adding = false; editing = null }) { e ->
+            val old = editing
+            saveEvents(if (old == null) store.events + e else store.events.map { if (it == old) e else it })
+            adding = false
+            editing = null
+        }
     }
 }
 

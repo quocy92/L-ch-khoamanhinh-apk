@@ -1,15 +1,9 @@
 package com.licham.viet
 
 import android.content.Context
+import org.json.JSONArray
+import org.json.JSONObject
 import java.io.File
-import java.time.LocalDate
-
-data class Event(val name: String, val day: Int, val month: Int, val lunar: Boolean) {
-    fun on(d: LocalDate): Boolean = if (lunar) {
-        val l = LunarCalendar.toLunar(d)
-        !l.leap && l.day == day && l.month == month
-    } else d.dayOfMonth == day && d.monthValue == month
-}
 
 class Store(context: Context) {
     private val p = context.getSharedPreferences("lich", Context.MODE_PRIVATE)
@@ -31,10 +25,31 @@ class Store(context: Context) {
     var appliedDay: Long get() = p.getLong("applied", -1); set(v) = p.edit().putLong("applied", v).apply()
 
     var events: List<Event>
-        get() = p.getString("events", "")!!.lines().mapNotNull { line ->
-            val a = line.split("\t")
-            if (a.size == 4) Event(a[0], a[1].toInt(), a[2].toInt(), a[3].toBoolean()) else null
+        get() {
+            val json = p.getString("events2", null) ?: return oldEvents()
+            val a = JSONArray(json)
+            return (0 until a.length()).map { a.getJSONObject(it) }.map { o ->
+                val r = o.getJSONArray("remind")
+                Event(o.getString("name"), o.getInt("day"), o.getInt("month"), o.getBoolean("lunar"),
+                    o.getInt("year"), o.getInt("type"), o.getBoolean("repeat"),
+                    (0 until r.length()).map { r.getInt(it) }.toSet(), o.getInt("hour"), o.getInt("minute"),
+                    o.getString("note"), o.getLong("id"))
+            }
         }
-        set(v) = p.edit().putString("events",
-            v.joinToString("\n") { "${it.name}\t${it.day}\t${it.month}\t${it.lunar}" }).apply()
+        set(v) {
+            val a = JSONArray()
+            v.forEach {
+                a.put(JSONObject().put("name", it.name).put("day", it.day).put("month", it.month)
+                    .put("lunar", it.lunar).put("year", it.year).put("type", it.type).put("repeat", it.repeat)
+                    .put("remind", JSONArray(it.remind.toList())).put("hour", it.hour).put("minute", it.minute)
+                    .put("note", it.note).put("id", it.id))
+            }
+            p.edit().putString("events2", a.toString()).apply()
+        }
+
+    /** Sự kiện lưu từ bản cũ. */
+    private fun oldEvents() = p.getString("events", "")!!.lines().mapNotNull { line ->
+        val a = line.split("\t")
+        if (a.size == 4) Event(a[0], a[1].toInt(), a[2].toInt(), a[3].toBoolean()) else null
+    }
 }

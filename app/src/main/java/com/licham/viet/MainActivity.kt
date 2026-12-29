@@ -21,6 +21,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.LifecycleResumeEffect
@@ -46,16 +47,23 @@ fun App() {
     val scope = rememberCoroutineScope()
     LifecycleResumeEffect(Unit) {
         Scheduler.schedule(context)
-        scope.launch(Dispatchers.Default) { LockWallpaper.refresh(context.applicationContext) }
+        scope.launch(Dispatchers.Default) {
+            LockWallpaper.refresh(context.applicationContext)
+            Reminders.sync(context.applicationContext)
+        }
         onPauseOrDispose { }
     }
     Column(Modifier.fillMaxSize()) {
         Box(Modifier.weight(1f).consumeWindowInsets(WindowInsets.navigationBars)) {
             when (tab) { 0 -> TodayScreen(); 1 -> CalendarScreen(); else -> LockScreen() }
         }
-        NavigationBar {
-            listOf("📄" to "Hôm nay", "📅" to "Lịch", "🔒" to "Màn khoá").forEachIndexed { i, (icon, name) ->
-                NavigationBarItem(tab == i, { tab = i }, { Text(icon) }, label = { Text(name) })
+        NavigationBar(containerColor = Color.White) {
+            listOf(Triple(R.drawable.tab_day, "Ngày", 0), Triple(R.drawable.tab_month, "Tháng", 1),
+                Triple(R.drawable.tab_lock, "Màn Khóa", 2)).forEach { (icon, name, i) ->
+                NavigationBarItem(tab == i, { tab = i }, { Icon(painterResource(icon), null, Modifier.size(32.dp)) },
+                    label = { Text(name, fontSize = 15.sp) },
+                    colors = NavigationBarItemDefaults.colors(unselectedIconColor = Color.Black,
+                        unselectedTextColor = Color.Black))
             }
         }
     }
