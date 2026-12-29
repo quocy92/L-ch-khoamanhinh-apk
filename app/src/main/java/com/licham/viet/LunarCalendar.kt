@@ -133,6 +133,41 @@ object LunarCalendar {
         "Phá" to "Phá dỡ đồ cũ", "Nguy" to "Cúng lễ, cẩn thận đi xa", "Thành" to "Khai trương, cưới hỏi",
         "Thu" to "Thu hoạch, thu tiền", "Khai" to "Mở hàng, động thổ", "Bế" to "Đắp đập, cất giữ")
 
+    private val STARS = ("Thanh Long,Minh Đường,Thiên Hình,Chu Tước,Kim Quỹ,Kim Đường,Bạch Hổ,Ngọc Đường," +
+        "Thiên Lao,Huyền Vũ,Tư Mệnh,Câu Trận").split(",")
+    private val AVOID = listOf("động thổ", "vay mượn", "an táng", "khởi công lớn", "đi xa", "kiện tụng",
+        "cưới hỏi, khai trương", "leo cao, đi sông nước", "kiện tụng", "xuất hành", "an táng", "khai trương")
+
+    fun dayStar(d: LocalDate): String {
+        val start = (toLunar(d).month - 1) % 6 * 2
+        return STARS[((jdn(d) + 1) % 12 - start + 12) % 12]
+    }
+
+    /** Các dòng tham khảo theo lịch dân gian cho mục Ngày tốt xấu. */
+    fun dayDetails(d: LocalDate): List<Pair<String, String>> {
+        val chi = (jdn(d) + 1) % 12
+        val can = (jdn(d) + 9) % 10
+        val monthChi = (((sunLongitude(jdn(d) + 1) + 45) % 360 / 30).toInt() + 2) % 12
+        val truc = (chi - monthChi + 12) % 12
+        val l = toLunar(d)
+        val bad = listOfNotNull("Tam Nương".takeIf { l.day in setOf(3, 7, 13, 18, 22, 27) },
+            "Nguyệt Kỵ".takeIf { l.day in setOf(5, 14, 23) })
+        val joy = listOf("Đông Bắc", "Tây Bắc", "Tây Nam", "Nam", "Đông Nam")[can % 5]
+        val wealth = listOf("Đông Nam", "Đông Nam", "Đông", "Đông", "Bắc", "Nam", "Tây Nam", "Tây Nam",
+            "Tây", "Tây Bắc")[can]
+        val row = HOANG_DAO[chi % 6]
+        fun hours(good: Char) = (0..11).filter { row[it] == good }
+            .joinToString { "${CHI[it]} (${(it * 2 + 23) % 24}-${(it * 2 + 1) % 24}h)" }
+        return listOfNotNull(
+            "Trực ${TRUC[truc].first}" to "Nên: ${TRUC[truc].second.lowercase()}\nKỵ: ${AVOID[truc]}",
+            "Ngày cần tránh" to bad.joinToString().ifEmpty { "Không phạm Tam Nương, Nguyệt Kỵ" },
+            "Tuổi xung" to CHI[(chi + 6) % 12],
+            "Hướng xuất hành" to "Hỷ thần: $joy  •  Tài thần: $wealth",
+            "Giờ tốt" to hours('1'),
+            "Giờ xấu" to hours('0'),
+        )
+    }
+
     /** Lời dặn theo Trực: chi ngày so với chi tháng tiết khí. */
     fun advice(d: LocalDate): String {
         val monthChi = (((sunLongitude(jdn(d) + 1) + 45) % 360 / 30).toInt() + 2) % 12

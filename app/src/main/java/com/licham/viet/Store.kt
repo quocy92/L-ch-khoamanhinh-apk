@@ -13,7 +13,10 @@ class Store(context: Context) {
     private fun put(key: String, v: Int) = p.edit().putInt(key, v).apply()
 
     var theme: Int get() = int("theme", 0); set(v) = put("theme", v)
-    var template: Int get() = int("template", 0); set(v) = put("template", v)
+    // Bản cũ: 0 cổ điển, 1 lịch bloc (đã bỏ), 2 âm lịch lớn
+    var template: Int
+        get() = int("template2", if (int("template", 0) == 2) 1 else 0)
+        set(v) = put("template2", v)
     var minimal: Boolean get() = p.getBoolean("minimal", false); set(v) = p.edit().putBoolean("minimal", v).apply()
     /** 0 = con giáp, 1 = màu theo mẫu, 2 = màu đơn, 3 = ảnh của bạn */
     var background: Int get() = int("bg", 0); set(v) = put("bg", v)

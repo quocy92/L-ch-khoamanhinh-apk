@@ -16,9 +16,11 @@ val PALETTES = listOf(
     Palette("Biển", 0xFF1C3664.toInt(), 0xFF07142B.toInt(), 0xFFF0F5FC.toInt()),
     Palette("Hoa đào", 0xFFD4607A.toInt(), 0xFF7A2A41.toInt(), 0xFFFFF3F6.toInt()),
 )
-val TEMPLATES = listOf("Cổ điển", "Lịch bloc", "Âm lịch lớn")
-val ZODIAC = listOf("Tý" to "🐀", "Sửu" to "🐂", "Dần" to "🐅", "Mão" to "🐈", "Thìn" to "🐉", "Tỵ" to "🐍",
-    "Ngọ" to "🐎", "Mùi" to "🐐", "Thân" to "🐒", "Dậu" to "🐓", "Tuất" to "🐕", "Hợi" to "🐖")
+val TEMPLATES = listOf("Cổ điển", "Âm lịch lớn")
+val ZODIAC = "Tý Sửu Dần Mão Thìn Tỵ Ngọ Mùi Thân Dậu Tuất Hợi".split(" ")
+val ZODIAC_ART = intArrayOf(R.drawable.giap_0, R.drawable.giap_1, R.drawable.giap_2, R.drawable.giap_3,
+    R.drawable.giap_4, R.drawable.giap_5, R.drawable.giap_6, R.drawable.giap_7, R.drawable.giap_8,
+    R.drawable.giap_9, R.drawable.giap_10, R.drawable.giap_11)
 
 private val QUOTES = listOf("Thất bại là mẹ thành công.", "Chị ngã em nâng.", "Có công mài sắt, có ngày nên kim.",
     "Ăn quả nhớ kẻ trồng cây.", "Một cây làm chẳng nên non.", "Đi một ngày đàng, học một sàng khôn.",
@@ -77,11 +79,9 @@ object Painter {
             c.drawRect(r.left, y(0.1f), r.right, y(0.14f), paint(pal.paper))
         }
         t("THÁNG ${d.monthValue}  •  ${d.year}", x, y(0.068f), w * 0.05f, Color.WHITE, bold = true)
-        if (store.template == 1) for (i in 1..6)
-            c.drawCircle(r.left + w * i / 7, y(0.018f), w * 0.013f, paint(GOLD))
 
         val l = LunarCalendar.toLunar(d)
-        val lunarBig = store.template == 2
+        val lunarBig = store.template == 1
         val full = LunarCalendar.toLunar(d.plusDays((30 - l.day).toLong())).day == 30
         t(if (lunarBig) "${l.day}" else "${d.dayOfMonth}", x, y(0.39f), w * 0.34f, INK, bold = true)
         t(if (lunarBig) "Âm lịch tháng ${l.text.substringAfter('/')}" else weekday(d),
@@ -146,11 +146,11 @@ object Painter {
         if (store.background == 0) {
             val chi = if (store.zodiac >= 0) store.zodiac
             else (LunarCalendar.toLunar(d).year + 8) % 12
-            val radius = w * 0.11f
-            val cy = top - radius * 0.7f
-            c.drawCircle(x, cy, radius * 1.1f, paint(GOLD))
-            c.drawCircle(x, cy, radius, paint(0xFF8E1414.toInt()))
-            c.text(ZODIAC[chi].second, x, cy + radius * 0.12f, radius * 1.1f, Color.WHITE)
+            val side = w * 0.28f
+            val art = BitmapFactory.decodeResource(context.resources, ZODIAC_ART[chi])
+            val bottom = top - w * 0.02f
+            c.drawBitmap(art, null, RectF(x - side / 2, bottom - side, x + side / 2, bottom),
+                Paint(Paint.FILTER_BITMAP_FLAG))
         }
         val rect = RectF((w - sheetW) / 2, top, (w + sheetW) / 2, top + sheetH)
         if (!store.minimal) drawSheet(c, store, d, rect, store.clear) else {

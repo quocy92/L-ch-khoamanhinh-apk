@@ -12,6 +12,7 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -21,6 +22,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.Dispatchers
@@ -75,7 +77,7 @@ fun TodayScreen() {
     }
 
     Surface(Modifier.fillMaxSize()) {
-        Column(Modifier.verticalScroll(rememberScrollState())) {
+        Column(Modifier.statusBarsPadding().verticalScroll(rememberScrollState())) {
             CalendarHeader(date, today, Color(PALETTES[store.theme.also { version }.coerceIn(PALETTES.indices)].head),
                 store.events) { date = it }
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -84,8 +86,6 @@ fun TodayScreen() {
                 Text("Mẫu tờ lịch")
                 Choices(TEMPLATES, store.template.also { version }) { store.template = it; version++ }
                 ThemeRow(store.theme.also { version }) { store.theme = it; version++ }
-                ConvertCard { date = it }
-                WidgetCard()
             }
         }
     }
@@ -127,10 +127,20 @@ fun LockScreen() {
             Text("Nền tờ lịch")
             Choices(listOf("Đặc", "Trong suốt"), if (store.clear) 1 else 0) { change { store.clear = it == 1 } }
             ThemeRow(store.theme) { change { store.theme = it } }
+            val yearChi = (LunarCalendar.toLunar(LunarCalendar.today()).year + 8) % 12
             Text("Nền con giáp")
-            val zodiacNames = listOf("Năm nay") + ZODIAC.map { "${it.second} ${it.first}" }
-            Choices(zodiacNames, if (store.background == 0) store.zodiac + 1 else -1) {
-                change { store.zodiac = it - 1; store.background = 0 }
+            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                (-1..11).forEach { z ->
+                    val chi = if (z < 0) yearChi else z
+                    val picked = store.background == 0 && store.zodiac == z
+                    Column(Modifier.clickable { change { store.zodiac = z; store.background = 0 } },
+                        horizontalAlignment = Alignment.CenterHorizontally) {
+                        Image(painterResource(ZODIAC_ART[chi]), ZODIAC[chi], Modifier.size(72.dp)
+                            .border(if (picked) 3.dp else 0.dp, if (picked) Color(0xFF00897B) else Color.Transparent,
+                                RoundedCornerShape(14.dp)).padding(3.dp))
+                        Text(if (z < 0) "Năm nay" else ZODIAC[chi])
+                    }
+                }
             }
             Text("Nền màu")
             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(10.dp)) {

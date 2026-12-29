@@ -20,7 +20,8 @@ import androidx.compose.ui.unit.sp
 import java.time.LocalDate
 import java.time.YearMonth
 
-private val Orange = Color(0xFFFFB300)
+private val Orange = Color(0xFFFFA000)
+private val Red = Color(0xFFD32F2F)
 
 /** Dải lịch một tuần, mở rộng được thành cả tháng. */
 @Composable
@@ -30,21 +31,21 @@ fun CalendarHeader(selected: LocalDate, today: LocalDate, color: Color, events: 
     var picking by remember { mutableStateOf(false) }
     if (picking) DatePickDialog(selected, { picking = false }) { onPick(it); picking = false }
 
-    Column(Modifier.fillMaxWidth().background(color).statusBarsPadding().padding(horizontal = 4.dp)) {
+    Column(Modifier.fillMaxWidth().background(Color.White).padding(horizontal = 4.dp)) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             TextButton({ onPick(if (expanded) selected.minusMonths(1) else selected.minusWeeks(1)) }) {
-                Text("←", color = Color.White, fontSize = 22.sp)
+                Text("←", color = Color.Black, fontSize = 22.sp)
             }
             Text("Tháng ${selected.monthValue}, ${selected.year} ▾",
-                Modifier.weight(1f).clickable { picking = true }.padding(8.dp), color = Color.White,
+                Modifier.weight(1f).clickable { picking = true }.padding(8.dp), color = Color.Black,
                 fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
             TextButton({ onPick(if (expanded) selected.plusMonths(1) else selected.plusWeeks(1)) }) {
-                Text("→", color = Color.White, fontSize = 22.sp)
+                Text("→", color = Color.Black, fontSize = 22.sp)
             }
         }
         Row {
             listOf("Hai", "Ba", "Tư", "Năm", "Sáu", "Bảy", "CN").forEachIndexed { i, n ->
-                Text(n, Modifier.weight(1f), color = if (i > 4) Orange else Color.White,
+                Text(n, Modifier.weight(1f), color = if (i == 6) Red else Color.Black,
                     textAlign = TextAlign.Center, fontWeight = FontWeight.Bold)
             }
         }
@@ -62,11 +63,11 @@ fun CalendarHeader(selected: LocalDate, today: LocalDate, color: Color, events: 
             }
         }
         if (expanded) Text("● Hoàng đạo (cam)   ● Hắc đạo (xám)   ■ Sự kiện", Modifier.fillMaxWidth(),
-            color = Color.White, fontSize = 12.sp, textAlign = TextAlign.Center)
+            color = Color.Black, fontSize = 12.sp, textAlign = TextAlign.Center)
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            TextButton({ onPick(today) }, Modifier.weight(1f)) { Text("Hôm nay", color = Color.White) }
+            TextButton({ onPick(today) }, Modifier.weight(1f)) { Text("Hôm nay", color = Color.Black) }
             TextButton({ expanded = !expanded }, Modifier.weight(1f)) {
-                Text(if (expanded) "︿ Thu gọn" else "﹀ Mở rộng", color = Color.White)
+                Text(if (expanded) "︿ Thu gọn" else "﹀ Mở rộng", color = Color.Black)
             }
             Spacer(Modifier.weight(1f))
         }
@@ -77,8 +78,9 @@ fun CalendarHeader(selected: LocalDate, today: LocalDate, color: Color, events: 
 private fun DayCell(date: LocalDate, selected: Boolean, today: Boolean, inMonth: Boolean, color: Color,
                     hasEvent: Boolean, modifier: Modifier, onClick: () -> Unit) {
     val l = LunarCalendar.toLunar(date)
-    val text = if (selected) color else Color.White.copy(alpha = if (inMonth) 1f else 0.4f)
-    val bg = if (selected) Color.White else if (today) Color.White.copy(alpha = 0.25f) else Color.Transparent
+    val base = if (date.dayOfWeek.value == 7) Red else Color.Black
+    val text = if (selected) Color.White else base.copy(alpha = if (inMonth) 1f else 0.35f)
+    val bg = if (selected) color else if (today) color.copy(alpha = 0.18f) else Color.Transparent
     Column(modifier.clip(RoundedCornerShape(8.dp)).background(bg).clickable(onClick = onClick)
         .padding(vertical = 2.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         Text("${date.dayOfMonth}${if (hasEvent) " ■" else ""}", color = text, fontSize = 16.sp)

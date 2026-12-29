@@ -1,4 +1,4 @@
-# Lịch Như Ý
+# Lịch Âm
 Lịch âm Việt Nam cho Android (`com.licham.viet`), 5 widget: Lịch ngày (2x2), Đếm ngược Tết (2x2), Thầy dặn (4x2), Ngày và giờ (4x1), Lịch tháng (4x5).
 
 ## Lịch trên màn hình khoá

@@ -1,5 +1,9 @@
 package com.licham.viet
 
+import android.content.Intent
+import android.net.Uri
+import android.os.Build
+import android.provider.Settings
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
@@ -77,6 +81,12 @@ fun EventsScreen() {
                     FilterChip(category == t, { category = t },
                         { Text(if (t < 0) "Tất cả" else EVENT_TYPES[t]) })
                 }
+            }
+            if (Build.VERSION.SDK_INT >= 31 && !Scheduler.canExact(context)) {
+                TextButton({
+                    context.startActivity(Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM,
+                        Uri.parse("package:${context.packageName}")))
+                }) { Text("Cho phép nhắc đúng giờ") }
             }
             val name = if (category < 0) "" else " \"${EVENT_TYPES[category]}\""
             if (shown == null) Box(Modifier.weight(1f).fillMaxWidth(), Alignment.Center) { CircularProgressIndicator() }

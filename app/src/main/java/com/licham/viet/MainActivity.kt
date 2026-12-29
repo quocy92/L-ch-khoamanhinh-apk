@@ -63,7 +63,7 @@ fun App() {
             containerColor = Color.White,
             windowInsets = WindowInsets(0)
         ) {
-            listOf(Triple(R.drawable.tab_day, "Ngày", 0), Triple(R.drawable.tab_event, "Sự kiện", 1),
+            listOf(Triple(R.drawable.tab_day, "Lịch", 0), Triple(R.drawable.tab_event, "Sự kiện", 1),
                 Triple(R.drawable.tab_lock, "Màn Khóa", 2)).forEach { (icon, name, i) ->
                 NavigationBarItem(tab == i, { tab = i }, { Icon(painterResource(icon), null, Modifier.size(24.dp)) },
                     label = { Text(name, fontSize = 12.sp) },
@@ -75,39 +75,23 @@ fun App() {
 }
 
 @Composable
-fun WidgetCard() {
-    val context = LocalContext.current
-    val scope = rememberCoroutineScope()
-    Card(Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text("Widget", style = MaterialTheme.typography.titleMedium)
-            Text("Nhấn giữ màn hình chính > Tiện ích > Lịch Như Ý để thêm widget.")
-            Button({ scope.launch { refreshAllWidgets(context) } }) { Text("Cập nhật widget ngay") }
-            if (Build.VERSION.SDK_INT >= 31 && !Scheduler.canExact(context)) {
-                OutlinedButton({
-                    context.startActivity(Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM,
-                        Uri.parse("package:${context.packageName}")))
-                }) { Text("Cho phép cập nhật và nhắc đúng giờ") }
-            }
-        }
-    }
-}
-
-@Composable
 fun DayCard(d: LocalDate) {
-    val l = LunarCalendar.toLunar(d)
-    Card(Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text("Dương lịch ${d.dayOfMonth}/${d.monthValue}/${d.year}",
-                style = MaterialTheme.typography.titleMedium)
-            Text("Âm lịch ${l.text}/${l.year}")
-            Text("Ngày ${LunarCalendar.canChiDay(d)}, tháng ${LunarCalendar.canChiMonth(l)}, " +
-                "năm ${LunarCalendar.canChiYear(l)}")
-            Text("Tiết khí: ${LunarCalendar.solarTerm(d)}")
-            Text("Giờ hoàng đạo: ${LunarCalendar.goodHours(d)}")
-            val context = LocalContext.current
-            Store(context).events.filter { it.on(d) }.forEach { Text("Sự kiện của bạn: ${it.name}") }
-            LunarCalendar.holiday(d)?.let { Text("Sự kiện: $it", color = MaterialTheme.colorScheme.primary) }
+    val context = LocalContext.current
+    val good = LunarCalendar.isGoodDay(d)
+    val color = if (good) Color(0xFF2E7D32) else Color(0xFFC62828)
+    Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = Color.White)) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text("Ngày tốt xấu", style = MaterialTheme.typography.titleLarge)
+            Text("${if (good) "Ngày tốt (Hoàng đạo)" else "Ngày xấu (Hắc đạo)"} • sao ${LunarCalendar.dayStar(d)}",
+                color = color, fontSize = 17.sp)
+            LunarCalendar.dayDetails(d).forEach { (title, body) ->
+                HorizontalDivider()
+                Text(title, color = Color.Gray, fontSize = 13.sp)
+                Text(body, color = Color.Black)
+            }
+            Store(context).events.filter { it.on(d) }.forEach { Text("Sự kiện của bạn: ${it.name}", color = color) }
+            LunarCalendar.holiday(d)?.let { Text("Ngày lễ: $it", color = color) }
+            Text("Theo lịch dân gian, chỉ để tham khảo.", color = Color.Gray, fontSize = 12.sp)
         }
     }
 }
