@@ -302,14 +302,9 @@ object LunarCalendar {
         val wealth = listOf("Đông Nam", "Đông Nam", "Chính Đông", "Chính Đông", "Chính Bắc", "Chính Nam", "Tây Nam", "Tây Nam",
             "Chính Tây", "Tây Bắc")[can]
 
-        val xungChi = (chi + 6) % 12
-        val xungDay = "${CAN[(can + 4) % 10]} ${CHI[xungChi]}, ${CAN[(can + 6) % 10]} ${CHI[xungChi]}"
-
-        val mCan = (l.year * 12 + l.month + 3) % 10
-        val mChi = (l.month + 1) % 12
-        val xungMChi = (mChi + 6) % 12
-        val xungMonth = "${CAN[(mCan + 6) % 10]} ${CHI[mChi]}, ${CAN[(mCan + 2) % 10]} ${CHI[mChi]}, " +
-            "${CAN[(mCan + 4) % 10]} ${CHI[xungMChi]}, ${CAN[(mCan + 8) % 10]} ${CHI[xungMChi]}"
+        // Tra bảng Lịch Vạn Niên theo can chi của ngày và của tháng
+        val xungDay = tuoiXung(can, chi)
+        val xungMonth = tuoiXung((l.year * 12 + l.month + 3) % 10, (l.month + 1) % 12)
 
         return DaySummary(
             ratingTitle = ratingTitle,

@@ -51,6 +51,29 @@ class LunarCalendarTest {
         assertEquals(true, LunarCalendar.isGoodDay(LocalDate.of(2026, 12, 29)))
     }
 
+    @Test fun summary() {
+        val s = LunarCalendar.daySummary(LocalDate.of(2026, 12, 29))
+        assertEquals("Ngày bình thường", s.ratingTitle)
+        assertEquals("Chính Nam" to "Chính Đông", s.goodDirections)
+    }
+
+    @Test fun tuoiXungTable() {
+        assertEquals(60, TUOI_XUNG.size)
+        assertEquals("Tân Mùi, Kỷ Mùi", tuoiXung(3, 1))
+        assertEquals("Nhâm Ngọ, Bính Ngọ, Giáp Thân, Giáp Dần", tuoiXung(6, 0))
+        assertEquals("Đinh Tỵ, Ất Tỵ, Đinh Dậu, Đinh Mão", tuoiXung(9, 11))
+    }
+
+    @Test fun quickParser() {
+        val today = LocalDate.of(2026, 12, 30)
+        fun p(s: String) = QuickParser.parse(s, today)
+        assertEquals(Quick("Đi xem phim", LocalDate.of(2027, 1, 3), null, 0, false), p("chủ nhật đi xem phim"))
+        assertEquals(Quick("Gọi mẹ", LocalDate.of(2026, 12, 31), 19, 30, true), p("nhắc tôi 7h30 tối mai gọi mẹ"))
+        assertEquals(Quick("Họp nhóm", LocalDate.of(2027, 1, 15), 9, 0, false), p("Họp nhóm ngày 15/1 lúc 9 giờ"))
+        assertEquals(Quick("Cúng gia tiên", LocalDate.of(2027, 1, 8), null, 0, false), p("mùng 1 cúng gia tiên"))
+        assertEquals(Quick("Sinh nhật chị Mai", today, null, 0, false), p("sinh nhật chị Mai"))
+    }
+
     @Test fun midAutumn() = check(2026, 9, 25, LunarDate(15, 8, 2026, false))
 
     @Test fun canChi() {

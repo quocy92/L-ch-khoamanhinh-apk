@@ -58,11 +58,11 @@ fun CalendarHeader(selected: LocalDate, today: LocalDate, color: Color, events: 
                 repeat(7) { c ->
                     val date = start.plusDays(w * 7L + c)
                     DayCell(date, date == selected, date == today, !expanded || date.month == selected.month,
-                        color, events.any { it.on(date) }, Modifier.weight(1f)) { onPick(date) }
+                        color, events.any { it.on(date) } || LunarCalendar.holiday(date) != null, Modifier.weight(1f)) { onPick(date) }
                 }
             }
         }
-        if (expanded) Text("● Hoàng đạo (cam)   ● Hắc đạo (xám)   ■ Sự kiện", Modifier.fillMaxWidth(),
+        if (expanded) Text("● Hoàng đạo (cam)   ● Hắc đạo (xám)   ▬ Lễ, sự kiện", Modifier.fillMaxWidth(),
             color = Color.Black, fontSize = 12.sp, textAlign = TextAlign.Center)
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             TextButton({ onPick(today) }, Modifier.weight(1f)) { Text("Hôm nay", color = Color.Black) }
@@ -84,8 +84,11 @@ private fun DayCell(date: LocalDate, selected: Boolean, today: Boolean, inMonth:
     val bg = if (selected) color else if (today) color.copy(alpha = 0.18f) else Color.Transparent
     Column(modifier.clip(RoundedCornerShape(8.dp)).background(bg).clickable(onClick = onClick)
         .padding(vertical = 3.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        // Gạch đỏ trên ngày: có lễ hoặc sự kiện
+        Box(Modifier.size(width = 18.dp, height = 3.dp).clip(RoundedCornerShape(2.dp))
+            .background(if (!hasEvent) Color.Transparent else if (selected) Color.White else Red))
         Text(
-            text = "${date.dayOfMonth}${if (hasEvent) " ■" else ""}",
+            text = "${date.dayOfMonth}",
             color = text,
             fontSize = 17.sp,
             fontWeight = FontWeight.Bold // In đậm ngày dương lịch

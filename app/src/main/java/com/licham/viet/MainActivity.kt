@@ -119,7 +119,7 @@ fun DayCard(d: LocalDate) {
 
             if (showRatingInfo) {
                 Text(
-                    text = "Đánh giá tổng hợp dựa trên Hoàng đạo/Hắc đạo, Nhị thập bát tú, Thập nhị kiến trừ và các ngày kỵ dân gian.",
+                    text = "Đánh giá tổng hợp dựa trên Hoàng đạo/Hắc đạo, Thập nhị kiến trừ và các ngày kỵ dân gian.",
                     color = labelColor,
                     fontSize = 12.sp
                 )

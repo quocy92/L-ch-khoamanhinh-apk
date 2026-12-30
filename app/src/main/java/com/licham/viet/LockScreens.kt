@@ -28,6 +28,7 @@ import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.time.LocalDate
 
 private val SOLID = listOf(0xFF263238, 0xFF0F3D33, 0xFF3E2723, 0xFF1A237E, 0xFF7F0000, 0xFFEFE3C8, 0xFFFFFFFF)
 
@@ -67,6 +68,9 @@ fun TodayScreen() {
     var today by remember { mutableStateOf(LunarCalendar.today()) }
     var date by remember { mutableStateOf(today) }
     var version by remember { mutableIntStateOf(0) }
+    var detail by remember { mutableStateOf(false) }
+    var quick by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
     val sheet = remember(date, version) { Painter.sheet(context, date, 900).asImageBitmap() }
     LifecycleResumeEffect(Unit) {
         val now = LunarCalendar.today()
@@ -82,12 +86,32 @@ fun TodayScreen() {
                 store.events) { date = it }
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Image(sheet, "Tờ lịch", Modifier.fillMaxWidth().aspectRatio(5f / 6f))
-                DayCard(date)
+                OutlinedButton({ detail = true }, Modifier.align(Alignment.CenterHorizontally)) {
+                    Text("Xem chi tiết")
+                }
+                Card(Modifier.fillMaxWidth().clickable { quick = true },
+                    colors = CardDefaults.cardColors(containerColor = Color(0xFFFFF0C2))) {
+                    Column(Modifier.padding(horizontal = 20.dp, vertical = 14.dp)) {
+                        Text("Tạo nhanh", style = MaterialTheme.typography.titleMedium, color = Color.Black)
+                        Text("“Chủ nhật, đi xem phim…”", color = Color.DarkGray)
+                    }
+                }
                 Text("Mẫu tờ lịch")
                 Choices(TEMPLATES, store.template.also { version }) { store.template = it; version++ }
                 ThemeRow(store.theme.also { version }) { store.theme = it; version++ }
             }
         }
+    }
+
+    if (detail) FullScreen("Chi tiết ngày ${date.dayOfMonth}/${date.monthValue}", { detail = false }) {
+        DayCard(date)
+    }
+    if (quick) QuickAdd({ quick = false }) { event ->
+        store.events = store.events + event
+        quick = false
+        date = LocalDate.of(event.year, event.month, event.day)
+        version++
+        scope.launch(Dispatchers.Default) { Reminders.sync(context.applicationContext) }
     }
 }
 
