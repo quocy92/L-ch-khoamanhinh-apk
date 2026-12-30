@@ -524,34 +524,6 @@ class ClockMiniWidget : LichWidget() {
         }
     }
 }
-/** 8. Mẫu 1: Đồng Hồ Tết Đỏ Hoàng Kim (2x2) */
-class ClockTetWidget : LichWidget() {
-    @Composable
-    override fun Content(d: LocalDate, hour: Int, minute: Int, events: List<WidgetEventItem>) {
-        val l = LunarCalendar.toLunar(d)
-        val isGood = LunarCalendar.isGoodDay(d)
-        val pkgName = LocalContext.current.packageName
-
-        Column(
-            modifier = GlanceModifier
-                .fillMaxSize()
-                .background(ImageProvider(R.drawable.bg_tet_gold))
-                .clickable(actionStartActivity<MainActivity>(actionParametersOf(OPEN_TAB_KEY to 0)))
-                .padding(14.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-            T("${shortDay(d)} · ${d.dayOfMonth}/${d.monthValue}", 12, Color(0xFFFFF8E7), bold = true)
-            Spacer(GlanceModifier.height(4.dp))
-            AndroidRemoteViews(remoteViews = RemoteViews(pkgName, R.layout.widget_clock_gold))
-            Spacer(GlanceModifier.height(6.dp))
-            Box(GlanceModifier.width(100.dp).height(1.dp).background(Color(0x55FCD34D))) {}
-            Spacer(GlanceModifier.height(6.dp))
-            T("${l.day}/${l.month} ÂL · ${LunarCalendar.canChiYear(l)}", 11, Color(0xFFFCD34D), bold = true)
-            T(if (isGood) "● Hoàng đạo" else "● Hắc đạo", 10, if (isGood) Color(0xFF6EE7B7) else Color(0xFFE5E7EB))
-        }
-    }
-}
 
 /** 9. Mẫu 2: Đồng Hồ Kính Mờ Tối Giản (Glassmorphism 2x2) */
 class ClockGlassWidget : LichWidget() {
@@ -599,46 +571,6 @@ class ClockGlassWidget : LichWidget() {
     }
 }
 
-/** 10. Mẫu 3: Đồng Hồ Tờ Lịch Xé Truyền Thống (2x2) */
-class ClockBlocWidget : LichWidget() {
-    @Composable
-    override fun Content(d: LocalDate, hour: Int, minute: Int, events: List<WidgetEventItem>) {
-        val l = LunarCalendar.toLunar(d)
-        val pkgName = LocalContext.current.packageName
-
-        Column(card(0)) {
-            // Gáy lịch đỏ son trên cùng
-            Box(
-                GlanceModifier
-                    .fillMaxWidth()
-                    .background(Color(0xFFB91C1C))
-                    .padding(vertical = 6.dp),
-                Alignment.Center
-            ) {
-                T("THÁNG ${d.monthValue} · ${LunarCalendar.canChiYear(l).uppercase()}", 11, Color.White, bold = true)
-            }
-
-            // Thân tờ lịch giấy dó
-            Column(
-                GlanceModifier
-                    .fillMaxWidth()
-                    .defaultWeight()
-                    .background(Color(0xFFFAF9F6))
-                    .padding(horizontal = 12.dp, vertical = 6.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalAlignment = Alignment.CenterHorizontally
-            ) {
-                AndroidRemoteViews(remoteViews = RemoteViews(pkgName, R.layout.widget_clock_full))
-                Spacer(GlanceModifier.height(4.dp))
-                Row(GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    T("Dương: ${d.dayOfMonth}/${d.monthValue}", 11, Ink, bold = true, modifier = GlanceModifier.defaultWeight())
-                    T("Âm: ${l.day}/${l.month}", 11, SoftRedText, bold = true)
-                }
-            }
-        }
-    }
-}
-
 /** 11. Mẫu 4: Đồng Hồ Viên Thuốc Ngang (Pill Bar 4x1) */
 class ClockPillWidget : LichWidget() {
     @Composable
@@ -679,43 +611,6 @@ class ClockPillWidget : LichWidget() {
     }
 }
 
-/** 12. Mẫu 5: Đồng Hồ Giờ Hoàng Đạo (2x2) */
-class ClockGoodHourWidget : LichWidget() {
-    @Composable
-    override fun Content(d: LocalDate, hour: Int, minute: Int, events: List<WidgetEventItem>) {
-        val isGoodDay = LunarCalendar.isGoodDay(d)
-        val pkgName = LocalContext.current.packageName
-
-        Column(
-            modifier = card(0).padding(12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-            T("${shortDay(d)} · ${d.dayOfMonth}/${d.monthValue}", 11, Gray, bold = true)
-            AndroidRemoteViews(remoteViews = RemoteViews(pkgName, R.layout.widget_clock_full))
-            Spacer(GlanceModifier.height(4.dp))
-
-            // Nhãn Can Chi giờ hiện tại
-            Box(
-                GlanceModifier
-                    .fillMaxWidth()
-                    .background(if (isGoodDay) Color(0xFFDCFCE7) else BgPorcelain)
-                    .cornerRadius(10.dp)
-                    .padding(horizontal = 8.dp, vertical = 4.dp),
-                Alignment.Center
-            ) {
-                T(
-                    text = LunarCalendar.hourText(d, hour),
-                    size = 11,
-                    color = if (isGoodDay) SoftGreenText else Ink,
-                    bold = true
-                )
-            }
-            Spacer(GlanceModifier.height(3.dp))
-            T("Giờ tốt: ${LunarCalendar.goodHourNames(d)}", 10, Gray, lines = 1)
-        }
-    }
-}
 
 abstract class BaseReceiver : GlanceAppWidgetReceiver() {
     override fun onEnabled(context: Context) {
@@ -731,14 +626,10 @@ class ReceiverStrip : BaseReceiver() { override val glanceAppWidget = StripWidge
 class ReceiverMonth : BaseReceiver() { override val glanceAppWidget = MonthWidget() }
 class ReceiverClock : BaseReceiver() { override val glanceAppWidget = ClockWidget() }
 class ReceiverClockMini : BaseReceiver() { override val glanceAppWidget = ClockMiniWidget() }
-class ReceiverClockTet : BaseReceiver() { override val glanceAppWidget = ClockTetWidget() }
 class ReceiverClockGlass : BaseReceiver() { override val glanceAppWidget = ClockGlassWidget() }
-class ReceiverClockBloc : BaseReceiver() { override val glanceAppWidget = ClockBlocWidget() }
-class ReceiverClockPill : BaseReceiver() { override val glanceAppWidget = ClockPillWidget() }
-class ReceiverClockGoodHour : BaseReceiver() { override val glanceAppWidget = ClockGoodHourWidget() }
 
 suspend fun refreshAllWidgets(context: Context) = listOf(
     DayWidget(), TetWidget(), ThayWidget(), StripWidget(), MonthWidget(),
     ClockWidget(), ClockMiniWidget(), ClockTetWidget(), ClockGlassWidget(),
-    ClockBlocWidget(), ClockPillWidget(), ClockGoodHourWidget()
+    
 ).forEach { it.refresh(context) }
