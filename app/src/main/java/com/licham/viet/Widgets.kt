@@ -96,7 +96,7 @@ abstract class LichWidget : GlanceAppWidget() {
     }
 }
 
-/** 1. Widget Lịch Ngày 2x2 - Thứ | Tháng trên + Số ngày lớn giữa + Hoàng/Hắc đạo & Âm lịch dưới (Ảnh 2 dưới) */
+/** 1. Widget Lịch Ngày 2x2 - Bố cục tối giản theo ảnh mẫu (Chấm xanh Hoàng đạo / Chấm xám Hắc đạo) */
 class DayWidget : LichWidget() {
     @Composable
     override fun Content(d: LocalDate, hour: Int, minute: Int, events: List<WidgetEventItem>) {
@@ -105,38 +105,68 @@ class DayWidget : LichWidget() {
         val isSun = d.dayOfWeek.value == 7
 
         Column(
-            card(0).padding(horizontal = 14.dp, vertical = 12.dp),
-            horizontalAlignment = Alignment.CenterHorizontally
+            card(0).padding(horizontal = 18.dp, vertical = 14.dp),
+            horizontalAlignment = Alignment.Start
         ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                T(shortDay(d), 12, if (isSun) SoftRedText else Ink, bold = true)
-                T("  |  ", 12, Gray)
-                T("Tháng ${d.monthValue}", 12, SoftRedText, bold = true)
-            }
-
-            Column(
-                GlanceModifier.fillMaxWidth().defaultWeight(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalAlignment = Alignment.CenterHorizontally
-            ) {
-                T("${d.dayOfMonth}", 54, if (isSun) SoftRedText else Ink, bold = true)
-            }
-
+            // Dòng trên cùng bên trái: Thứ
             T(
-                text = if (isGood) "•  Hoàng đạo" else "•  Hắc đạo",
-                size = 11,
-                color = if (isGood) SoftGreenText else Gray,
-                bold = isGood
-            )
-
-            Spacer(GlanceModifier.height(4.dp))
-
-            T(
-                text = "${l.day}/${l.month} - ${LunarCalendar.canChiYear(l)}",
-                size = 12,
+                text = shortDay(d),
+                size = 15,
                 color = SoftRedText,
                 bold = true
             )
+
+            // Phần giữa: Số ngày lớn + "Tháng 12" căn thẳng hàng đáy
+            Row(
+                modifier = GlanceModifier.fillMaxWidth().defaultWeight(),
+                verticalAlignment = Alignment.Bottom
+            ) {
+                T(
+                    text = "${d.dayOfMonth}",
+                    size = 58,
+                    color = if (isSun) SoftRedText else Ink,
+                    bold = true
+                )
+                Spacer(GlanceModifier.width(6.dp))
+                Row(
+                    modifier = GlanceModifier.padding(bottom = 10.dp),
+                    verticalAlignment = Alignment.Bottom
+                ) {
+                    T(
+                        text = "Tháng ",
+                        size = 12,
+                        color = Ink,
+                        bold = true
+                    )
+                    T(
+                        text = "${d.monthValue}",
+                        size = 18,
+                        color = Ink,
+                        bold = true
+                    )
+                }
+            }
+
+            Spacer(GlanceModifier.height(6.dp))
+
+            // Dòng dưới cùng: Chấm tròn (Xanh lá = Hoàng đạo, Xám = Hắc đạo) + Ngày tháng Âm lịch
+            Row(
+                GlanceModifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                T(
+                    text = "●",
+                    size = 12,
+                    color = if (isGood) SoftGreenText else Gray
+                )
+                Spacer(GlanceModifier.width(12.dp))
+                T(
+                    text = "${l.day} tháng ${l.month} - ÂL",
+                    size = 13,
+                    color = SoftRedText,
+                    bold = true
+                )
+            }
         }
     }
 }
