@@ -6,14 +6,14 @@ import android.content.Context
 import android.content.pm.PackageManager
 import android.location.Geocoder
 import android.location.LocationManager
-import android.util.TypedValue
-import android.widget.RemoteViews
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
+import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.glance.*
 import androidx.glance.action.ActionParameters
@@ -28,6 +28,7 @@ import androidx.glance.layout.*
 import androidx.glance.text.*
 import androidx.glance.unit.ColorProvider
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
 import java.net.URL
@@ -49,6 +50,27 @@ private val Ink = Color(0xFF111827)
 private val Gray = Color(0xFF6B7280)
 private val Faint = Color(0xFFD1D5DB)
 
+data class WidgetEventItem(val name: String, val date: LocalDate, val daysLeft: Long)
+
+data class DailyForecast(
+    val dayLabel: String,
+    val weatherCode: Int,
+    val minTemp: Int,
+    val maxTemp: Int,
+    val rainProb: Int
+)
+
+data class WeatherInfo(
+    val city: String,
+    val temp: Int,
+    val desc: String,
+    val weatherCode: Int,
+    val minTemp: Int,
+    val maxTemp: Int,
+    val rainProb: Int,
+    val forecast: List<DailyForecast>
+)
+
 internal fun titleDay(d: LocalDate) = if (d.dayOfWeek.value == 7) "Chủ Nhật"
 else "Thứ " + listOf("Hai", "Ba", "Tư", "Năm", "Sáu", "Bảy")[d.dayOfWeek.value - 1]
 
@@ -59,12 +81,13 @@ object WeatherFetcher {
         3 -> "Nhiều mây"
         45, 48 -> "Sương mù"
         51, 53, 55, 61, 63, 65, 80, 81, 82 -> "Có mưa"
+        71, 73, 75, 77, 85, 86 -> "Có tuyết"
         95, 96, 99 -> "Dông bão"
         else -> "Mây rải rác"
     }
 
     @Suppress("DEPRECATION")
-    private fun resolveCityName(context: Context, lat: Double, lon: Double): String {
+    private fun resolveCityName(context: Context, lat: Double, lon: Double): String? {
         return runCatching {
             val geocoder = Geocoder(context, Locale("vi", "VN"))
             val addresses = geocoder.getFromLocation(lat, lon, 1)
@@ -75,59 +98,83 @@ object WeatherFetcher {
                 !sub.isNullOrBlank() && !admin.isNullOrBlank() -> "$sub, $admin"
                 !admin.isNullOrBlank() -> admin
                 !sub.isNullOrBlank() -> sub
-                else -> "Việt Nam"
+                else -> null
             }
-        }.getOrDefault("Việt Nam")
+        }.getOrNull()
     }
 
     @SuppressLint("MissingPermission")
-    suspend fun fetch(context: Context): WeatherInfo = withContext(Dispatchers.IO) {
+    suspend fun fetch(context: Context, forceRefresh: Boolean = false): WeatherInfo = withContext(Dispatchers.IO) {
         val prefs = context.getSharedPreferences("smart_weather_cache", Context.MODE_PRIVATE)
-        var lat = prefs.getFloat("lat", 18.3428f).toDouble()
-        var lon = prefs.getFloat("lon", 105.9057f).toDouble()
-        var cityName = prefs.getString("city", "Hà Tĩnh") ?: "Hà Tĩnh"
+        val lastFetch = prefs.getLong("last_fetch", 0L)
+        val isCacheFresh = !forceRefresh && (System.currentTimeMillis() - lastFetch < 25 * 60 * 1000L)
 
-        val hasPerm = ContextCompat.checkSelfPermission(
-            context,
-            Manifest.permission.ACCESS_COARSE_LOCATION
-        ) == PackageManager.PERMISSION_GRANTED
+        var lat = prefs.getFloat("lat", 0f).toDouble()
+        var lon = prefs.getFloat("lon", 0f).toDouble()
+        var cityName = prefs.getString("city", "") ?: ""
 
-        if (hasPerm) {
-            runCatching {
-                val lm = context.getSystemService(Context.LOCATION_SERVICE) as LocationManager
-                val providers = lm.getProviders(true)
-                val loc = providers.mapNotNull { lm.getLastKnownLocation(it) }
-                    .maxByOrNull { it.time }
-                if (loc != null) {
-                    lat = loc.latitude
-                    lon = loc.longitude
-                    cityName = resolveCityName(context, lat, lon)
-                    prefs.edit()
-                        .putFloat("lat", lat.toFloat())
-                        .putFloat("lon", lon.toFloat())
-                        .putString("city", cityName)
-                        .apply()
+        if (!isCacheFresh || (lat == 0.0 && lon == 0.0)) {
+            val hasPerm = ContextCompat.checkSelfPermission(
+                context,
+                Manifest.permission.ACCESS_COARSE_LOCATION
+            ) == PackageManager.PERMISSION_GRANTED
+
+            if (hasPerm) {
+                runCatching {
+                    val lm = context.getSystemService(Context.LOCATION_SERVICE) as LocationManager
+                    val providers = lm.getProviders(true)
+                    val loc = providers.mapNotNull { lm.getLastKnownLocation(it) }.maxByOrNull { it.time }
+                    if (loc != null) {
+                        lat = loc.latitude
+                        lon = loc.longitude
+                        resolveCityName(context, lat, lon)?.let { cityName = it }
+                    }
                 }
             }
+
+            if (lat == 0.0 && lon == 0.0) {
+                runCatching {
+                    val ipHost = "http://" + "ip-api.com"
+                    val ipPath = "/json/?fields=lat,lon,city,regionName"
+                    val ipJson = JSONObject(URL(ipHost + ipPath).readText())
+                    lat = ipJson.getDouble("lat")
+                    lon = ipJson.getDouble("lon")
+                    cityName = resolveCityName(context, lat, lon)
+                        ?: ipJson.optString("city").ifBlank { "Việt Nam" }
+                }.onFailure {
+                    lat = 21.0285
+                    lon = 105.8542
+                    cityName = "Hà Nội"
+                }
+            }
+
+            if (cityName.isBlank()) cityName = "Việt Nam"
+            prefs.edit()
+                .putFloat("lat", lat.toFloat())
+                .putFloat("lon", lon.toFloat())
+                .putString("city", cityName)
+                .apply()
         }
 
-        val rawJson = runCatching {
-            val api = "https://api.open-meteo.com/v1/forecast?latitude=$lat&longitude=$lon" +
-                "&current=temperature_2m,weather_code" +
-                "&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max" +
-                "&timezone=auto&forecast_days=5"
-            val text = URL(api).readText()
-            prefs.edit().putString("json", text).apply()
-            text
-        }.getOrElse {
+        val rawJson = if (isCacheFresh && prefs.getString("json", null) != null) {
             prefs.getString("json", null)
+        } else {
+            runCatching {
+                val host = "https://" + "api.open-meteo.com"
+                val path = "/v1/forecast?latitude=$lat&longitude=$lon"
+                val query = "&current=temperature_2m,weather_code" +
+                    "&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max" +
+                    "&timezone=auto&forecast_days=5"
+                val text = URL(host + path + query).readText()
+                prefs.edit()
+                    .putString("json", text)
+                    .putLong("last_fetch", System.currentTimeMillis())
+                    .apply()
+                text
+            }.getOrElse {
+                prefs.getString("json", null)
+            }
         }
-
-        val aqi = runCatching {
-            val url = "https://air-quality-api.open-meteo.com/v1/air-quality?latitude=$lat&longitude=$lon&current=us_aqi"
-            JSONObject(URL(url).readText()).getJSONObject("current").getInt("us_aqi")
-                .also { prefs.edit().putInt("aqi", it).apply() }
-        }.getOrElse { if (prefs.contains("aqi")) prefs.getInt("aqi", 0) else null }
 
         if (rawJson != null) {
             runCatching {
@@ -163,8 +210,7 @@ object WeatherFetcher {
                     minTemp = todayF?.minTemp ?: curTemp,
                     maxTemp = todayF?.maxTemp ?: curTemp,
                     rainProb = todayF?.rainProb ?: 0,
-                    forecast = list,
-                    aqi = aqi
+                    forecast = list
                 )
             }
         }
@@ -228,7 +274,7 @@ private fun loadUpcomingEvents(context: Context): List<WidgetEventItem> {
                 ?.let { d -> WidgetEventItem(e.name, d, d.toEpochDay() - today.toEpochDay()) }
         }
         .sortedBy { it.daysLeft }
-        .take(5)
+        .take(3)
 }
 
 abstract class LichWidget : GlanceAppWidget() {
@@ -511,28 +557,37 @@ class MonthWidget : LichWidget() {
 
 class RefreshSmartWidgetAction : ActionCallback {
     override suspend fun onAction(context: Context, glanceId: GlanceId, parameters: ActionParameters) {
-        SmartWidget().refresh(context)
+        SmartWidget().refresh(context, forceWeather = true)
     }
 }
 
 /** 6. Widget Tổng Hợp Co Giãn (4x2 -> 4x5) giống video */
 class SmartWidget : GlanceAppWidget() {
-    override val sizeMode = SizeMode.Exact
+    companion object {
+        private val SIZE_4X2 = DpSize(250.dp, 110.dp)
+        private val SIZE_4X3 = DpSize(250.dp, 190.dp)
+        private val SIZE_4X4 = DpSize(250.dp, 280.dp)
+        private val SIZE_4X5 = DpSize(250.dp, 370.dp)
+        private val FORCE_WEATHER = booleanPreferencesKey("force_weather")
+    }
+
+    override val sizeMode = SizeMode.Responsive(setOf(SIZE_4X2, SIZE_4X3, SIZE_4X4, SIZE_4X5))
 
     override suspend fun provideGlance(context: Context, id: GlanceId) {
-        val weather = WeatherFetcher.fetch(context)
-        val events = loadUpcomingEvents(context)
-
         provideContent {
-            currentState(TICK)
+            val prefs = currentState<Preferences>()
+            val force = prefs[FORCE_WEATHER] ?: false
+            val weather = runBlocking { WeatherFetcher.fetch(context, force) }
+            val events = loadUpcomingEvents(context)
             val now = LocalDateTime.now(LunarCalendar.zone)
-            val size = LocalSize.current
-            val ratio = size.height.value / size.width.value
-            val bitmap = SmartWidgetPainter.render(now, weather, events, ratio, drawClock = false)
-            val (left, top, textSize) = SmartWidgetPainter.clockSpot(ratio)
-            val clock = RemoteViews(context.packageName, R.layout.widget_clock).apply {
-                setTextViewTextSize(R.id.clock, TypedValue.COMPLEX_UNIT_DIP, size.width.value * textSize)
+            val h = LocalSize.current.height
+            val tier = when {
+                h >= 350.dp -> 4
+                h >= 260.dp -> 3
+                h >= 175.dp -> 2
+                else -> 1
             }
+            val bitmap = SmartWidgetPainter.render(context, now, weather, events, tier)
             Box(
                 modifier = GlanceModifier
                     .fillMaxSize()
@@ -546,22 +601,22 @@ class SmartWidget : GlanceAppWidget() {
                     contentScale = ContentScale.FillBounds,
                     modifier = GlanceModifier.fillMaxSize()
                 )
-                Box(GlanceModifier.padding(start = size.width * left, top = size.width * top)) {
-                    AndroidRemoteViews(clock)
-                }
                 Box(
                     modifier = GlanceModifier
-                        .width(180.dp)
-                        .height(42.dp)
+                        .width(200.dp)
+                        .height(44.dp)
                         .clickable(actionRunCallback<RefreshSmartWidgetAction>())
                 ) {}
             }
         }
     }
 
-    suspend fun refresh(context: Context) {
+    suspend fun refresh(context: Context, forceWeather: Boolean = false) {
         GlanceAppWidgetManager(context).getGlanceIds(javaClass).forEach { id ->
-            updateAppWidgetState(context, id) { it[TICK] = System.currentTimeMillis() }
+            updateAppWidgetState(context, id) {
+                it[TICK] = System.currentTimeMillis()
+                it[FORCE_WEATHER] = forceWeather
+            }
             update(context, id)
         }
     }
@@ -574,7 +629,7 @@ class ReceiverStrip : GlanceAppWidgetReceiver() { override val glanceAppWidget =
 class ReceiverMonth : GlanceAppWidgetReceiver() { override val glanceAppWidget = MonthWidget() }
 class ReceiverSmart : GlanceAppWidgetReceiver() { override val glanceAppWidget = SmartWidget() }
 
-suspend fun refreshAllWidgets(context: Context) {
+suspend fun refreshAllWidgets(context: Context, forceWeather: Boolean = false) {
     listOf(DayWidget(), TetWidget(), ThayWidget(), StripWidget(), MonthWidget()).forEach { it.refresh(context) }
-    SmartWidget().refresh(context)
+    SmartWidget().refresh(context, forceWeather)
 }
