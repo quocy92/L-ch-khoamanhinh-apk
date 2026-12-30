@@ -24,7 +24,10 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontFamily
@@ -65,9 +68,86 @@ private fun ThemeRow(selected: Int, onPick: (Int) -> Unit) {
 }
 
 @Composable
+private fun SheetBgRow(selected: Int, onPick: (Int) -> Unit) {
+    Text("Hình nền tờ lịch")
+    Choices(SHEET_BGS, selected) { onPick(it) }
+}
+
+@Composable
 private fun Page(content: @Composable ColumnScope.() -> Unit) = Surface(Modifier.fillMaxSize()) {
     Column(Modifier.safeDrawingPadding().verticalScroll(rememberScrollState()).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp), content = content)
+}
+
+/** Vẽ mặt Trống đồng Đông Sơn chìm nhẹ làm nền App. */
+private fun DrawScope.drawBronzeDrum(center: Offset, maxR: Float) {
+    val lineGold = Color(0x22B8860B)
+    val fillGold = Color(0x16D4AF37)
+
+    // 1. Mặt trời 12 cánh ở tâm trống đồng
+    val sunR = maxR * 0.14f
+    val rayR = maxR * 0.25f
+    drawCircle(fillGold, sunR, center)
+    drawCircle(lineGold, sunR, center, style = Stroke(width = 1.5.dp.toPx()))
+    val starPath = Path()
+    for (i in 0 until 24) {
+        val angle = Math.toRadians(i * 15.0 - 90.0)
+        val r = if (i % 2 == 0) rayR else sunR * 1.15f
+        val px = center.x + (cos(angle) * r).toFloat()
+        val py = center.y + (sin(angle) * r).toFloat()
+        if (i == 0) starPath.moveTo(px, py) else starPath.lineTo(px, py)
+    }
+    starPath.close()
+    drawPath(starPath, fillGold)
+    drawPath(starPath, lineGold, style = Stroke(width = 1.dp.toPx()))
+
+    // 2. Các vòng hoa văn đồng tâm đặc trưng
+    val rings = listOf(0.28f, 0.36f, 0.48f, 0.56f, 0.72f, 0.80f, 0.94f, 1.0f)
+    rings.forEachIndexed { idx, ratio ->
+        drawCircle(
+            color = lineGold,
+            radius = maxR * ratio,
+            center = center,
+            style = Stroke(width = if (idx % 2 == 0) 1.5.dp.toPx() else 1.dp.toPx())
+        )
+    }
+
+    // 3. Họa tiết răng cưa & vạch tia ở vành giữa
+    for (i in 0 until 36) {
+        val a = Math.toRadians(i * 10.0)
+        drawLine(
+            color = lineGold,
+            start = Offset(center.x + (cos(a) * maxR * 0.36f).toFloat(), center.y + (sin(a) * maxR * 0.36f).toFloat()),
+            end = Offset(center.x + (cos(a) * maxR * 0.48f).toFloat(), center.y + (sin(a) * maxR * 0.48f).toFloat()),
+            strokeWidth = 1.dp.toPx()
+        )
+    }
+
+    // 4. Vòng chim Lạc / họa tiết cách điệu chạy ngược chiều kim đồng hồ
+    for (i in 0 until 12) {
+        val a = Math.toRadians(i * 30.0)
+        val bx = center.x + (cos(a) * maxR * 0.64f).toFloat()
+        val by = center.y + (sin(a) * maxR * 0.64f).toFloat()
+        val tangent = a + Math.PI / 2
+        val len = maxR * 0.06f
+        drawLine(
+            color = lineGold,
+            start = Offset(bx - (cos(tangent) * len).toFloat(), by - (sin(tangent) * len).toFloat()),
+            end = Offset(bx + (cos(tangent) * len).toFloat(), by + (sin(tangent) * len).toFloat()),
+            strokeWidth = 2.dp.toPx()
+        )
+        drawCircle(fillGold, maxR * 0.018f, Offset(bx, by))
+    }
+
+    // 5. Vành chấm tròn nổi ngoài cùng
+    for (i in 0 until 48) {
+        val a = Math.toRadians(i * 7.5)
+        drawCircle(
+            color = lineGold,
+            radius = 2.dp.toPx(),
+            center = Offset(center.x + (cos(a) * maxR * 0.87f).toFloat(), center.y + (sin(a) * maxR * 0.87f).toFloat())
+        )
+    }
 }
 
 @Composable
@@ -81,6 +161,23 @@ fun TodayScreen() {
     var quick by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     val sheet = remember(date, version) { Painter.sheet(context, date, 900, flatBottom = true).asImageBitmap() }
+
+    val sheetPhotoPicker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri: Uri? ->
+        if (uri != null) scope.launch {
+            val ok = withContext(Dispatchers.IO) {
+                runCatching {
+                    context.contentResolver.openInputStream(uri)!!.use { input ->
+                        Painter.sheetPhotoFile(context).outputStream().use { input.copyTo(it) }
+                    }
+                }.isSuccess
+            }
+            if (ok) {
+                Painter.setSheetBg(context, 4)
+                version++
+            }
+        }
+    }
+
     LifecycleResumeEffect(Unit) {
         val now = LunarCalendar.today()
         if (date == today) date = now
@@ -94,35 +191,16 @@ fun TodayScreen() {
             .fillMaxSize()
             .background(
                 Brush.verticalGradient(
-                    listOf(Color(0xFFFFF3E0), Color(0xFFFFF8EE), Color(0xFFFFEBEE))
+                    listOf(Color(0xFFFFF5E4), Color(0xFFFFF9EE), Color(0xFFFBE9D7))
                 )
             )
     ) {
-        // Họa tiết hoa mai / hoa đào Tết chìm nhẹ ở nền
+        // Nền Trống đồng Đông Sơn chìm sang trọng
         Canvas(Modifier.fillMaxSize()) {
-            val petalGold = Color(0x28FBC02D)
-            val petalPink = Color(0x24E53935)
-            val spots = listOf(
-                Triple(0.08f, 0.22f, petalGold), Triple(0.92f, 0.26f, petalPink),
-                Triple(0.06f, 0.65f, petalPink), Triple(0.94f, 0.72f, petalGold),
-                Triple(0.15f, 0.88f, petalGold), Triple(0.86f, 0.90f, petalPink)
+            drawBronzeDrum(
+                center = Offset(size.width * 0.5f, size.height * 0.56f),
+                maxR = size.width * 0.58f
             )
-            spots.forEach { (fx, fy, col) ->
-                val cx = size.width * fx
-                val cy = size.height * fy
-                val r = 15.dp.toPx()
-                for (i in 0 until 5) {
-                    val rad = Math.toRadians((i * 72 - 90).toDouble())
-                    drawCircle(
-                        color = col,
-                        radius = r * 0.55f,
-                        center = Offset(
-                            cx + (cos(rad) * r * 0.85).toFloat(),
-                            cy + (sin(rad) * r * 0.85).toFloat()
-                        )
-                    )
-                }
-            }
         }
 
         Column(Modifier.statusBarsPadding().verticalScroll(rememberScrollState())) {
@@ -148,6 +226,14 @@ fun TodayScreen() {
                 Text("Mẫu tờ lịch")
                 Choices(TEMPLATES, store.template.also { version }) { store.template = it; version++ }
                 ThemeRow(store.theme.also { version }) { store.theme = it; version++ }
+                SheetBgRow(Painter.getSheetBg(context).also { version }) { mode ->
+                    if (mode == 4) {
+                        sheetPhotoPicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+                    } else {
+                        Painter.setSheetBg(context, mode)
+                        version++
+                    }
+                }
             }
         }
     }
@@ -191,6 +277,22 @@ fun LockScreen() {
         }
     }
 
+    val sheetPhotoPicker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri: Uri? ->
+        if (uri != null) scope.launch {
+            val ok = withContext(Dispatchers.IO) {
+                runCatching {
+                    context.contentResolver.openInputStream(uri)!!.use { input ->
+                        Painter.sheetPhotoFile(context).outputStream().use { input.copyTo(it) }
+                    }
+                }.isSuccess
+            }
+            if (ok) {
+                Painter.setSheetBg(context, 4)
+                version++
+            } else message = "Không đọc được ảnh này."
+        }
+    }
+
     Page {
         Text("Tờ lịch màn hình khoá", style = MaterialTheme.typography.titleLarge)
         Image(preview, "Xem trước", Modifier.align(Alignment.CenterHorizontally).height(440.dp))
@@ -200,6 +302,14 @@ fun LockScreen() {
             Text("Nền tờ lịch")
             Choices(listOf("Đặc", "Trong suốt"), if (store.clear) 1 else 0) { change { store.clear = it == 1 } }
             ThemeRow(store.theme) { change { store.theme = it } }
+            SheetBgRow(Painter.getSheetBg(context)) { mode ->
+                if (mode == 4) {
+                    sheetPhotoPicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+                } else {
+                    Painter.setSheetBg(context, mode)
+                    version++
+                }
+            }
             val yearChi = (LunarCalendar.toLunar(LunarCalendar.today()).year + 8) % 12
             Text("Nền con giáp")
             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
