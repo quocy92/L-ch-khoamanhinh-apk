@@ -77,30 +77,16 @@
             <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_thang" />
         </receiver>
-        <receiver android:name=".ReceiverClockTet" android:exported="true" android:label="Đồng hồ Tết Hoàng Kim">
-            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
-            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_clock_tet" />
-        </receiver>
-
+       
         <receiver android:name=".ReceiverClockGlass" android:exported="true" android:label="Đồng hồ Kính Mờ">
             <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_clock_glass" />
-        </receiver>
-
-        <receiver android:name=".ReceiverClockBloc" android:exported="true" android:label="Đồng hồ Lịch Xé">
-            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
-            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_clock_bloc" />
-        </receiver>
+        </receiver>       
 
         <receiver android:name=".ReceiverClockPill" android:exported="true" android:label="Đồng hồ Viên Thuốc 4x1">
             <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_clock_pill" />
-        </receiver>
-
-        <receiver android:name=".ReceiverClockGoodHour" android:exported="true" android:label="Đồng hồ Giờ Hoàng Đạo">
-            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
-            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_clock_hour_good" />
-        </receiver>
+        </receiver>      
 
     </application>
 </manifest>
