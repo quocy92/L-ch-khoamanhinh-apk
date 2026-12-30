@@ -2,6 +2,7 @@ package com.licham.viet
 
 import android.content.Context
 import android.graphics.*
+import java.io.File
 import java.time.LocalDate
 import kotlin.math.cos
 import kotlin.math.max
@@ -19,6 +20,7 @@ val PALETTES = listOf(
     Palette("Hoa đào", 0xFFD4607A.toInt(), 0xFF7A2A41.toInt(), 0xFFFFF3F6.toInt()),
 )
 val TEMPLATES = listOf("Cổ điển", "Âm lịch lớn")
+val SHEET_BGS = listOf("Mặc định", "Hoa đào", "Hoa mai", "Trống đồng", "Ảnh của bạn")
 val ZODIAC = "Tý Sửu Dần Mão Thìn Tỵ Ngọ Mùi Thân Dậu Tuất Hợi".split(" ")
 val ZODIAC_ART = intArrayOf(R.drawable.giap_0, R.drawable.giap_1, R.drawable.giap_2, R.drawable.giap_3,
     R.drawable.giap_4, R.drawable.giap_5, R.drawable.giap_6, R.drawable.giap_7, R.drawable.giap_8,
@@ -35,6 +37,16 @@ else listOf("HAI", "BA", "TƯ", "NĂM", "SÁU", "BẢY")[d.dayOfWeek.value - 1].
 
 /** Vẽ tờ lịch: dùng chung cho xem trước và hình nền khoá để hai nơi giống nhau. */
 object Painter {
+    fun getSheetBg(context: Context): Int =
+        context.getSharedPreferences("sheet_bg_prefs", Context.MODE_PRIVATE).getInt("sheet_bg_mode", 0)
+
+    fun setSheetBg(context: Context, mode: Int) {
+        context.getSharedPreferences("sheet_bg_prefs", Context.MODE_PRIVATE)
+            .edit().putInt("sheet_bg_mode", mode).apply()
+    }
+
+    fun sheetPhotoFile(context: Context): File = File(context.filesDir, "custom_sheet_bg.jpg")
+
     private fun paint(color: Int) = Paint(Paint.ANTI_ALIAS_FLAG).apply { this.color = color }
 
     private fun Canvas.text(s: String, x: Float, y: Float, size: Float, color: Int,
@@ -50,7 +62,7 @@ object Painter {
         drawText(s, x, y, p)
     }
 
-    private fun drawBlossom(c: Canvas, cx: Float, cy: Float, radius: Float, petalColor: Int) {
+    private fun drawBlossom(c: Canvas, cx: Float, cy: Float, radius: Float, petalColor: Int, centerColor: Int = 0xCCB71C1C.toInt()) {
         val p = paint(petalColor)
         for (i in 0 until 5) {
             val angle = Math.toRadians((i * 72 - 90).toDouble())
@@ -58,24 +70,93 @@ object Painter {
             val py = cy + (sin(angle) * radius * 0.85).toFloat()
             c.drawCircle(px, py, radius * 0.55f, p)
         }
-        c.drawCircle(cx, cy, radius * 0.32f, paint(0xCCB71C1C.toInt()))
+        c.drawCircle(cx, cy, radius * 0.32f, paint(centerColor))
+    }
+
+    private fun drawSheetPattern(c: Canvas, context: Context, r: RectF, bodyTop: Float, mode: Int) {
+        val w = r.width()
+        val h = r.height()
+        val x = r.centerX()
+        fun y(f: Float) = r.top + h * f
+
+        c.save()
+        c.clipRect(r.left, bodyTop, r.right, r.bottom)
+        when (mode) {
+            1 -> { // Hoa đào rơi
+                val spots = listOf(
+                    Triple(0.12f, 0.18f, 0.024f), Triple(0.88f, 0.20f, 0.028f),
+                    Triple(0.20f, 0.42f, 0.018f), Triple(0.82f, 0.45f, 0.022f),
+                    Triple(0.14f, 0.78f, 0.020f), Triple(0.86f, 0.84f, 0.025f)
+                )
+                spots.forEach { (fx, fy, fr) ->
+                    drawBlossom(c, r.left + w * fx, y(fy), w * fr, 0x55F48FB1, 0x77AD1457)
+                }
+            }
+            2 -> { // Hoa mai vàng
+                val spots = listOf(
+                    Triple(0.12f, 0.18f, 0.026f), Triple(0.88f, 0.22f, 0.024f),
+                    Triple(0.18f, 0.44f, 0.020f), Triple(0.84f, 0.48f, 0.022f),
+                    Triple(0.15f, 0.80f, 0.022f), Triple(0.85f, 0.85f, 0.024f)
+                )
+                spots.forEach { (fx, fy, fr) ->
+                    drawBlossom(c, r.left + w * fx, y(fy), w * fr, 0x77FFD54F, 0x88E65100)
+                }
+            }
+            3 -> { // Trống đồng chìm
+                val strokePaint = paint(0x1FD4AF37).apply {
+                    style = Paint.Style.STROKE
+                    strokeWidth = w * 0.008f
+                }
+                val cy = y(0.36f)
+                listOf(0.16f, 0.22f, 0.28f, 0.34f).forEach { rad ->
+                    c.drawCircle(x, cy, w * rad, strokePaint)
+                }
+                for (i in 0 until 16) {
+                    val a = Math.toRadians(i * 22.5)
+                    c.drawLine(
+                        x + (cos(a) * w * 0.22f).toFloat(),
+                        cy + (sin(a) * w * 0.22f).toFloat(),
+                        x + (cos(a) * w * 0.28f).toFloat(),
+                        cy + (sin(a) * w * 0.28f).toFloat(),
+                        strokePaint
+                    )
+                }
+            }
+            4 -> { // Ảnh tùy chọn của người dùng
+                val bmp = decodeFile(sheetPhotoFile(context), max(w.toInt(), h.toInt()))
+                if (bmp != null) {
+                    val bodyH = r.bottom - bodyTop
+                    val s = max(w / bmp.width, bodyH / bmp.height)
+                    val dx = (w - bmp.width * s) / 2f
+                    val dy = (bodyH - bmp.height * s) / 2f
+                    c.drawBitmap(
+                        bmp, null,
+                        RectF(r.left + dx, bodyTop + dy, r.right - dx, r.bottom - dy),
+                        Paint(Paint.FILTER_BITMAP_FLAG)
+                    )
+                    // Phủ lớp kem sáng mờ 78% để chữ và số ngày luôn nổi bật rõ nét
+                    c.drawRect(r.left, bodyTop, r.right, r.bottom, paint(0xC8FFFDF8.toInt()))
+                }
+            }
+        }
+        c.restore()
     }
 
     /** Một tờ lịch đơn lẻ, tỉ lệ rộng:cao = 5:6. */
     fun sheet(context: Context, d: LocalDate, width: Int, flatBottom: Boolean = false): Bitmap {
         val store = Store(context)
         val bmp = Bitmap.createBitmap(width, width * 6 / 5, Bitmap.Config.ARGB_8888)
-        drawSheet(Canvas(bmp), store, d, RectF(0f, 0f, width.toFloat(), bmp.height.toFloat()), flatBottom = flatBottom)
+        drawSheet(Canvas(bmp), context, store, d, RectF(0f, 0f, width.toFloat(), bmp.height.toFloat()), flatBottom = flatBottom)
         return bmp
     }
 
-    private fun drawSheet(c: Canvas, store: Store, d: LocalDate, r: RectF, clear: Boolean = false, flatBottom: Boolean = false) {
+    private fun drawSheet(c: Canvas, context: Context, store: Store, d: LocalDate, r: RectF, clear: Boolean = false, flatBottom: Boolean = false) {
         val pal = PALETTES[store.theme.coerceIn(PALETTES.indices)]
+        val sheetBgMode = getSheetBg(context)
         val w = r.width()
         val h = r.height()
         val x = r.centerX()
         fun y(f: Float) = r.top + h * f
-        // Kiểu trong suốt: chữ trắng/vàng có bóng để đọc được trên mọi ảnh nền
         fun t(s: String, tx: Float, ty: Float, size: Float, color: Int, maxW: Float = 10000f, bold: Boolean = false) =
             c.text(s, tx, ty, size, if (!clear) color else if (color == pal.head) GOLD else Color.WHITE,
                 maxW, bold, clear)
@@ -89,30 +170,41 @@ object Painter {
         } else {
             if (flatBottom) {
                 c.drawRect(r.left, y(0.05f), r.right, r.bottom, paint(pal.paper))
+                if (sheetBgMode > 0) drawSheetPattern(c, context, r, y(0.1f), sheetBgMode)
                 c.drawRoundRect(RectF(r.left, r.top, r.right, y(0.14f)), round, round, paint(pal.head))
                 c.drawRect(r.left, y(0.1f), r.right, y(0.14f), paint(pal.paper))
+                if (sheetBgMode > 0) drawSheetPattern(c, context, r, y(0.1f), sheetBgMode)
             } else {
                 c.drawRoundRect(r, round, round, paint(pal.head))
                 c.drawRoundRect(RectF(r.left, y(0.1f), r.right, r.bottom), round, round, paint(pal.paper))
                 c.drawRect(r.left, y(0.1f), r.right, y(0.14f), paint(pal.paper))
+                if (sheetBgMode > 0) {
+                    val path = android.graphics.Path().apply {
+                        addRoundRect(RectF(r.left, y(0.1f), r.right, r.bottom), round, round, android.graphics.Path.Direction.CW)
+                    }
+                    c.save()
+                    c.clipPath(path)
+                    drawSheetPattern(c, context, r, y(0.1f), sheetBgMode)
+                    c.restore()
+                }
             }
 
-            // Chỉ vàng kim & hoa văn Tết chìm nhẹ trên tờ lịch
+            // Chỉ vàng kim phân cách đầu lịch
             val goldLine = paint(0x66D4AF37).apply {
                 style = Paint.Style.STROKE
                 strokeWidth = w * 0.005f
             }
             c.drawLine(r.left + w * 0.03f, y(0.102f), r.right - w * 0.03f, y(0.102f), goldLine)
 
-            val watermark = paint(0x14D4AF37).apply {
-                style = Paint.Style.STROKE
-                strokeWidth = w * 0.012f
+            if (sheetBgMode == 0) {
+                val watermark = paint(0x14D4AF37).apply {
+                    style = Paint.Style.STROKE
+                    strokeWidth = w * 0.012f
+                }
+                c.drawCircle(x, y(0.32f), w * 0.23f, watermark)
+                drawBlossom(c, r.left + w * 0.08f, y(0.155f), w * 0.018f, 0x99FBC02D.toInt())
+                drawBlossom(c, r.right - w * 0.08f, y(0.155f), w * 0.018f, 0x99FBC02D.toInt())
             }
-            c.drawCircle(x, y(0.32f), w * 0.23f, watermark)
-            c.drawCircle(x, y(0.32f), w * 0.19f, watermark.apply { strokeWidth = w * 0.004f })
-
-            drawBlossom(c, r.left + w * 0.08f, y(0.155f), w * 0.018f, 0x99FBC02D.toInt())
-            drawBlossom(c, r.right - w * 0.08f, y(0.155f), w * 0.018f, 0x99FBC02D.toInt())
         }
         t("THÁNG ${d.monthValue}  •  ${d.year}", x, y(0.068f), w * 0.05f, Color.WHITE, bold = true)
 
@@ -120,7 +212,7 @@ object Painter {
         val lunarBig = store.template == 1
         val full = LunarCalendar.toLunar(d.plusDays((30 - l.day).toLong())).day == 30
         t(if (lunarBig) "${l.day}" else "${d.dayOfMonth}", x, y(0.39f), w * 0.34f, INK, bold = true)
-        t(if (lunarBig) "Âm lịch tháng ${l.text.substringAfter('/')}" else weekday(d),
+        t(if (lunarBig) "Âม lịch tháng ${l.text.substringAfter('/')}" else weekday(d),
             x, y(0.475f), w * 0.065f, INK, w * 0.9f, true)
         val note = store.events.firstOrNull { it.on(d) }?.name ?: LunarCalendar.holiday(d)
         t(note ?: "“${QUOTES[Math.floorMod(d.toEpochDay(), QUOTES.size.toLong()).toInt()]}”",
@@ -158,7 +250,7 @@ object Painter {
         fun gradient(top: Int, bottom: Int) = c.drawPaint(Paint().apply {
             shader = LinearGradient(0f, 0f, 0f, h.toFloat(), top, bottom, Shader.TileMode.CLAMP)
         })
-        val photo = if (store.background == 3) decodePhoto(store, max(w, h)) else null
+        val photo = if (store.background == 3) decodeFile(store.photo, max(w, h)) else null
         when {
             photo != null -> {
                 val s = max(w.toFloat() / photo.width, h.toFloat() / photo.height)
@@ -198,29 +290,42 @@ object Painter {
                 Paint(Paint.FILTER_BITMAP_FLAG))
         }
         val rect = RectF((w - sheetW) / 2, top, (w + sheetW) / 2, top + sheetH)
-        if (!store.minimal) drawSheet(c, store, d, rect, store.clear) else {
+        if (!store.minimal) drawSheet(c, context, store, d, rect, store.clear) else {
             val l = LunarCalendar.toLunar(d)
-            if (!store.clear) c.drawRoundRect(rect, w * 0.04f, w * 0.04f, paint(0x88000000.toInt()))
+            if (!store.clear) {
+                c.drawRoundRect(rect, w * 0.04f, w * 0.04f, paint(pal.head))
+                c.drawRoundRect(rect, w * 0.04f, w * 0.04f, paint(0x66E9C46A).apply {
+                    style = Paint.Style.STROKE
+                    strokeWidth = w * 0.004f
+                })
+            } else {
+                val tintColor = (pal.head and 0x00FFFFFF) or 0x4D000000
+                c.drawRoundRect(rect, w * 0.04f, w * 0.04f, paint(tintColor))
+                c.drawRoundRect(rect, w * 0.04f, w * 0.04f, paint(0x88FFFFFF.toInt()).apply {
+                    style = Paint.Style.STROKE
+                    strokeWidth = w * 0.003f
+                })
+            }
             listOf(rect.left + sheetW * 0.26f, rect.right - sheetW * 0.26f).forEachIndexed { i, cx ->
                 val color = if (i == 0) Color.WHITE else GOLD
-                c.text(if (i == 0) "DƯƠNG LỊCH" else "ÂM LỊCH", cx, top + sheetH * 0.2f, w * 0.028f, color, shadow = store.clear)
-                c.text("${if (i == 0) d.dayOfMonth else l.day}", cx, top + sheetH * 0.55f, w * 0.14f, color, bold = true, shadow = store.clear)
+                c.text(if (i == 0) "DƯƠNG LỊCH" else "ÂM LỊCH", cx, top + sheetH * 0.2f, w * 0.028f, color, shadow = true)
+                c.text("${if (i == 0) d.dayOfMonth else l.day}", cx, top + sheetH * 0.55f, w * 0.14f, color, bold = true, shadow = true)
                 c.text("Tháng ${if (i == 0) "${d.monthValue}" else l.text.substringAfter('/')}",
-                    cx, top + sheetH * 0.72f, w * 0.035f, color, bold = true, shadow = store.clear)
+                    cx, top + sheetH * 0.72f, w * 0.035f, color, bold = true, shadow = true)
                 c.text(if (i == 0) weekday(d) else "Năm ${LunarCalendar.canChiYear(l)}",
-                    cx, top + sheetH * 0.87f, w * 0.03f, color, sheetW * 0.45f, shadow = store.clear)
+                    cx, top + sheetH * 0.87f, w * 0.03f, color, sheetW * 0.45f, shadow = true)
             }
-            c.drawRect(x - 1, top + sheetH * 0.15f, x + 1, top + sheetH * 0.85f, paint(0x66FFFFFF))
+            c.drawRect(x - 1, top + sheetH * 0.15f, x + 1, top + sheetH * 0.85f, paint(0x88FFFFFF.toInt()))
         }
         return bmp
     }
 
-    private fun decodePhoto(store: Store, target: Int): Bitmap? {
-        if (!store.photo.exists()) return null
+    private fun decodeFile(file: File, target: Int): Bitmap? {
+        if (!file.exists()) return null
         val o = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-        BitmapFactory.decodeFile(store.photo.path, o)
+        BitmapFactory.decodeFile(file.path, o)
         var sample = 1
         while (max(o.outWidth, o.outHeight) / (sample * 2) >= target) sample *= 2
-        return BitmapFactory.decodeFile(store.photo.path, BitmapFactory.Options().apply { inSampleSize = sample })
+        return BitmapFactory.decodeFile(file.path, BitmapFactory.Options().apply { inSampleSize = sample })
     }
 }
