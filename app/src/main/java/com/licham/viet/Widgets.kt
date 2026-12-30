@@ -33,7 +33,7 @@ private val Ink = Color(0xFF111827)
 private val Gray = Color(0xFF6B7280)
 private val Faint = Color(0xFFD1D5DB)
 
-private data class WidgetEventItem(val name: String, val date: LocalDate, val daysLeft: Long)
+data class WidgetEventItem(val name: String, val date: LocalDate, val daysLeft: Long)
 
 @Composable
 private fun T(
