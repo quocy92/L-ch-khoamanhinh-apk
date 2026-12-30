@@ -252,8 +252,7 @@ class ThayWidget : LichWidget() {
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 Box(
-                    GlanceModifier
-                        .background(ImageProvider(R.drawable.bg_pill_thin))
+                    GlanceModifier                  
                         .padding(horizontal = 14.dp, vertical = 2.dp),
                     Alignment.Center
                 ) {
