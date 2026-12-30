@@ -6,6 +6,7 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.os.Build
+import androidx.glance.appwidget.GlanceAppWidgetManager
 import androidx.work.*
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -33,11 +34,26 @@ object Scheduler {
         if (canExact(context)) am.setExactAndAllowWhileIdle(type, next, pi)
         else am.setAndAllowWhileIdle(type, next, pi)
 
+        scheduleMinuteTick(context)
+
         WorkManager.getInstance(context).enqueueUniquePeriodicWork(
             "refresh",
             ExistingPeriodicWorkPolicy.KEEP,
             PeriodicWorkRequestBuilder<RefreshWorker>(1, TimeUnit.HOURS).build()
         )
+    }
+
+    fun scheduleMinuteTick(context: Context) {
+        val am = context.getSystemService(AlarmManager::class.java)
+        val now = ZonedDateTime.now(LunarCalendar.zone)
+        val nextMinute = now.truncatedTo(ChronoUnit.MINUTES).plusMinutes(1).toInstant().toEpochMilli() + 200
+        val pi = PendingIntent.getBroadcast(
+            context, 101,
+            Intent(context, MinuteTickReceiver::class.java),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+        if (canExact(context)) am.setExactAndAllowWhileIdle(AlarmManager.RTC, nextMinute, pi)
+        else am.setAndAllowWhileIdle(AlarmManager.RTC, nextMinute, pi)
     }
 }
 
@@ -47,6 +63,23 @@ class RefreshWorker(c: Context, p: WorkerParameters) : CoroutineWorker(c, p) {
         LockWallpaper.refresh(applicationContext)
         refreshAllWidgets(applicationContext)
         return Result.success()
+    }
+}
+
+class MinuteTickReceiver : BroadcastReceiver() {
+    override fun onReceive(context: Context, intent: Intent) {
+        val pending = goAsync()
+        CoroutineScope(Dispatchers.Default).launch {
+            try {
+                val ids = GlanceAppWidgetManager(context).getGlanceIds(ThayWidget::class.java)
+                if (ids.isNotEmpty()) {
+                    ThayWidget().refresh(context.applicationContext)
+                    Scheduler.scheduleMinuteTick(context.applicationContext)
+                }
+            } finally {
+                pending.finish()
+            }
+        }
     }
 }
 
