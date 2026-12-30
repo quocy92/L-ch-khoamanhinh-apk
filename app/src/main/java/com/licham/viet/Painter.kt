@@ -99,7 +99,7 @@ object Painter {
                     Triple(0.15f, 0.80f, 0.022f), Triple(0.85f, 0.85f, 0.024f)
                 )
                 spots.forEach { (fx, fy, fr) ->
-                    drawBlossom(c, r.left + w * fx, y(fy), w * fr, 0x77FFD54F, 0x88E65100)
+                    drawBlossom(c, r.left + w * fx, y(fy), w * fr, 0x77FFD54F, 0x88E65100.toInt())
                 }
             }
             3 -> { // Trống đồng chìm
@@ -134,7 +134,6 @@ object Painter {
                         RectF(r.left + dx, bodyTop + dy, r.right - dx, r.bottom - dy),
                         Paint(Paint.FILTER_BITMAP_FLAG)
                     )
-                    // Phủ lớp kem sáng mờ 78% để chữ và số ngày luôn nổi bật rõ nét
                     c.drawRect(r.left, bodyTop, r.right, r.bottom, paint(0xC8FFFDF8.toInt()))
                 }
             }
@@ -189,7 +188,6 @@ object Painter {
                 }
             }
 
-            // Chỉ vàng kim phân cách đầu lịch
             val goldLine = paint(0x66D4AF37).apply {
                 style = Paint.Style.STROKE
                 strokeWidth = w * 0.005f
@@ -212,7 +210,7 @@ object Painter {
         val lunarBig = store.template == 1
         val full = LunarCalendar.toLunar(d.plusDays((30 - l.day).toLong())).day == 30
         t(if (lunarBig) "${l.day}" else "${d.dayOfMonth}", x, y(0.39f), w * 0.34f, INK, bold = true)
-        t(if (lunarBig) "Âม lịch tháng ${l.text.substringAfter('/')}" else weekday(d),
+        t(if (lunarBig) "Âm lịch tháng ${l.text.substringAfter('/')}" else weekday(d),
             x, y(0.475f), w * 0.065f, INK, w * 0.9f, true)
         val note = store.events.firstOrNull { it.on(d) }?.name ?: LunarCalendar.holiday(d)
         t(note ?: "“${QUOTES[Math.floorMod(d.toEpochDay(), QUOTES.size.toLong()).toInt()]}”",
