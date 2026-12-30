@@ -630,6 +630,6 @@ class ReceiverClockGlass : BaseReceiver() { override val glanceAppWidget = Clock
 
 suspend fun refreshAllWidgets(context: Context) = listOf(
     DayWidget(), TetWidget(), ThayWidget(), StripWidget(), MonthWidget(),
-    ClockWidget(), ClockMiniWidget(), ClockTetWidget(), ClockGlassWidget(),
+    ClockWidget(), ClockMiniWidget(), ClockGlassWidget(),
     
 ).forEach { it.refresh(context) }
