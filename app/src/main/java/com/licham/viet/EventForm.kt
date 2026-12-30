@@ -6,6 +6,7 @@ import android.app.TimePickerDialog
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -69,8 +70,8 @@ fun EventForm(initial: Event?, date: LocalDate, newType: Int, onClose: () -> Uni
     var hour by remember { mutableStateOf(initial?.hour ?: 8) }
     var minute by remember { mutableStateOf(initial?.minute ?: 0) }
     var note by remember { mutableStateOf(initial?.note ?: "") }
+    var confirmDelete by remember { mutableStateOf(false) }
 
-    // Ngày dương tương ứng; ngày 30 của tháng thiếu lùi về 29
     val solar = if (lunar) LunarCalendar.toSolar(day, month, year, false)
         ?: if (day == 30) LunarCalendar.toSolar(29, month, year, false) else null
     else LocalDate.of(year, month, minOf(day, YearMonth.of(year, month).lengthOfMonth()))
@@ -89,9 +90,16 @@ fun EventForm(initial: Event?, date: LocalDate, newType: Int, onClose: () -> Uni
     }
     val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { save() }
 
-    Dialog(onClose, DialogProperties(usePlatformDefaultWidth = false)) {
+    Dialog(onClose, DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = true)) {
         Surface(Modifier.fillMaxSize()) {
-            Column(Modifier.safeDrawingPadding().padding(horizontal = 16.dp)) {
+            Column(
+                Modifier
+                    .fillMaxSize()
+                    .statusBarsPadding()
+                    .navigationBarsPadding()
+                    .imePadding()
+                    .padding(horizontal = 16.dp)
+            ) {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     TextButton(onClose) { Text("✕", fontSize = 22.sp) }
                     Text(if (initial == null) "Thêm sự kiện" else "Sửa sự kiện", Modifier.weight(1f),
@@ -102,8 +110,13 @@ fun EventForm(initial: Event?, date: LocalDate, newType: Int, onClose: () -> Uni
                         else save()
                     }, enabled = name.isNotBlank() && solar != null) { Text("Lưu", fontSize = 18.sp) }
                 }
-                Column(Modifier.verticalScroll(rememberScrollState()).padding(bottom = 24.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Column(
+                    Modifier
+                        .weight(1f)
+                        .verticalScroll(rememberScrollState())
+                        .padding(bottom = 36.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
                     Title("TÊN")
                     OutlinedTextField(name, { name = it }, Modifier.fillMaxWidth(),
                         placeholder = { Text("VD: Giỗ ông nội") }, singleLine = true)
@@ -113,7 +126,7 @@ fun EventForm(initial: Event?, date: LocalDate, newType: Int, onClose: () -> Uni
                     Chips(listOf("Âm lịch", "Dương lịch"), { (it == 0) == lunar }) {
                         val asLunar = it == 0
                         if (asLunar != lunar && solar != null) setDate(solar, asLunar)
-                    }                    
+                    }
                     Card(Modifier.fillMaxWidth()) {
                         Row(Modifier.padding(start = 16.dp), verticalAlignment = Alignment.CenterVertically) {
                             val other = if (solar == null) "Ngày không hợp lệ"
@@ -140,9 +153,37 @@ fun EventForm(initial: Event?, date: LocalDate, newType: Int, onClose: () -> Uni
                     }, Modifier.fillMaxWidth()) { Text("Giờ nhắc: %02d:%02d".format(hour, minute)) }
                     Title("GHI CHÚ")
                     OutlinedTextField(note, { note = it }, Modifier.fillMaxWidth(), minLines = 2)
-                    if (initial != null) OutlinedButton(onDelete, Modifier.fillMaxWidth()) { Text("Xoá sự kiện") }
+                    if (initial != null) {
+                        Spacer(Modifier.height(8.dp))
+                        OutlinedButton(
+                            onClick = { confirmDelete = true },
+                            modifier = Modifier.fillMaxWidth(),
+                            border = BorderStroke(1.dp, Color(0xFFC62828)),
+                            colors = ButtonDefaults.outlinedButtonColors(contentColor = Color(0xFFC62828))
+                        ) {
+                            Text("Xoá sự kiện", fontWeight = FontWeight.Bold)
+                        }
+                    }
+                    Spacer(Modifier.height(24.dp))
                 }
             }
         }
+    }
+
+    if (confirmDelete) {
+        AlertDialog(
+            onDismissRequest = { confirmDelete = false },
+            title = { Text("Xoá sự kiện") },
+            text = { Text("Bạn có chắc muốn xoá sự kiện \"${initial?.name}\" không?") },
+            confirmButton = {
+                TextButton(
+                    onClick = { confirmDelete = false; onDelete() },
+                    colors = ButtonDefaults.textButtonColors(contentColor = Color(0xFFC62828))
+                ) { Text("Xoá", fontWeight = FontWeight.Bold) }
+            },
+            dismissButton = {
+                TextButton(onClick = { confirmDelete = false }) { Text("Huỷ") }
+            }
+        )
     }
 }
