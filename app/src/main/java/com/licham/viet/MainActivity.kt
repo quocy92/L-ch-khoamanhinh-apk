@@ -51,8 +51,9 @@ class MainActivity : ComponentActivity() {
 
 @Composable
 fun App() {
-    var tab by rememberSaveable { mutableIntStateOf(0) }
     val context = LocalContext.current
+    val initialTab = (context as? ComponentActivity)?.intent?.getIntExtra("open_tab", 0) ?: 0
+    var tab by rememberSaveable { mutableIntStateOf(initialTab) }
     val scope = rememberCoroutineScope()
     LifecycleResumeEffect(Unit) {
         Scheduler.schedule(context)
