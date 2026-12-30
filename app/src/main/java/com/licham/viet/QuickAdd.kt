@@ -95,7 +95,7 @@ fun QuickAdd(onClose: () -> Unit, onSave: (Event) -> Unit) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             OutlinedButton(onClose, Modifier.size(44.dp), shape = CircleShape,
                 contentPadding = PaddingValues(0.dp)) { Text("‹", fontSize = 24.sp, color = Color.Black) }
-            Text("Tạo nhanh ghi chú", Modifier.padding(start = 14.dp), color = Color(0xFF5F5F5F),
+            Text("Sự kiện", Modifier.padding(start = 14.dp), color = Color(0xFF5F5F5F),
                 fontSize = 19.sp, fontFamily = FontFamily.Serif, fontWeight = FontWeight.Bold)
         }
         OutlinedTextField(input, { input = it; parsed = false },
