@@ -242,14 +242,7 @@ object Painter {
                 c.drawRoundRect(rect, w * 0.045f, w * 0.045f, paint(0x66E9C46A).apply {
                     style = Paint.Style.STROKE
                     strokeWidth = w * 0.004f
-                })
-            } else {
-                val tintColor = (pal.head and 0x00FFFFFF) or 0x4D000000
-                c.drawRoundRect(rect, w * 0.045f, w * 0.045f, paint(tintColor))
-                c.drawRoundRect(rect, w * 0.045f, w * 0.045f, paint(0x88FFFFFF.toInt()).apply {
-                    style = Paint.Style.STROKE
-                    strokeWidth = w * 0.003f
-                })
+                })            
             }
             listOf(rect.left + sheetW * 0.26f, rect.right - sheetW * 0.26f).forEachIndexed { i, cx ->
                 val color = if (i == 0) Color.WHITE else GOLD
