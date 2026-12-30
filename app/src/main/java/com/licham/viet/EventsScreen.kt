@@ -86,7 +86,7 @@ fun EventsScreen() {
                     color = Color(0xFF111827)
                 )
                 TextButton({ adding = true }) {
-                    Text("＋", fontSize = 24.sp, color = Color(0xFFB91C1C))
+                    Text("＋", fontSize = 24.sp, color = Color(0xFF991B1B))
                 }
                 TextButton({ query = if (query == null) "" else null }) {
                     Text(
@@ -127,7 +127,7 @@ fun EventsScreen() {
                             containerColor = Color.White,
                             labelColor = Color(0xFF374151),
                             selectedContainerColor = Color(0xFFFEF2F2),
-                            selectedLabelColor = Color(0xFFB91C1C)
+                            selectedLabelColor = Color(0xFF991B1B)
                         ),
                         border = FilterChipDefaults.filterChipBorder(
                             enabled = true,
@@ -148,13 +148,12 @@ fun EventsScreen() {
                             Uri.parse("package:${context.packageName}")
                         )
                     )
-                }) { Text("Cho phép nhắc đúng giờ", color = Color(0xFFB91C1C)) }
+                }) { Text("Cho phép nhắc đúng giờ", color = Color(0xFF991B1B)) }
             }
 
-            val name = if (category < 0) "" else " \"${EVENT_TYPES[category]}\""
             if (shown == null) {
                 Box(Modifier.weight(1f).fillMaxWidth(), Alignment.Center) {
-                    CircularProgressIndicator(color = Color(0xFFB91C1C))
+                    CircularProgressIndicator(color = Color(0xFF991B1B))
                 }
             } else if (shown.isEmpty()) {
                 Box(Modifier.weight(1f).fillMaxWidth(), Alignment.Center) {
@@ -163,7 +162,7 @@ fun EventsScreen() {
             } else {
                 LazyColumn(
                     modifier = Modifier.weight(1f),
-                    contentPadding = PaddingValues(vertical = 8.dp),
+                    contentPadding = PaddingValues(top = 8.dp, bottom = 16.dp),
                     verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     items(shown) { item ->
@@ -192,7 +191,7 @@ fun EventsScreen() {
                                     )
                                     Text(
                                         text = if (left == 0L) "Hôm nay" else "$left ngày nữa",
-                                        color = if (left == 0L) Color(0xFFB91C1C) else Color(0xFF6B7280),
+                                        color = if (left == 0L) Color(0xFF991B1B) else Color(0xFF6B7280),
                                         fontWeight = if (left == 0L) FontWeight.SemiBold else FontWeight.Normal,
                                         fontSize = 13.sp,
                                         modifier = Modifier.padding(top = 2.dp)
@@ -216,18 +215,6 @@ fun EventsScreen() {
                         }
                     }
                 }
-            }
-
-            Button(
-                onClick = { adding = true },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(vertical = 10.dp)
-                    .height(50.dp),
-                shape = RoundedCornerShape(16.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFB91C1C))
-            ) {
-                Text("+ Thêm sự kiện$name", fontWeight = FontWeight.SemiBold)
             }
         }
     }
