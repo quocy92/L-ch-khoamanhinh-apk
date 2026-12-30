@@ -10,13 +10,12 @@ import kotlin.math.sin
 class Palette(val name: String, val head: Int, val deep: Int, val paper: Int)
 
 val PALETTES = listOf(
-    Palette("Đỏ son", 0xFFC62828.toInt(), 0xFF5D0B0B.toInt(), 0xFFFFFFFF.toInt()),
-    Palette("Đỏ Tết", 0xFFB71C1C.toInt(), 0xFF7F1010.toInt(), 0xFFFFE9A8.toInt()),
-    Palette("Đêm", 0xFF2B2F36.toInt(), 0xFF0E1013.toInt(), 0xFFF2F2F2.toInt()),
-    Palette("Giấy dó", 0xFF5D4037.toInt(), 0xFF2E1C16.toInt(), 0xFFF3E8D3.toInt()),
-    Palette("Ngọc bích", 0xFF1B5E46.toInt(), 0xFF082A20.toInt(), 0xFFF0F8F4.toInt()),
-    Palette("Biển", 0xFF1C3664.toInt(), 0xFF07142B.toInt(), 0xFFF0F5FC.toInt()),
-    Palette("Hoa đào", 0xFFD4607A.toInt(), 0xFF7A2A41.toInt(), 0xFFFFF3F6.toInt()),
+    Palette("Đỏ son", 0xFFB91C1C.toInt(), 0xFF7F1D1D.toInt(), 0xFFFFFFFF.toInt()),
+    Palette("Ngọc lục bảo", 0xFF15803D.toInt(), 0xFF14532D.toInt(), 0xFFFFFFFF.toInt()),
+    Palette("Than chì", 0xFF1F2937.toInt(), 0xFF111827.toInt(), 0xFFFFFFFF.toInt()),
+    Palette("Nâu trầm", 0xFF78350F.toInt(), 0xFF451A03.toInt(), 0xFFFAF8F5.toInt()),
+    Palette("Xanh chàm", 0xFF1E3A8A.toInt(), 0xFF172554.toInt(), 0xFFFFFFFF.toInt()),
+    Palette("Hồng đào", 0xFFBE185D.toInt(), 0xFF831843.toInt(), 0xFFFFFFFF.toInt()),
 )
 val TEMPLATES = listOf("Cổ điển", "Âm lịch lớn")
 val ZODIAC = "Tý Sửu Dần Mão Thìn Tỵ Ngọ Mùi Thân Dậu Tuất Hợi".split(" ")
@@ -28,21 +27,27 @@ private val QUOTES = listOf("Thất bại là mẹ thành công.", "Chị ngã e
     "Ăn quả nhớ kẻ trồng cây.", "Một cây làm chẳng nên non.", "Đi một ngày đàng, học một sàng khôn.",
     "Lá lành đùm lá rách.", "Uống nước nhớ nguồn.", "Kiến tha lâu cũng đầy tổ.", "Học thầy không tày học bạn.")
 private const val GOLD = 0xFFE9C46A.toInt()
-private const val INK = 0xFF1E1E1E.toInt()
+private const val INK = 0xFF111827.toInt()
+private const val MUTED = 0xFF6B7280.toInt()
+private const val BORDER_GRAY = 0xFFE5E7EB.toInt()
 
 fun weekday(d: LocalDate) = if (d.dayOfWeek.value == 7) "CHỦ NHẬT"
 else listOf("HAI", "BA", "TƯ", "NĂM", "SÁU", "BẢY")[d.dayOfWeek.value - 1].let { "THỨ $it" }
 
-/** Vẽ tờ lịch: dùng chung cho xem trước và hình nền khoá để hai nơi giống nhau. */
+/** Vẽ tờ lịch phong cách hiện đại phẳng. */
 object Painter {
     private fun paint(color: Int) = Paint(Paint.ANTI_ALIAS_FLAG).apply { this.color = color }
 
-    private fun Canvas.text(s: String, x: Float, y: Float, size: Float, color: Int,
-                            maxW: Float = 10000f, bold: Boolean = false, shadow: Boolean = false) {
+    private fun Canvas.text(
+        s: String, x: Float, y: Float, size: Float, color: Int,
+        maxW: Float = 10000f, bold: Boolean = false, shadow: Boolean = false,
+        spacing: Float = 0f
+    ) {
         val p = paint(color).apply {
             textSize = size
             textAlign = Paint.Align.CENTER
-            typeface = Typeface.create(Typeface.SERIF, if (bold) Typeface.BOLD else Typeface.NORMAL)
+            letterSpacing = spacing
+            typeface = Typeface.create("sans-serif", if (bold) Typeface.BOLD else Typeface.NORMAL)
         }
         if (shadow) p.setShadowLayer(size * 0.12f, 0f, size * 0.04f, 0xCC000000.toInt())
         val width = p.measureText(s)
@@ -84,10 +89,16 @@ object Painter {
         val h = r.height()
         val x = r.centerX()
         fun y(f: Float) = r.top + h * f
-        fun t(s: String, tx: Float, ty: Float, size: Float, color: Int, maxW: Float = 10000f, bold: Boolean = false) =
-            c.text(s, tx, ty, size, if (!clear) color else if (color == pal.head) GOLD else Color.WHITE,
-                maxW, bold, clear)
-        val round = w * 0.045f
+        fun t(
+            s: String, tx: Float, ty: Float, size: Float, color: Int,
+            maxW: Float = 10000f, bold: Boolean = false, spacing: Float = 0f
+        ) = c.text(
+            s, tx, ty, size,
+            if (!clear) color else if (color == pal.head) GOLD else Color.WHITE,
+            maxW, bold, clear, spacing
+        )
+
+        val round = w * 0.055f
         val fullRect = RectF(r.left, r.top, r.right, fullBottom)
         if (clear) {
             c.drawRoundRect(r, round, round, paint(0x26000000))
@@ -96,43 +107,83 @@ object Painter {
                 strokeWidth = w * 0.004f
             })
         } else {
-            c.drawRoundRect(fullRect, round, round, paint(pal.head))
-            c.drawRoundRect(RectF(r.left, y(0.1f), r.right, fullBottom), round, round, paint(pal.paper))
-            c.drawRect(r.left, y(0.1f), r.right, y(0.14f), paint(pal.paper))
+            // Tờ lịch trắng phẳng đồng nhất, bỏ mảng tiêu đề đỏ đậm
+            c.drawRoundRect(fullRect, round, round, paint(pal.paper))
+            c.drawRoundRect(fullRect, round, round, paint(BORDER_GRAY).apply {
+                style = Paint.Style.STROKE
+                strokeWidth = w * 0.003f
+            })
         }
-        t("THÁNG ${d.monthValue}  •  ${d.year}", x, y(0.068f), w * 0.05f, Color.WHITE, bold = true)
+
+        // Tiêu đề tháng in hoa giãn chữ tinh tế
+        t("THÁNG ${d.monthValue}  •  ${d.year}", x, y(0.085f), w * 0.036f, pal.head, bold = true, spacing = 0.14f)
 
         val l = LunarCalendar.toLunar(d)
         val lunarBig = store.template == 1
         val full = LunarCalendar.toLunar(d.plusDays((30 - l.day).toLong())).day == 30
-        t(if (lunarBig) "${l.day}" else "${d.dayOfMonth}", x, y(0.39f), w * 0.34f, INK, bold = true)
-        t(if (lunarBig) "Âm lịch tháng ${l.text.substringAfter('/')}" else weekday(d),
-            x, y(0.475f), w * 0.065f, INK, w * 0.9f, true)
-        val note = store.events.firstOrNull { it.on(d) }?.name ?: LunarCalendar.holiday(d)
-        t(note ?: "“${QUOTES[Math.floorMod(d.toEpochDay(), QUOTES.size.toLong()).toInt()]}”",
-            x, y(0.545f), w * 0.044f, if (note != null) pal.head else Color.GRAY, w * 0.9f)
-        c.drawRect(r.left + w * 0.04f, y(0.58f), r.right - w * 0.04f, y(0.582f), paint(Color.LTGRAY))
+        val mainNumColor = if (!clear && d.dayOfWeek.value == 7) 0xFFB91C1C.toInt() else INK
 
-        val left = r.left + w * 0.17f
-        val right = r.right - w * 0.17f
-        val small = w * 0.042f
-        val colW = w * 0.3f
-        t("Tháng ${l.text.substringAfter('/')}", left, y(0.645f), small, Color.DKGRAY, colW)
-        t(if (full) "Đủ" else "Thiếu", left, y(0.695f), small, INK, colW, true)
-        t("Năm ${LunarCalendar.canChiYear(l)}", left, y(0.745f), small, Color.DKGRAY, colW)
-        t(if (lunarBig) "DƯƠNG LỊCH" else "ÂM LỊCH", x, y(0.645f), w * 0.036f, Color.GRAY)
-        t(if (lunarBig) "${d.dayOfMonth}/${d.monthValue}" else "${l.day}", x, y(0.74f),
-            w * 0.11f, pal.head, colW, true)
-        t("Ngày ${LunarCalendar.canChiDay(d)}", right, y(0.645f), small, Color.DKGRAY, colW)
-        t("Tháng ${LunarCalendar.canChiMonth(l)}", right, y(0.695f), small, Color.DKGRAY, colW)
-        t(weekday(d), right, y(0.745f), small, INK, colW, true)
+        // Con số ngày cực lớn dùng Sans-Serif hiện đại
+        t(if (lunarBig) "${l.day}" else "${d.dayOfMonth}", x, y(0.385f), w * 0.35f, mainNumColor, bold = true)
+        t(
+            if (lunarBig) "ÂM LỊCH THÁNG ${l.text.substringAfter('/')}" else weekday(d),
+            x, y(0.468f), w * 0.048f, mainNumColor, w * 0.9f, bold = true, spacing = 0.08f
+        )
+
+        val note = store.events.firstOrNull { it.on(d) }?.name ?: LunarCalendar.holiday(d)
+        t(
+            note ?: "“${QUOTES[Math.floorMod(d.toEpochDay(), QUOTES.size.toLong()).toInt()]}”",
+            x, y(0.535f), w * 0.038f, if (note != null) pal.head else MUTED, w * 0.88f
+        )
+
+        // Đường kẻ phân tách mảnh hiện đại
+        c.drawLine(r.left + w * 0.07f, y(0.578f), r.right - w * 0.07f, y(0.578f), paint(BORDER_GRAY).apply {
+            strokeWidth = w * 0.0025f
+        })
+
+        // Nhãn Pill Badge bo tròn bao quanh khối Âm lịch ở giữa
+        if (!clear) {
+            val pillW = w * 0.25f
+            val pillH = h * 0.17f
+            val pillRect = RectF(x - pillW / 2, y(0.602f), x + pillW / 2, y(0.602f) + pillH)
+            val tintBg = (pal.head and 0x00FFFFFF) or 0x12000000
+            c.drawRoundRect(pillRect, pillW * 0.22f, pillW * 0.22f, paint(tintBg))
+        }
+
+        val left = r.left + w * 0.18f
+        val right = r.right - w * 0.18f
+        val small = w * 0.038f
+        val colW = w * 0.28f
+
+        t("Tháng ${l.text.substringAfter('/')}", left, y(0.648f), small, MUTED, colW)
+        t(if (full) "Tháng đủ" else "Tháng thiếu", left, y(0.696f), small, INK, colW, true)
+        t("Năm ${LunarCalendar.canChiYear(l)}", left, y(0.744f), small, MUTED, colW)
+
+        t(if (lunarBig) "DƯƠNG" else "ÂM LỊCH", x, y(0.644f), w * 0.030f, pal.head, bold = true, spacing = 0.08f)
+        t(
+            if (lunarBig) "${d.dayOfMonth}/${d.monthValue}" else "${l.day}",
+            x, y(0.736f), w * 0.095f, pal.head, colW, true
+        )
+
+        t("Ngày ${LunarCalendar.canChiDay(d)}", right, y(0.648f), small, MUTED, colW)
+        t("Tháng ${LunarCalendar.canChiMonth(l)}", right, y(0.696f), small, MUTED, colW)
+        val isGoodDay = LunarCalendar.isGoodDay(d)
+        t(
+            if (isGoodDay) "Hoàng đạo" else "Hắc đạo",
+            right, y(0.744f), small,
+            if (!clear && isGoodDay) 0xFF15803D.toInt() else MUTED, colW, true
+        )
+
+        c.drawLine(r.left + w * 0.07f, y(0.782f), r.right - w * 0.07f, y(0.782f), paint(BORDER_GRAY).apply {
+            strokeWidth = w * 0.0025f
+        })
 
         val hours = LunarCalendar.goodHours(d).split(", ")
-        t("Giờ hoàng đạo", x, y(0.825f), small, pal.head, bold = true)
+        t("GIỜ HOÀNG ĐẠO", x, y(0.828f), w * 0.032f, pal.head, bold = true, spacing = 0.1f)
         hours.chunked(3).forEachIndexed { i, row ->
-            t(row.joinToString("  •  "), x, y(0.875f + i * 0.042f), w * 0.037f, Color.DKGRAY, w * 0.92f)
+            t(row.joinToString("  •  "), x, y(0.876f + i * 0.042f), w * 0.035f, INK, w * 0.90f)
         }
-        t("Tiết ${LunarCalendar.solarTerm(d)}", x, y(0.975f), w * 0.037f, Color.GRAY)
+        t("Tiết ${LunarCalendar.solarTerm(d)}", x, y(0.972f), w * 0.034f, MUTED)
     }
 
     /** Toàn bộ hình nền màn hình khoá. */
@@ -155,7 +206,7 @@ object Painter {
             store.background == 2 -> c.drawColor(store.color)
             store.background == 1 -> gradient(pal.head, pal.deep)
             else -> {
-                gradient(0xFFC62828.toInt(), 0xFF5A0707.toInt())
+                gradient(0xFFB91C1C.toInt(), 0xFF5A0707.toInt())
                 val glowY = if (store.center) h * 0.25f else h * 0.35f
                 c.drawCircle(w / 2f, glowY, w * 0.42f, Paint(Paint.ANTI_ALIAS_FLAG).apply {
                     shader = RadialGradient(w / 2f, glowY, w * 0.42f, 0x55FFD54F, 0x00FFD54F, Shader.TileMode.CLAMP)
@@ -187,22 +238,22 @@ object Painter {
         if (!store.minimal) drawSheet(c, store, d, rect, store.clear) else {
             val l = LunarCalendar.toLunar(d)
             if (!store.clear) {
-                c.drawRoundRect(rect, w * 0.04f, w * 0.04f, paint(pal.head))
-                c.drawRoundRect(rect, w * 0.04f, w * 0.04f, paint(0x66E9C46A).apply {
+                c.drawRoundRect(rect, w * 0.045f, w * 0.045f, paint(pal.head))
+                c.drawRoundRect(rect, w * 0.045f, w * 0.045f, paint(0x66E9C46A).apply {
                     style = Paint.Style.STROKE
                     strokeWidth = w * 0.004f
                 })
             } else {
                 val tintColor = (pal.head and 0x00FFFFFF) or 0x4D000000
-                c.drawRoundRect(rect, w * 0.04f, w * 0.04f, paint(tintColor))
-                c.drawRoundRect(rect, w * 0.04f, w * 0.04f, paint(0x88FFFFFF.toInt()).apply {
+                c.drawRoundRect(rect, w * 0.045f, w * 0.045f, paint(tintColor))
+                c.drawRoundRect(rect, w * 0.045f, w * 0.045f, paint(0x88FFFFFF.toInt()).apply {
                     style = Paint.Style.STROKE
                     strokeWidth = w * 0.003f
                 })
             }
             listOf(rect.left + sheetW * 0.26f, rect.right - sheetW * 0.26f).forEachIndexed { i, cx ->
                 val color = if (i == 0) Color.WHITE else GOLD
-                c.text(if (i == 0) "DƯƠNG LỊCH" else "ÂM LỊCH", cx, top + sheetH * 0.2f, w * 0.028f, color, shadow = true)
+                c.text(if (i == 0) "DƯƠNG LỊCH" else "ÂM LỊCH", cx, top + sheetH * 0.2f, w * 0.028f, color, shadow = true, spacing = 0.08f)
                 c.text("${if (i == 0) d.dayOfMonth else l.day}", cx, top + sheetH * 0.55f, w * 0.14f, color, bold = true, shadow = true)
                 c.text("Tháng ${if (i == 0) "${d.monthValue}" else l.text.substringAfter('/')}",
                     cx, top + sheetH * 0.72f, w * 0.035f, color, bold = true, shadow = true)
