@@ -467,28 +467,29 @@ class MonthWidget : LichWidget() {
     }
 }
 
-/** 6. Widget Đồng Hồ 2x2 - Nền trong suốt + 2 ô đồng hồ viền đen trên + Viên thuốc Thứ | Ngày dưới (Ảnh 1) */
+/** 6. Widget Đồng Hồ 2x2 - Nền trong suốt + 2 ô đồng hồ trên + Thẻ chữ nhật Ngày/Tháng/Thứ dưới */
 class ClockWidget : LichWidget() {
     @Composable
     override fun Content(d: LocalDate, hour: Int, minute: Int, events: List<WidgetEventItem>) {
         val isSun = d.dayOfWeek.value == 7
         val pkgName = LocalContext.current.packageName
+        val compactDay = if (isSun) "CN" else "T${d.dayOfWeek.value + 1}"
 
         Column(
             modifier = GlanceModifier
                 .fillMaxSize()
                 .background(Color.Transparent)
                 .clickable(actionStartActivity<MainActivity>(actionParametersOf(OPEN_TAB_KEY to 0)))
-                .padding(horizontal = 8.dp, vertical = 6.dp),
+                .padding(horizontal = 6.dp, vertical = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            // Hàng trên: 2 ô vuông trắng viền đen mảnh chứa Giờ & Phút (64 + 8 + 64 = 136dp)
+            // Hàng trên: 2 ô vuông trắng viền đen mảnh chứa Giờ & Phút (66 + 8 + 66 = 140dp)
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Box(
                     GlanceModifier
-                        .width(64.dp)
-                        .height(64.dp)
+                        .width(66.dp)
+                        .height(66.dp)
                         .background(ImageProvider(R.drawable.bg_box_outline)),
                     Alignment.Center
                 ) {
@@ -499,8 +500,8 @@ class ClockWidget : LichWidget() {
                 Spacer(GlanceModifier.width(8.dp))
                 Box(
                     GlanceModifier
-                        .width(64.dp)
-                        .height(64.dp)
+                        .width(66.dp)
+                        .height(66.dp)
                         .background(ImageProvider(R.drawable.bg_box_outline)),
                     Alignment.Center
                 ) {
@@ -510,22 +511,47 @@ class ClockWidget : LichWidget() {
                 }
             }
 
-            Spacer(GlanceModifier.height(7.dp))
+            Spacer(GlanceModifier.height(8.dp))
 
-            // Hàng dưới: Viên thuốc trắng viền đen mảnh Thứ 4 | 30 tháng 12 thẳng mép với 2 ô trên
-            Box(
+            // Hàng dưới: Thẻ chữ nhật trắng viền đen mảnh (140dp) chứa Thứ góc phải trên + Ngày & Thg góc trái dưới
+            Column(
                 GlanceModifier
-                    .width(136.dp)
-                    .background(ImageProvider(R.drawable.bg_pill_outline))
-                    .padding(vertical = 4.dp, horizontal = 10.dp),
-                Alignment.Center
+                    .width(140.dp)
+                    .height(66.dp)
+                    .background(ImageProvider(R.drawable.bg_box_outline))
+                    .padding(horizontal = 12.dp, vertical = 6.dp),
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                T(
-                    text = "${shortDay(d)}  |  ${d.dayOfMonth} tháng ${d.monthValue}",
-                    size = 11,
-                    color = if (isSun) SoftRedText else Ink,
-                    bold = true
-                )
+                Row(
+                    GlanceModifier.fillMaxWidth(),
+                    horizontalAlignment = Alignment.End
+                ) {
+                    T(
+                        text = compactDay,
+                        size = 15,
+                        color = if (isSun) SoftRedText else Ink,
+                        bold = true
+                    )
+                }
+                Row(
+                    GlanceModifier.fillMaxWidth().defaultWeight(),
+                    verticalAlignment = Alignment.Bottom
+                ) {
+                    T(
+                        text = "${d.dayOfMonth}",
+                        size = 30,
+                        color = if (isSun) SoftRedText else Ink,
+                        bold = true
+                    )
+                    Spacer(GlanceModifier.width(6.dp))
+                    T(
+                        text = "Thg ${d.monthValue}",
+                        size = 12,
+                        color = Ink,
+                        bold = true,
+                        modifier = GlanceModifier.padding(bottom = 4.dp)
+                    )
+                }
             }
         }
     }
