@@ -1,5 +1,11 @@
 package com.licham.viet
 
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.shape.CircleShape
 import android.Manifest
 import android.app.DatePickerDialog
 import android.app.TimePickerDialog
@@ -78,12 +84,26 @@ fun QuickAdd(onClose: () -> Unit, onSave: (Event) -> Unit) {
     }
     val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { save() }
 
-    FullScreen("Tạo nhanh", onClose) {
-        OutlinedTextField(input, { input = it; parsed = false }, Modifier.fillMaxWidth(), minLines = 4,
-            placeholder = { Text("Chủ nhật đi xem phim…") })
-        Text("Phân tích chạy trên thiết bị, không cần Internet.", color = Color.Gray)
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Button({ analyze() }, Modifier.weight(1f), enabled = input.isNotBlank()) { Text("✨ Phân tích") }
+    val focus = remember { FocusRequester() }
+    Dialog(onClose, DialogProperties(usePlatformDefaultWidth = false)) {
+      Surface(Modifier.fillMaxSize(), color = Color(0xFFFFF7EC)) {
+        Column(Modifier.safeDrawingPadding().imePadding().verticalScroll(rememberScrollState())
+            .padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        // Mở màn hình là hiện bàn phím
+        LaunchedEffect(Unit) { focus.requestFocus() }
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            OutlinedButton(onClose, Modifier.size(44.dp), shape = CircleShape,
+                contentPadding = PaddingValues(0.dp)) { Text("‹", fontSize = 24.sp, color = Color.Black) }
+            Text("Tạo nhanh ghi chú", Modifier.padding(start = 14.dp), color = Color(0xFF5F5F5F),
+                fontSize = 19.sp, fontFamily = FontFamily.Serif, fontWeight = FontWeight.Bold)
+        }
+        OutlinedTextField(input, { input = it; parsed = false },
+            Modifier.fillMaxWidth().focusRequester(focus), minLines = 4, shape = RoundedCornerShape(20.dp),
+            placeholder = { Text("“ Chủ nhật, đi xem phim…”", color = Color.Gray) })
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+            OutlinedButton({ analyze() }, Modifier.weight(1f).height(46.dp), enabled = input.isNotBlank()) {
+                Text("Chi tiết", fontSize = 17.sp)
+            }
             OutlinedButton({
                 val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
                     .putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
@@ -91,7 +111,9 @@ fun QuickAdd(onClose: () -> Unit, onSave: (Event) -> Unit) {
                 runCatching { speech.launch(intent) }.onFailure {
                     Toast.makeText(context, "Máy chưa có nhận dạng giọng nói.", Toast.LENGTH_SHORT).show()
                 }
-            }) { Text("🎤 Nói") }
+            }, Modifier.size(46.dp), shape = CircleShape, contentPadding = PaddingValues(0.dp)) {
+                Text("🎤", fontSize = 18.sp)
+            }
         }
         if (parsed) {
             Choices(listOf("Sự kiện", "Nhắc nhở"), if (reminder) 1 else 0) { reminder = it == 1 }
@@ -127,5 +149,7 @@ fun QuickAdd(onClose: () -> Unit, onSave: (Event) -> Unit) {
                 else save()
             }, Modifier.fillMaxWidth(), enabled = title.isNotBlank()) { Text("✓ Xác nhận và lưu") }
         }
+        }
+      }
     }
 }

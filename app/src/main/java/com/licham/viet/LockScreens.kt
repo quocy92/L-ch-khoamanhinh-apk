@@ -1,5 +1,10 @@
 package com.licham.viet
 
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.font.FontStyle
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.foundation.BorderStroke
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
@@ -85,16 +90,22 @@ fun TodayScreen() {
             CalendarHeader(date, today, Color(PALETTES[store.theme.also { version }.coerceIn(PALETTES.indices)].head),
                 store.events) { date = it }
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Image(sheet, "Tờ lịch", Modifier.fillMaxWidth().aspectRatio(5f / 6f))
-                OutlinedButton({ detail = true }, Modifier.align(Alignment.CenterHorizontally)) {
-                    Text("Xem chi tiết")
-                }
-                Card(Modifier.fillMaxWidth().clickable { quick = true },
-                    colors = CardDefaults.cardColors(containerColor = Color(0xFFFFF0C2))) {
-                    Column(Modifier.padding(horizontal = 20.dp, vertical = 14.dp)) {
-                        Text("Tạo nhanh", style = MaterialTheme.typography.titleMedium, color = Color.Black)
-                        Text("“Chủ nhật, đi xem phim…”", color = Color.DarkGray)
+                // Nút "Xem chi tiết" nằm liền trong tờ lịch
+                val paper = Color(PALETTES[store.theme.also { version }.coerceIn(PALETTES.indices)].paper)
+                Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(17.dp)).background(paper),
+                    horizontalAlignment = Alignment.CenterHorizontally) {
+                    Image(sheet, "Tờ lịch", Modifier.fillMaxWidth().aspectRatio(5f / 6f))
+                    OutlinedButton({ detail = true }, Modifier.padding(top = 4.dp, bottom = 12.dp),
+                        border = BorderStroke(1.dp, Color(0xFFD9785A))) {
+                        Text("Xem chi tiết", color = Color.Black, fontFamily = FontFamily.Serif)
                     }
+                }
+                Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(Color(0xFFDCDAD6))
+                    .clickable { quick = true }.padding(horizontal = 24.dp, vertical = 14.dp)) {
+                    Text("Tạo nhanh ghi chú", color = Color(0xFF3F3F3F), fontSize = 17.sp,
+                        fontFamily = FontFamily.Serif, fontStyle = FontStyle.Italic, fontWeight = FontWeight.Bold)
+                    Text("“ Chủ nhật, đi xem phim…”", color = Color(0xFF6E6E6E), fontSize = 16.sp,
+                        modifier = Modifier.padding(start = 6.dp, top = 4.dp))
                 }
                 Text("Mẫu tờ lịch")
                 Choices(TEMPLATES, store.template.also { version }) { store.template = it; version++ }
