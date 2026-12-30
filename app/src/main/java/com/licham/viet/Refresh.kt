@@ -22,27 +22,29 @@ object Scheduler {
     fun schedule(context: Context) {
         val am = context.getSystemService(AlarmManager::class.java)
         val now = ZonedDateTime.now(LunarCalendar.zone)
-        var time = now.truncatedTo(ChronoUnit.HOURS).plusHours(1)
-        while (time.hour != 0 && time.hour % 2 == 0) time = time.plusHours(1)
-        val next = time.toInstant().toEpochMilli() + 1_000
-        val type = if (time.hour == 0) AlarmManager.RTC_WAKEUP else AlarmManager.RTC
-        val pi = PendingIntent.getBroadcast(
+
+        // 1. Báo thức ưu tiên cao nhất cho đúng 00:00:00 ngày mới (đổi ngày widget + hình nền khóa)
+        val midnight = now.toLocalDate().plusDays(1).atStartOfDay(LunarCalendar.zone)
+        val midnightMillis = midnight.toInstant().toEpochMilli() + 500
+        val midnightPi = PendingIntent.getBroadcast(
             context, 0,
             Intent(context, MidnightAlarmReceiver::class.java),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
-        if (canExact(context)) am.setExactAndAllowWhileIdle(type, next, pi)
-        else am.setAndAllowWhileIdle(type, next, pi)
+        val showIntent = PendingIntent.getActivity(
+            context, 0,
+            Intent(context, MainActivity::class.java),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+        am.setAlarmClock(AlarmManager.AlarmClockInfo(midnightMillis, showIntent), midnightPi)
 
-        scheduleMinuteTick(context)
-
+        // 2. Dự phòng mỗi 1 tiếng bằng WorkManager
         WorkManager.getInstance(context).enqueueUniquePeriodicWork(
             "refresh",
             ExistingPeriodicWorkPolicy.KEEP,
             PeriodicWorkRequestBuilder<RefreshWorker>(1, TimeUnit.HOURS).build()
         )
     }
-
     fun scheduleMinuteTick(context: Context) {
         val am = context.getSystemService(AlarmManager::class.java)
         val now = ZonedDateTime.now(LunarCalendar.zone)
