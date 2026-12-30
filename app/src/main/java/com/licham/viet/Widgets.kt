@@ -193,7 +193,7 @@ class TetWidget : LichWidget() {
     }
 }
 
-/** 3. Widget Đồng Hồ - Thẻ 3D viền đen bóng cứng + Căn giữa cân đối khi thu về 2x2 */
+/** 3. Widget Đồng Hồ - 2 ô đồng hồ 3D đè chồng lên thanh Thứ | Ngày tháng */
 class ThayWidget : LichWidget() {
     companion object {
         private val SIZE_2X2 = DpSize(120.dp, 110.dp)
@@ -210,9 +210,10 @@ class ThayWidget : LichWidget() {
         val isCompact = LocalSize.current.width < 210.dp
         val pkgName = LocalContext.current.packageName
 
-        val tileSize = if (isCompact) 60.dp else 66.dp
+        val tileSize = if (isCompact) 58.dp else 64.dp
         val gap = 8.dp
-        val stripWidth = if (isCompact) 128.dp else 140.dp // Bằng đúng tileSize * 2 + gap
+        val stripWidth = if (isCompact) 136.dp else 150.dp // Rộng hơn 2 ô đồng hồ một chút để ôm trọn 2 bên
+        val overlap = 10.dp // Độ đè chồng của 2 ô đồng hồ lên thanh Thứ | Ngày
         val padH = if (isCompact) 10.dp else 16.dp
         val padV = if (isCompact) 10.dp else 14.dp
 
@@ -226,52 +227,54 @@ class ThayWidget : LichWidget() {
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalAlignment = if (isCompact) Alignment.CenterHorizontally else Alignment.Start
             ) {
-                // Hàng 1: 2 ô giờ & phút 3D viền đen bóng cứng
-                Row(verticalAlignment = Alignment.CenterVertically) {
+                // Khối xếp lớp: Thanh Thứ | Ngày ở lớp dưới, 2 ô đồng hồ 3D đè chồng lên ở lớp trên
+                Box(contentAlignment = Alignment.TopCenter) {
+                    // LỚP DƯỚI: Thanh Thứ | Ngày - Tháng
+                    val dayLabel = if (d.dayOfWeek.value == 7) "Chủ Nhật" else "Thứ ${d.dayOfWeek.value + 1}"
                     Box(
                         GlanceModifier
-                            .width(tileSize)
-                            .height(tileSize)
+                            .padding(top = tileSize - overlap)
+                            .width(stripWidth)
                             .background(ImageProvider(R.drawable.bg_widget_3d))
-                            .padding(end = 2.dp, bottom = 2.dp),
+                            .padding(top = overlap + 4.dp, bottom = 5.dp, end = 2.dp),
                         Alignment.Center
                     ) {
-                        AndroidRemoteViews(
-                            remoteViews = RemoteViews(pkgName, R.layout.widget_clock_hour)
+                        T(
+                            text = "$dayLabel  |  %02d - %02d".format(d.dayOfMonth, d.monthValue),
+                            size = if (isCompact) 11 else 12,
+                            color = if (isSun) SoftRedText else Ink,
+                            bold = true
                         )
                     }
-                    Spacer(GlanceModifier.width(gap))
-                    Box(
-                        GlanceModifier
-                            .width(tileSize)
-                            .height(tileSize)
-                            .background(ImageProvider(R.drawable.bg_widget_3d))
-                            .padding(end = 2.dp, bottom = 2.dp),
-                        Alignment.Center
-                    ) {
-                        AndroidRemoteViews(
-                            remoteViews = RemoteViews(pkgName, R.layout.widget_clock_minute)
-                        )
+
+                    // LỚP TRÊN: 2 ô giờ & phút 3D đè chồng lên mép trên của thanh ngày
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Box(
+                            GlanceModifier
+                                .width(tileSize)
+                                .height(tileSize)
+                                .background(ImageProvider(R.drawable.bg_widget_3d))
+                                .padding(end = 2.dp, bottom = 2.dp),
+                            Alignment.Center
+                        ) {
+                            AndroidRemoteViews(
+                                remoteViews = RemoteViews(pkgName, R.layout.widget_clock_hour)
+                            )
+                        }
+                        Spacer(GlanceModifier.width(gap))
+                        Box(
+                            GlanceModifier
+                                .width(tileSize)
+                                .height(tileSize)
+                                .background(ImageProvider(R.drawable.bg_widget_3d))
+                                .padding(end = 2.dp, bottom = 2.dp),
+                            Alignment.Center
+                        ) {
+                            AndroidRemoteViews(
+                                remoteViews = RemoteViews(pkgName, R.layout.widget_clock_minute)
+                            )
+                        }
                     }
-                }
-
-                Spacer(GlanceModifier.height(6.dp))
-
-                // Hàng 2: Thanh Thứ | Ngày - Tháng 3D thẳng mép tuyệt đối với 2 ô đồng hồ trên
-                val dayLabel = if (d.dayOfWeek.value == 7) "Chủ Nhật" else "Thứ ${d.dayOfWeek.value + 1}"
-                Box(
-                    GlanceModifier
-                        .width(stripWidth)
-                        .background(ImageProvider(R.drawable.bg_widget_3d))
-                        .padding(top = 3.dp, bottom = 5.dp, end = 2.dp),
-                    Alignment.Center
-                ) {
-                    T(
-                        text = "$dayLabel  |  %02d - %02d".format(d.dayOfMonth, d.monthValue),
-                        size = if (isCompact) 11 else 12,
-                        color = if (isSun) SoftRedText else Ink,
-                        bold = true
-                    )
                 }
 
                 Spacer(GlanceModifier.height(6.dp))
