@@ -96,7 +96,7 @@ abstract class LichWidget : GlanceAppWidget() {
     }
 }
 
-/** 1. Widget Lịch Ngày 2x2 - Bố cục tối giản theo ảnh mẫu (Chấm xanh Hoàng đạo / Chấm xám Hắc đạo) */
+/** 1. Widget Lịch Ngày 2x2 - Chữ "Tháng" trên, số tháng đỏ lớn xếp dọc bên phải số ngày */
 class DayWidget : LichWidget() {
     @Composable
     override fun Content(d: LocalDate, hour: Int, minute: Int, events: List<WidgetEventItem>) {
@@ -116,38 +116,38 @@ class DayWidget : LichWidget() {
                 bold = true
             )
 
-            // Phần giữa: Số ngày lớn + "Tháng 12" căn thẳng hàng đáy
+            // Phần giữa: Số ngày lớn bên trái + Cột dọc ("Tháng" trên / Số tháng đỏ lớn dưới) bên phải
             Row(
                 modifier = GlanceModifier.fillMaxWidth().defaultWeight(),
-                verticalAlignment = Alignment.Bottom
+                verticalAlignment = Alignment.CenterVertically
             ) {
                 T(
                     text = "${d.dayOfMonth}",
-                    size = 58,
+                    size = 62,
                     color = if (isSun) SoftRedText else Ink,
                     bold = true
                 )
-                Spacer(GlanceModifier.width(6.dp))
-                Row(
-                    modifier = GlanceModifier.padding(bottom = 10.dp),
-                    verticalAlignment = Alignment.Bottom
+                Spacer(GlanceModifier.width(12.dp))
+                Column(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalAlignment = Alignment.Start
                 ) {
                     T(
-                        text = "Tháng ",
-                        size = 12,
+                        text = "Tháng",
+                        size = 13,
                         color = Ink,
                         bold = true
                     )
                     T(
                         text = "${d.monthValue}",
-                        size = 18,
-                        color = Ink,
+                        size = 28,
+                        color = SoftRedText,
                         bold = true
                     )
                 }
             }
 
-            Spacer(GlanceModifier.height(6.dp))
+            Spacer(GlanceModifier.height(4.dp))
 
             // Dòng dưới cùng: Chấm tròn (Xanh lá = Hoàng đạo, Xám = Hắc đạo) + Ngày tháng Âm lịch
             Row(
@@ -156,7 +156,7 @@ class DayWidget : LichWidget() {
             ) {
                 T(
                     text = "●",
-                    size = 12,
+                    size = 11,
                     color = if (isGood) SoftGreenText else Gray
                 )
                 Spacer(GlanceModifier.width(12.dp))
