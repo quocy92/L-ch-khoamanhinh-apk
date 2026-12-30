@@ -71,20 +71,7 @@ fun App() {
                 1 -> EventsScreen()
                 else -> LockScreen()
             }
-        }
-        val locPerm = androidx.activity.compose.rememberLauncherForActivityResult(
-        androidx.activity.result.contract.ActivityResultContracts.RequestPermission()
-    ) { granted ->
-        if (granted) scope.launch(Dispatchers.Default) { SmartWidget().refresh(context.applicationContext) }
-    }
-    LaunchedEffect(Unit) {
-        if (androidx.core.content.ContextCompat.checkSelfPermission(
-                context, android.Manifest.permission.ACCESS_COARSE_LOCATION
-            ) != android.content.pm.PackageManager.PERMISSION_GRANTED
-        ) {
-            locPerm.launch(android.Manifest.permission.ACCESS_COARSE_LOCATION)
-        }
-    }
+        }        
         HorizontalDivider(color = CardBorder, thickness = 1.dp)
         NavigationBar(
             modifier = Modifier.background(Color.White).navigationBarsPadding().height(62.dp),
