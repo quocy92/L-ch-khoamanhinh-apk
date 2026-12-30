@@ -33,9 +33,9 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContent {
-            MaterialTheme(lightColorScheme(primary = Color(0xFF00796B),
-                primaryContainer = Color(0xFFB2DFDB),
-                surface = Color(0xFFFFF7EC), background = Color(0xFFFFF7EC))) { App() }
+            MaterialTheme(lightColorScheme(primary = Color(0xFFB71C1C),
+                primaryContainer = Color(0xFFFFCDD2),
+                surface = Color(0xFFFFF8EE), background = Color(0xFFFFF8EE))) { App() }
         }
     }
 }
@@ -59,8 +59,8 @@ fun App() {
             when (tab) { 0 -> TodayScreen(); 1 -> EventsScreen(); else -> LockScreen() }
         }
         NavigationBar(
-            modifier = Modifier.background(Color.White).navigationBarsPadding().height(60.dp),
-            containerColor = Color.White,
+            modifier = Modifier.background(Color(0xFFFFFBF5)).navigationBarsPadding().height(60.dp),
+            containerColor = Color(0xFFFFFBF5),
             windowInsets = WindowInsets(0)
         ) {
             listOf(Triple(R.drawable.tab_day, "Lịch", 0), Triple(R.drawable.tab_event, "Sự kiện", 1),
@@ -119,7 +119,7 @@ fun DayCard(d: LocalDate) {
 
             if (showRatingInfo) {
                 Text(
-                    text = "Đánh giá tổng hợp dựa trên Hoàng đạo/Hắc đạo, Thập nhị kiến trừ và các ngày kỵ dân gian.",
+                    text = "Đánh giá tổng hợp dựa trên Hoàng đạo/Hắc đạo, Nhị thập bát tú, Thập nhị kiến trừ và các ngày kỵ dân gian.",
                     color = labelColor,
                     fontSize = 12.sp
                 )
