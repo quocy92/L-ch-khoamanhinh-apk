@@ -52,12 +52,12 @@
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_tet" />
         </receiver>
 
-        <receiver android:name=".ReceiverThay" android:exported="true" android:label="Thầy dặn">
+        <receiver android:name=".ReceiverThay" android:exported="true" android:label="Đồng hồ">
             <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_thay" />
         </receiver>
 
-        <receiver android:name=".ReceiverStrip" android:exported="true" android:label="Ngày và giờ">
+        <receiver android:name=".ReceiverStrip" android:exported="true" android:label="Ngày 2x1">
             <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_gio" />
         </receiver>
