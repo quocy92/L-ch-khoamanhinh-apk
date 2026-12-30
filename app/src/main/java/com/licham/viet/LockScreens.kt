@@ -102,8 +102,8 @@ fun TodayScreen() {
                 }
                 Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(Color(0xFFDCDAD6))
                     .clickable { quick = true }.padding(horizontal = 24.dp, vertical = 14.dp)) {
-                    Text("Tạo nhanh ghi chú", color = Color(0xFF3F3F3F), fontSize = 17.sp,
-                        fontFamily = FontFamily.Serif, fontStyle = FontStyle.Italic, fontWeight = FontWeight.Bold)
+                    Text("Tạo nhanh ", color = Color(0xFF3F3F3F), fontSize = 17.sp,
+                        fontFamily = FontFamily.Serif, fontWeight = FontWeight.Bold)
                     Text("“ Chủ nhật, đi xem phim…”", color = Color(0xFF6E6E6E), fontSize = 16.sp,
                         modifier = Modifier.padding(start = 6.dp, top = 4.dp))
                 }
