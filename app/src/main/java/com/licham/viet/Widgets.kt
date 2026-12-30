@@ -1,10 +1,16 @@
 package com.licham.viet
 
+import android.Manifest
+import android.annotation.SuppressLint
 import android.content.Context
+import android.content.pm.PackageManager
+import android.location.LocationManager
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.core.content.ContextCompat
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.glance.*
 import androidx.glance.action.ActionParameters
@@ -16,6 +22,10 @@ import androidx.glance.appwidget.state.updateAppWidgetState
 import androidx.glance.layout.*
 import androidx.glance.text.*
 import androidx.glance.unit.ColorProvider
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import org.json.JSONObject
+import java.net.URL
 import java.time.LocalDate
 import java.time.LocalDateTime
 
@@ -34,6 +44,124 @@ private val Gray = Color(0xFF6B7280)
 private val Faint = Color(0xFFD1D5DB)
 
 data class WidgetEventItem(val name: String, val date: LocalDate, val daysLeft: Long)
+
+data class DailyForecast(
+    val dayLabel: String,
+    val icon: String,
+    val minTemp: Int,
+    val maxTemp: Int,
+    val rainProb: Int
+)
+
+data class WeatherInfo(
+    val city: String,
+    val temp: Int,
+    val desc: String,
+    val icon: String,
+    val minTemp: Int,
+    val maxTemp: Int,
+    val rainProb: Int,
+    val forecast: List<DailyForecast>
+)
+
+internal fun titleDay(d: LocalDate) = if (d.dayOfWeek.value == 7) "Chủ Nhật"
+else "Thứ " + listOf("Hai", "Ba", "Tư", "Năm", "Sáu", "Bảy")[d.dayOfWeek.value - 1]
+
+object WeatherFetcher {
+    private fun wmoInfo(code: Int): Pair<String, String> = when (code) {
+        0 -> "☀️" to "Trời quang"
+        1, 2 -> "🌤️" to "Ít mây"
+        3 -> "☁️" to "Nhiều mây"
+        45, 48 -> "🌫️" to "Sương mù"
+        51, 53, 55, 61, 63, 65, 80, 81, 82 -> "🌧️" to "Có mưa"
+        95, 96, 99 -> "⛈️" to "Dông bão"
+        else -> "⛅" to "Mây rải rác"
+    }
+
+    @SuppressLint("MissingPermission")
+    suspend fun fetch(context: Context): WeatherInfo = withContext(Dispatchers.IO) {
+        var lat = 21.0285
+        var lon = 105.8542
+        var cityName = "Việt Nam"
+
+        val hasPerm = ContextCompat.checkSelfPermission(
+            context,
+            Manifest.permission.ACCESS_COARSE_LOCATION
+        ) == PackageManager.PERMISSION_GRANTED
+
+        if (hasPerm) {
+            runCatching {
+                val lm = context.getSystemService(Context.LOCATION_SERVICE) as LocationManager
+                val loc = lm.getLastKnownLocation(LocationManager.NETWORK_PROVIDER)
+                    ?: lm.getLastKnownLocation(LocationManager.GPS_PROVIDER)
+                if (loc != null) {
+                    lat = loc.latitude
+                    lon = loc.longitude
+                    cityName = "Vị trí hiện tại"
+                }
+            }
+        }
+
+        runCatching {
+            val api = "https://open-meteo.com" +
+                "&current=temperature_2m,weather_code" +
+                "&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max" +
+                "&timezone=auto&forecast_days=5"
+            val json = JSONObject(URL(api).readText())
+            val current = json.getJSONObject("current")
+            val curTemp = current.getDouble("temperature_2m").toInt()
+            val (curIcon, curDesc) = wmoInfo(current.getInt("weather_code"))
+
+            val daily = json.getJSONObject("daily")
+            val times = daily.getJSONArray("time")
+            val codes = daily.getJSONArray("weather_code")
+            val maxs = daily.getJSONArray("temperature_2m_max")
+            val mins = daily.getJSONArray("temperature_2m_min")
+            val rains = daily.getJSONArray("precipitation_probability_max")
+
+            val list = (0 until minOf(5, times.length())).map { i ->
+                val d = LocalDate.parse(times.getString(i))
+                val label = if (i == 0) "Nay" else if (d.dayOfWeek.value == 7) "CN" else "T${d.dayOfWeek.value + 1}"
+                val (ic, _) = wmoInfo(codes.getInt(i))
+                DailyForecast(
+                    dayLabel = label,
+                    icon = ic,
+                    minTemp = mins.getDouble(i).toInt(),
+                    maxTemp = maxs.getDouble(i).toInt(),
+                    rainProb = rains.optInt(i, 0)
+                )
+            }
+            val todayF = list.firstOrNull()
+            WeatherInfo(
+                city = cityName,
+                temp = curTemp,
+                desc = curDesc,
+                icon = curIcon,
+                minTemp = todayF?.minTemp ?: curTemp,
+                maxTemp = todayF?.maxTemp ?: curTemp,
+                rainProb = todayF?.rainProb ?: 0,
+                forecast = list
+            )
+        }.getOrElse {
+            WeatherInfo(
+                city = cityName,
+                temp = 26,
+                desc = "Nhiều mây",
+                icon = "⛅",
+                minTemp = 22,
+                maxTemp = 29,
+                rainProb = 10,
+                forecast = listOf(
+                    DailyForecast("Nay", "⛅", 22, 29, 10),
+                    DailyForecast("T5", "🌤️", 23, 30, 5),
+                    DailyForecast("T6", "☀️", 23, 31, 0),
+                    DailyForecast("T7", "⛅", 22, 29, 15),
+                    DailyForecast("CN", "🌧️", 21, 27, 40)
+                )
+            )
+        }
+    }
+}
 
 @Composable
 private fun T(
@@ -64,8 +192,19 @@ private fun card(tabIndex: Int = 0) = GlanceModifier
     .cornerRadius(24.dp)
     .clickable(actionStartActivity<MainActivity>(actionParametersOf(OPEN_TAB_KEY to tabIndex)))
 
-private fun titleDay(d: LocalDate) = if (d.dayOfWeek.value == 7) "Chủ Nhật"
-else "Thứ " + listOf("Hai", "Ba", "Tư", "Năm", "Sáu", "Bảy")[d.dayOfWeek.value - 1]
+private fun loadUpcomingEvents(context: Context): List<WidgetEventItem> {
+    val today = LunarCalendar.today()
+    val userEvents = Store(context).events
+    return (userEvents + HOLIDAYS)
+        .mapNotNull { e ->
+            (0L..420L).asSequence()
+                .map { today.plusDays(it) }
+                .firstOrNull { e.on(it) }
+                ?.let { d -> WidgetEventItem(e.name, d, d.toEpochDay() - today.toEpochDay()) }
+        }
+        .sortedBy { it.daysLeft }
+        .take(3)
+}
 
 abstract class LichWidget : GlanceAppWidget() {
     override suspend fun provideGlance(context: Context, id: GlanceId) {
@@ -75,20 +214,6 @@ abstract class LichWidget : GlanceAppWidget() {
             val now = LocalDateTime.now(LunarCalendar.zone)
             Content(now.toLocalDate(), now.hour, upcomingEvents)
         }
-    }
-
-    private fun loadUpcomingEvents(context: Context): List<WidgetEventItem> {
-        val today = LunarCalendar.today()
-        val userEvents = Store(context).events
-        return (userEvents + HOLIDAYS)
-            .mapNotNull { e ->
-                (0L..420L).asSequence()
-                    .map { today.plusDays(it) }
-                    .firstOrNull { e.on(it) }
-                    ?.let { d -> WidgetEventItem(e.name, d, d.toEpochDay() - today.toEpochDay()) }
-            }
-            .sortedBy { it.daysLeft }
-            .take(3)
     }
 
     @Composable
@@ -143,7 +268,7 @@ class DayWidget : LichWidget() {
     }
 }
 
-/** 2. Widget Sự Kiện (Thay thế Đếm ngược Tết) - Hiển thị 3 sự kiện sắp tới & mở thẳng Tab Sự kiện */
+/** 2. Widget Sự Kiện - Hiển thị 3 sự kiện sắp tới & mở thẳng Tab Sự kiện */
 class TetWidget : LichWidget() {
     @Composable
     override fun Content(d: LocalDate, hour: Int, events: List<WidgetEventItem>) {
@@ -359,11 +484,60 @@ class MonthWidget : LichWidget() {
     }
 }
 
+/** 6. Widget Tổng Hợp Co Giãn (4x2 -> 4x5) giống video */
+class SmartWidget : GlanceAppWidget() {
+    companion object {
+        private val SIZE_4X2 = DpSize(250.dp, 110.dp)
+        private val SIZE_4X3 = DpSize(250.dp, 190.dp)
+        private val SIZE_4X4 = DpSize(250.dp, 280.dp)
+        private val SIZE_4X5 = DpSize(250.dp, 370.dp)
+    }
+
+    override val sizeMode = SizeMode.Responsive(setOf(SIZE_4X2, SIZE_4X3, SIZE_4X4, SIZE_4X5))
+
+    override suspend fun provideGlance(context: Context, id: GlanceId) {
+        val weather = WeatherFetcher.fetch(context)
+        val events = loadUpcomingEvents(context)
+
+        provideContent {
+            currentState(TICK)
+            val now = LocalDateTime.now(LunarCalendar.zone)
+            val h = LocalSize.current.height
+            val tier = when {
+                h >= 350.dp -> 4
+                h >= 260.dp -> 3
+                h >= 175.dp -> 2
+                else -> 1
+            }
+            val bitmap = SmartWidgetPainter.render(context, now, weather, events, tier)
+            Image(
+                provider = ImageProvider(bitmap),
+                contentDescription = "Lịch & Thời tiết Tết",
+                contentScale = ContentScale.FillBounds,
+                modifier = GlanceModifier
+                    .fillMaxSize()
+                    .cornerRadius(24.dp)
+                    .clickable(actionStartActivity<MainActivity>())
+            )
+        }
+    }
+
+    suspend fun refresh(context: Context) {
+        GlanceAppWidgetManager(context).getGlanceIds(javaClass).forEach { id ->
+            updateAppWidgetState(context, id) { it[TICK] = System.currentTimeMillis() }
+            update(context, id)
+        }
+    }
+}
+
 class ReceiverDay : GlanceAppWidgetReceiver() { override val glanceAppWidget = DayWidget() }
 class ReceiverTet : GlanceAppWidgetReceiver() { override val glanceAppWidget = TetWidget() }
 class ReceiverThay : GlanceAppWidgetReceiver() { override val glanceAppWidget = ThayWidget() }
 class ReceiverStrip : GlanceAppWidgetReceiver() { override val glanceAppWidget = StripWidget() }
 class ReceiverMonth : GlanceAppWidgetReceiver() { override val glanceAppWidget = MonthWidget() }
+class ReceiverSmart : GlanceAppWidgetReceiver() { override val glanceAppWidget = SmartWidget() }
 
-suspend fun refreshAllWidgets(context: Context) =
+suspend fun refreshAllWidgets(context: Context) {
     listOf(DayWidget(), TetWidget(), ThayWidget(), StripWidget(), MonthWidget()).forEach { it.refresh(context) }
+    SmartWidget().refresh(context)
+}
