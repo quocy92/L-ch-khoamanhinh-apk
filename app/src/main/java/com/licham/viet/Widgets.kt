@@ -160,7 +160,7 @@ object WeatherFetcher {
             prefs.getString("json", null)
         } else {
             runCatching {
-                val host = "https://" + "open-meteo.com"
+                val host = "https://" + "api.open-meteo.com"
                 val path = "/v1/forecast?latitude=$lat&longitude=$lon"
                 val query = "&current=temperature_2m,weather_code" +
                     "&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max" +
