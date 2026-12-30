@@ -193,7 +193,7 @@ class TetWidget : LichWidget() {
     }
 }
 
-/** 3. Widget Đồng Hồ - Bóng đổ trên-phải + Thanh Thứ/Ngày lớp sau thu gọn chiều cao xuống 1 nửa */
+/** 3. Widget Đồng Hồ - Bóng đổ trên-phải + Lớp sau nằm từ giữa ô đồng hồ trễ xuống dưới */
 class ThayWidget : LichWidget() {
     companion object {
         private val SIZE_2X2 = DpSize(120.dp, 110.dp)
@@ -213,7 +213,6 @@ class ThayWidget : LichWidget() {
         val tileSize = if (isCompact) 58.dp else 64.dp
         val gap = 8.dp
         val stripWidth = if (isCompact) 136.dp else 150.dp
-        val overlap = 12.dp // Tăng độ đè chồng để lớp sau lùi sâu vào dưới 2 ô đồng hồ
         val padH = if (isCompact) 10.dp else 16.dp
         val padV = if (isCompact) 10.dp else 14.dp
 
@@ -227,26 +226,32 @@ class ThayWidget : LichWidget() {
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalAlignment = if (isCompact) Alignment.CenterHorizontally else Alignment.Start
             ) {
+                // Khối xếp lớp: Lớp sau cao bằng 1/2 ô đồng hồ, nằm từ giữa ô đồng hồ trễ xuống dưới
                 Box(contentAlignment = Alignment.TopCenter) {
-                    // LỚP DƯỚI: Thanh Thứ | Ngày - Tháng (giảm chiều cao phần lộ ra xuống một nửa)
                     val dayLabel = if (d.dayOfWeek.value == 7) "Chủ Nhật" else "Thứ ${d.dayOfWeek.value + 1}"
+                    val backTop = if (isCompact) 36.dp else 40.dp
+                    val backHeight = if (isCompact) 38.dp else 44.dp
+                    val backPadTop = if (isCompact) 18.dp else 20.dp
+
+                    // LỚP DƯỚI: Thanh Thứ | Ngày - Tháng
                     Box(
                         GlanceModifier
-                            .padding(top = tileSize - overlap)
+                            .padding(top = backTop)
                             .width(stripWidth)
+                            .height(backHeight)
                             .background(ImageProvider(R.drawable.bg_widget_3d))
-                            .padding(top = overlap + 2.dp, bottom = 2.dp, end = 2.dp),
+                            .padding(top = backPadTop, end = 2.dp),
                         Alignment.Center
                     ) {
                         T(
                             text = "$dayLabel  |  %02d - %02d".format(d.dayOfMonth, d.monthValue),
-                            size = if (isCompact) 10 else 11,
+                            size = if (isCompact) 11 else 12,
                             color = if (isSun) SoftRedText else Ink,
                             bold = true
                         )
                     }
 
-                    // LỚP TRÊN: 2 ô giờ & phút 3D bóng đổ trên - phải đè chồng lên thanh ngày
+                    // LỚP TRÊN: 2 ô giờ & phút 3D bóng đổ trên - phải đè chồng lên nửa trên của lớp sau
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Box(
                             GlanceModifier
@@ -278,6 +283,7 @@ class ThayWidget : LichWidget() {
 
                 Spacer(GlanceModifier.height(6.dp))
 
+                // Hàng 3: Ngày / Tháng Âm - Năm Can Chi
                 T(
                     text = "${l.day} / ${l.month} - ${LunarCalendar.canChiYear(l)}",
                     size = if (isCompact) 13 else 14,
@@ -287,6 +293,7 @@ class ThayWidget : LichWidget() {
 
                 Spacer(GlanceModifier.height(2.dp))
 
+                // Hàng 4: Can Chi ngày • Hoàng/Hắc đạo
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     T(
                         text = LunarCalendar.canChiDay(d),
