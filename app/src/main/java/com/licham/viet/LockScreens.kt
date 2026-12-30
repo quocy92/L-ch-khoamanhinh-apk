@@ -40,6 +40,9 @@ import java.time.LocalDate
 private val SOLID = listOf(0xFF1F2937, 0xFF14532D, 0xFF451A03, 0xFF1E3A8A, 0xFF7F1D1D, 0xFFF4F3EF, 0xFFFFFFFF)
 val CardBorder = Color(0xFFE5E7EB)
 val AppBgColor = Color(0xFFFAF9F6)
+private val SoftTintBg = Color(0xFFFEF2F2)
+private val SoftTintBorder = Color(0xFFFCA5A5)
+private val SoftTintText = Color(0xFF991B1B)
 
 @Composable
 fun Choices(names: List<String>, selected: Int, onPick: (Int) -> Unit) =
@@ -51,11 +54,11 @@ fun Choices(names: List<String>, selected: Int, onPick: (Int) -> Unit) =
                 shape = RoundedCornerShape(14.dp),
                 border = BorderStroke(
                     width = if (active) 1.2.dp else 1.dp,
-                    color = if (active) Color(0xFFFCA5A5) else CardBorder
+                    color = if (active) SoftTintBorder else CardBorder
                 ),
                 colors = ButtonDefaults.outlinedButtonColors(
-                    containerColor = if (active) Color(0xFFFEF2F2) else Color.White,
-                    contentColor = if (active) Color(0xFF991B1B) else Color(0xFF374151)
+                    containerColor = if (active) SoftTintBg else Color.White,
+                    contentColor = if (active) SoftTintText else Color(0xFF374151)
                 )
             ) {
                 Text(
@@ -68,9 +71,17 @@ fun Choices(names: List<String>, selected: Int, onPick: (Int) -> Unit) =
 
 @Composable
 private fun Dot(color: Color, selected: Boolean, onClick: () -> Unit) = Box(
-    Modifier.size(40.dp).clip(CircleShape).background(color)
-        .border(if (selected) 3.dp else 1.dp, if (selected) Color(0xFFB91C1C) else CardBorder, CircleShape)
-        .clickable(onClick = onClick))
+    Modifier
+        .size(40.dp)
+        .clip(CircleShape)
+        .background(color)
+        .border(
+            width = if (selected) 2.5.dp else 1.dp,
+            color = if (selected) SoftTintText else CardBorder,
+            shape = CircleShape
+        )
+        .clickable(onClick = onClick)
+)
 
 @Composable
 private fun ThemeRow(selected: Int, onPick: (Int) -> Unit) {
@@ -149,7 +160,6 @@ fun TodayScreen() {
                 store.events
             ) { date = it }
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                // Thẻ tờ lịch phẳng bo góc 24.dp, viền mảnh 1.dp và hỗ trợ vuốt trái/phải đổi ngày
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -191,7 +201,6 @@ fun TodayScreen() {
                     }
                 }
 
-                // Thẻ Tạo nhanh phẳng hiện đại
                 Surface(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -287,22 +296,29 @@ fun LockScreen() {
                     val chi = if (z < 0) yearChi else z
                     val picked = store.background == 0 && store.zodiac == z
                     Column(
-                        Modifier.clickable { change { store.zodiac = z; store.background = 0 } },
+                        Modifier
+                            .clip(RoundedCornerShape(16.dp))
+                            .background(if (picked) SoftTintBg else Color.Transparent)
+                            .border(
+                                width = if (picked) 1.2.dp else 0.dp,
+                                color = if (picked) SoftTintBorder else Color.Transparent,
+                                shape = RoundedCornerShape(16.dp)
+                            )
+                            .clickable { change { store.zodiac = z; store.background = 0 } }
+                            .padding(6.dp),
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
                         Image(
                             painterResource(ZODIAC_ART[chi]),
                             ZODIAC[chi],
-                            Modifier
-                                .size(72.dp)
-                                .border(
-                                    if (picked) 2.5.dp else 0.dp,
-                                    if (picked) Color(0xFFB91C1C) else Color.Transparent,
-                                    RoundedCornerShape(14.dp)
-                                )
-                                .padding(3.dp)
+                            Modifier.size(66.dp)
                         )
-                        Text(if (z < 0) "Năm nay" else ZODIAC[chi], fontSize = 13.sp)
+                        Text(
+                            text = if (z < 0) "Năm nay" else ZODIAC[chi],
+                            fontSize = 12.sp,
+                            fontWeight = if (picked) FontWeight.SemiBold else FontWeight.Normal,
+                            color = if (picked) SoftTintText else Color(0xFF374151)
+                        )
                     }
                 }
             }
@@ -329,12 +345,20 @@ fun LockScreen() {
                     Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text("Tự đổi mỗi ngày (sau 0h00)", Modifier.weight(1f))
-                    Switch(store.auto, { change { store.auto = it } })
+                    Text("Tự đổi mỗi ngày (sau 0h00)", Modifier.weight(1f), color = Color(0xFF111827))
+                    Switch(
+                        checked = store.auto,
+                        onCheckedChange = { change { store.auto = it } },
+                        colors = SwitchDefaults.colors(
+                            checkedThumbColor = SoftTintText,
+                            checkedTrackColor = SoftTintBg,
+                            checkedBorderColor = SoftTintBorder
+                        )
+                    )
                 }
             }
         }
-        Button(
+        OutlinedButton(
             onClick = {
                 busy = true
                 scope.launch {
@@ -347,8 +371,13 @@ fun LockScreen() {
             },
             modifier = Modifier.fillMaxWidth().height(50.dp),
             shape = RoundedCornerShape(16.dp),
+            border = BorderStroke(1.2.dp, SoftTintBorder),
+            colors = ButtonDefaults.outlinedButtonColors(
+                containerColor = SoftTintBg,
+                contentColor = SoftTintText
+            ),
             enabled = !busy
-        ) { Text("Đặt màn hình khoá", fontWeight = FontWeight.SemiBold) }
+        ) { Text("Đặt màn hình khoá", fontWeight = FontWeight.SemiBold, fontSize = 15.sp) }
         Text(
             "Xiaomi, Oppo, Vivo… có thể đổi muộn khi bật tiết kiệm pin. Hãy cho phép ứng dụng chạy nền và tự khởi chạy.",
             fontSize = 13.sp,
@@ -356,7 +385,253 @@ fun LockScreen() {
         )
     }
     message?.let {
-        AlertDialog(onDismissRequest = { message = null }, text = { Text(it) },
-            confirmButton = { TextButton({ message = null }) { Text("OK") } })
+        AlertDialog(
+            onDismissRequest = { message = null },
+            containerColor = Color.White,
+            shape = RoundedCornerShape(24.dp),
+            text = { Text(it) },
+            confirmButton = {
+                TextButton({ message = null }) {
+                    Text("OK", color = SoftTintText, fontWeight = FontWeight.SemiBold)
+                }
+            }
+        )
+    }
+}
+Hãy thận trọng khi sử dụng mã.
+
+2. File EventsScreen.kt (Đã bỏ nút + Thêm sự kiện ở đáy màn hình)
+
+kotlin
+package com.licham.viet
+
+import android.content.Intent
+import android.net.Uri
+import android.os.Build
+import android.provider.Settings
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.text.Normalizer
+import java.time.LocalDate
+
+/** Bỏ dấu để gõ "tet" vẫn tìm được "Tết". */
+private fun plain(s: String) = Normalizer.normalize(s.lowercase(), Normalizer.Form.NFD)
+    .replace(Regex("\\p{Mn}+"), "").replace('đ', 'd')
+
+private data class Upcoming(val event: Event, val date: LocalDate, val own: Boolean)
+
+@Composable
+fun EventsScreen() {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val store = remember { Store(context) }
+    var events by remember { mutableStateOf(store.events) }
+    var category by remember { mutableStateOf(-1) }
+    var query by remember { mutableStateOf<String?>(null) }
+    var adding by remember { mutableStateOf(false) }
+    var editing by remember { mutableStateOf<Event?>(null) }
+    val today = LunarCalendar.today()
+
+    val all by produceState<List<Upcoming>?>(null, events, today) {
+        value = withContext(Dispatchers.Default) {
+            (events.map { it to true } + HOLIDAYS.map { it to false }).mapNotNull { (e, own) ->
+                (0L..420L).asSequence().map { today.plusDays(it) }.firstOrNull { e.on(it) }
+                    ?.let { Upcoming(e, it, own) }
+            }.sortedBy { it.date }
+        }
+    }
+    val shown = all?.filter {
+        (category < 0 || it.event.type == category) && plain(it.event.name).contains(plain(query ?: ""))
+    }
+
+    fun save(list: List<Event>) {
+        store.events = list
+        events = list
+        adding = false
+        editing = null
+        scope.launch(Dispatchers.Default) { Reminders.sync(context.applicationContext) }
+    }
+
+    BronzeDrumBackground {
+        Column(
+            Modifier
+                .fillMaxSize()
+                .statusBarsPadding()
+                .padding(horizontal = 16.dp)
+        ) {
+            Row(
+                modifier = Modifier.padding(top = 6.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    "SỰ KIỆN",
+                    Modifier.weight(1f),
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.Bold,
+                    letterSpacing = 1.sp,
+                    color = Color(0xFF111827)
+                )
+                TextButton({ adding = true }) {
+                    Text("＋", fontSize = 24.sp, color = Color(0xFF991B1B))
+                }
+                TextButton({ query = if (query == null) "" else null }) {
+                    Text(
+                        if (query == null) "Tìm" else "Huỷ",
+                        color = Color(0xFF374151),
+                        fontWeight = FontWeight.Medium
+                    )
+                }
+            }
+
+            query?.let { q ->
+                OutlinedTextField(
+                    value = q,
+                    onValueChange = { query = it },
+                    modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
+                    singleLine = true,
+                    shape = RoundedCornerShape(16.dp),
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedContainerColor = Color.White,
+                        unfocusedContainerColor = Color.White,
+                        unfocusedBorderColor = CardBorder
+                    ),
+                    placeholder = { Text("Tìm sự kiện...", color = Color(0xFF9CA3AF)) }
+                )
+            }
+
+            Row(
+                modifier = Modifier.horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                (listOf(-1) + TYPE_ORDER).forEach { t ->
+                    val selected = category == t
+                    FilterChip(
+                        selected = selected,
+                        onClick = { category = t },
+                        shape = RoundedCornerShape(14.dp),
+                        colors = FilterChipDefaults.filterChipColors(
+                            containerColor = Color.White,
+                            labelColor = Color(0xFF374151),
+                            selectedContainerColor = Color(0xFFFEF2F2),
+                            selectedLabelColor = Color(0xFF991B1B)
+                        ),
+                        border = FilterChipDefaults.filterChipBorder(
+                            enabled = true,
+                            selected = selected,
+                            borderColor = CardBorder,
+                            selectedBorderColor = Color(0xFFFCA5A5)
+                        ),
+                        label = { Text(if (t < 0) "Tất cả" else EVENT_TYPES[t]) }
+                    )
+                }
+            }
+
+            if (Build.VERSION.SDK_INT >= 31 && !Scheduler.canExact(context)) {
+                TextButton({
+                    context.startActivity(
+                        Intent(
+                            Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM,
+                            Uri.parse("package:${context.packageName}")
+                        )
+                    )
+                }) { Text("Cho phép nhắc đúng giờ", color = Color(0xFF991B1B)) }
+            }
+
+            if (shown == null) {
+                Box(Modifier.weight(1f).fillMaxWidth(), Alignment.Center) {
+                    CircularProgressIndicator(color = Color(0xFF991B1B))
+                }
+            } else if (shown.isEmpty()) {
+                Box(Modifier.weight(1f).fillMaxWidth(), Alignment.Center) {
+                    Text("Không có sự kiện nào.", color = Color(0xFF6B7280))
+                }
+            } else {
+                LazyColumn(
+                    modifier = Modifier.weight(1f),
+                    contentPadding = PaddingValues(top = 8.dp, bottom = 16.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    items(shown) { item ->
+                        val l = LunarCalendar.toLunar(item.date)
+                        val left = item.date.toEpochDay() - today.toEpochDay()
+                        Surface(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(24.dp))
+                                .clickable(enabled = item.own) { editing = item.event; adding = true },
+                            shape = RoundedCornerShape(24.dp),
+                            color = Color.White,
+                            border = BorderStroke(1.dp, CardBorder),
+                            shadowElevation = 0.dp
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 18.dp, vertical = 14.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Column(Modifier.weight(1f)) {
+                                    Text(
+                                        item.event.name,
+                                        fontWeight = FontWeight.SemiBold,
+                                        fontSize = 15.sp,
+                                        color = Color(0xFF111827)
+                                    )
+                                    Text(
+                                        text = if (left == 0L) "Hôm nay" else "$left ngày nữa",
+                                        color = if (left == 0L) Color(0xFF991B1B) else Color(0xFF6B7280),
+                                        fontWeight = if (left == 0L) FontWeight.SemiBold else FontWeight.Normal,
+                                        fontSize = 13.sp,
+                                        modifier = Modifier.padding(top = 2.dp)
+                                    )
+                                }
+                                Column(horizontalAlignment = Alignment.End) {
+                                    Text(
+                                        "%02d-%02d-%d".format(item.date.dayOfMonth, item.date.monthValue, item.date.year),
+                                        fontWeight = FontWeight.Medium,
+                                        fontSize = 14.sp,
+                                        color = Color(0xFF111827)
+                                    )
+                                    Text(
+                                        "${l.text.replace('/', '-')} âm lịch",
+                                        color = Color(0xFF15803D),
+                                        fontSize = 12.sp,
+                                        modifier = Modifier.padding(top = 2.dp)
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    if (adding) {
+        val old = editing
+        EventForm(
+            old, today, if (category < 0) 0 else category,
+            { adding = false; editing = null },
+            { save(events - listOfNotNull(old).toSet()) }
+        ) { e ->
+            save(if (old == null) events + e else events.map { if (it == old) e else it })
+        }
     }
 }
