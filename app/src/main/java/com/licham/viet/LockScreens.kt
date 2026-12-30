@@ -45,19 +45,23 @@ val AppBgColor = Color(0xFFFAF9F6)
 fun Choices(names: List<String>, selected: Int, onPick: (Int) -> Unit) =
     Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         names.forEachIndexed { i, name ->
-            if (i == selected) {
-                Button(
-                    onClick = { onPick(i) },
-                    shape = RoundedCornerShape(14.dp),
-                    elevation = ButtonDefaults.buttonElevation(0.dp, 0.dp)
-                ) { Text(name) }
-            } else {
-                OutlinedButton(
-                    onClick = { onPick(i) },
-                    shape = RoundedCornerShape(14.dp),
-                    border = BorderStroke(1.dp, CardBorder),
-                    colors = ButtonDefaults.outlinedButtonColors(containerColor = Color.White)
-                ) { Text(name, color = Color(0xFF1F2937)) }
+            val active = i == selected
+            OutlinedButton(
+                onClick = { onPick(i) },
+                shape = RoundedCornerShape(14.dp),
+                border = BorderStroke(
+                    width = if (active) 1.2.dp else 1.dp,
+                    color = if (active) Color(0xFFFCA5A5) else CardBorder
+                ),
+                colors = ButtonDefaults.outlinedButtonColors(
+                    containerColor = if (active) Color(0xFFFEF2F2) else Color.White,
+                    contentColor = if (active) Color(0xFF991B1B) else Color(0xFF374151)
+                )
+            ) {
+                Text(
+                    text = name,
+                    fontWeight = if (active) FontWeight.SemiBold else FontWeight.Normal
+                )
             }
         }
     }
