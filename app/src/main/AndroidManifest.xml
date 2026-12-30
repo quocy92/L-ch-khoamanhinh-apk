@@ -31,7 +31,6 @@
         </activity>
 
         <receiver android:name=".MidnightAlarmReceiver" android:exported="false" />
-        <receiver android:name=".MinuteTickReceiver" android:exported="false" />
         <receiver android:name=".ReminderReceiver" android:exported="false" />
 
         <receiver android:name=".BootReceiver" android:exported="false">

@@ -1,441 +1,372 @@
 package com.licham.viet
 
-import android.content.Context
 import android.graphics.*
 import java.time.LocalDate
 import java.time.LocalDateTime
-import java.time.format.DateTimeFormatter
 import kotlin.math.cos
+import kotlin.math.max
+import kotlin.math.min
 import kotlin.math.sin
 
+/** Vẽ widget "Lịch & Thời tiết". Mọi toạ độ tính trên khung rộng 960, cao theo tỉ lệ ô widget. */
 object SmartWidgetPainter {
-    private const val GOLD = 0xFFFFD54F.toInt()
-    private const val GOLD_DEEP = 0xFFD48806.toInt()
-    private const val GOLD_LIGHT = 0xFFFFF59D.toInt()
-    private const val CREAM = 0xFFFFF8E7.toInt()
+    private const val W = 960f
+    private const val GOLD = 0xFFFFD27A.toInt()
+    private const val CREAM = 0xFFFFEFD6.toInt()
+    private const val WHITE = 0xFFFFFFFF.toInt()
+    private const val DEEP = 0xFF7A1F10.toInt()
 
     private fun paint(color: Int) = Paint(Paint.ANTI_ALIAS_FLAG).apply { this.color = color }
+    private fun stroke(color: Int, width: Float) = paint(color).apply {
+        style = Paint.Style.STROKE
+        strokeWidth = width
+        strokeCap = Paint.Cap.ROUND
+    }
+    private fun vertical(top: Float, bottom: Float, a: Int, b: Int) = paint(WHITE).apply {
+        shader = LinearGradient(0f, top, 0f, bottom, a, b, Shader.TileMode.CLAMP)
+    }
 
-    private fun Canvas.drawTextAlign(
-        text: String, x: Float, y: Float, size: Float, color: Int,
-        align: Paint.Align = Paint.Align.LEFT, bold: Boolean = false,
-        italic: Boolean = false, shadow: Boolean = false
-    ) {
-        val style = when {
-            bold && italic -> Typeface.BOLD_ITALIC
-            bold -> Typeface.BOLD
-            italic -> Typeface.ITALIC
-            else -> Typeface.NORMAL
-        }
+    private fun Canvas.text(s: String, x: Float, y: Float, size: Float, color: Int = WHITE,
+                            align: Paint.Align = Paint.Align.LEFT, bold: Boolean = true,
+                            maxW: Float = W, gradient: Boolean = false) {
         val p = paint(color).apply {
             textSize = size
             textAlign = align
-            typeface = Typeface.create("sans-serif", style)
+            typeface = Typeface.create("sans-serif", if (bold) Typeface.BOLD else Typeface.NORMAL)
         }
-        if (shadow) p.setShadowLayer(size * 0.10f, 0f, size * 0.04f, 0x99000000.toInt())
-        drawText(text, x, y, p)
+        val width = p.measureText(s)
+        if (width > maxW) p.textSize = size * maxW / width
+        p.setShadowLayer(size * 0.08f, 0f, size * 0.04f, 0x77000000)
+        if (gradient) p.shader = LinearGradient(0f, y - size * 0.8f, 0f, y, 0xFFFFF0C4.toInt(),
+            0xFFF2A93B.toInt(), Shader.TileMode.CLAMP)
+        drawText(s, x, y, p)
     }
 
-    /** Đường phân tách vàng mảnh có họa tiết hoa văn mây cuốn ở giữa */
-    private fun drawOrnamentDivider(c: Canvas, left: Float, right: Float, y: Float) {
-        val cx = (left + right) / 2f
-        val lineP = paint(0x66FFD54F).apply { strokeWidth = 2f }
-        c.drawLine(left, y, cx - 54f, y, lineP)
-        c.drawLine(cx + 54f, y, right, y, lineP)
-
-        val swirl = paint(GOLD).apply {
-            style = Paint.Style.STROKE
-            strokeWidth = 2.4f
-            strokeCap = Paint.Cap.ROUND
-        }
-        c.drawCircle(cx, y, 5f, paint(GOLD))
-        c.drawArc(RectF(cx - 26f, y - 10f, cx - 6f, y + 10f), 180f, 240f, false, swirl)
-        c.drawArc(RectF(cx + 6f, y - 10f, cx + 26f, y + 10f), 120f, 240f, false, swirl)
-        c.drawCircle(cx - 38f, y, 3f, paint(GOLD))
-        c.drawCircle(cx + 38f, y, 3f, paint(GOLD))
+    private fun Canvas.panel(r: RectF, radius: Float = 26f) {
+        drawRoundRect(r, radius, radius, paint(0x24FFFFFF))
+        drawRoundRect(r, radius, radius, stroke(0x40FFD9A0, 2f))
     }
 
-    /** Vẽ mây xốp 3D nhiều tầng bóng đổ chân thực */
-    private fun drawWeatherIcon(c: Canvas, cx: Float, cy: Float, size: Float, code: Int) {
-        fun drawSun(sx: Float, sy: Float, sr: Float) {
-            c.drawCircle(sx, sy, sr * 1.5f, Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                shader = RadialGradient(sx, sy, sr * 1.5f, 0x88FFD54F.toInt(), 0x00FFD54F, Shader.TileMode.CLAMP)
-            })
-            c.drawCircle(sx, sy, sr, Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                shader = LinearGradient(sx, sy - sr, sx, sy + sr, 0xFFFFF176.toInt(), 0xFFFF8F00.toInt(), Shader.TileMode.CLAMP)
-            })
-        }
-
-        fun drawFluffyCloud(bx: Float, by: Float, cw: Float) {
-            val ch = cw * 0.58f
-            // Lớp mây tối phía sau tạo chiều sâu
-            val backP = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                shader = LinearGradient(bx, by - ch * 0.6f, bx, by + ch * 0.3f, 0xFFE2E8F0.toInt(), 0xFF94A3B8.toInt(), Shader.TileMode.CLAMP)
-            }
-            c.drawCircle(bx - cw * 0.14f, by - ch * 0.08f, ch * 0.38f, backP)
-            c.drawCircle(bx + cw * 0.16f, by - ch * 0.12f, ch * 0.42f, backP)
-
-            // Lớp mây trắng xốp phía trước
-            val frontP = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                shader = LinearGradient(bx, by - ch * 0.4f, bx, by + ch * 0.5f, 0xFFFFFFFF.toInt(), 0xFFCBD5E1.toInt(), Shader.TileMode.CLAMP)
-            }
-            c.drawCircle(bx - cw * 0.25f, by + ch * 0.10f, ch * 0.34f, frontP)
-            c.drawCircle(bx + cw * 0.02f, by - ch * 0.04f, ch * 0.44f, frontP)
-            c.drawCircle(bx + cw * 0.28f, by + ch * 0.12f, ch * 0.31f, frontP)
-            c.drawRoundRect(
-                RectF(bx - cw * 0.46f, by, bx + cw * 0.46f, by + ch * 0.44f),
-                ch * 0.22f, ch * 0.22f, frontP
-            )
-        }
-
-        when {
-            code == 0 -> drawSun(cx, cy, size * 0.34f)
-            code in 1..2 -> {
-                drawSun(cx - size * 0.18f, cy - size * 0.15f, size * 0.23f)
-                drawFluffyCloud(cx + size * 0.08f, cy + size * 0.08f, size * 0.80f)
-            }
-            code in 51..86 || code in 95..99 -> {
-                drawFluffyCloud(cx, cy - size * 0.08f, size * 0.84f)
-                val dropP = paint(if (code >= 95) GOLD else 0xFF7DD3FC.toInt()).apply {
-                    strokeWidth = size * 0.055f
-                    strokeCap = Paint.Cap.ROUND
-                }
-                for (i in -1..1) {
-                    val rx = cx + i * size * 0.19f
-                    val ry = cy + size * 0.24f
-                    c.drawLine(rx, ry, rx - size * 0.06f, ry + size * 0.18f, dropP)
-                }
-            }
-            else -> drawFluffyCloud(cx, cy + size * 0.04f, size * 0.88f)
-        }
-    }
-
-    /** Vẽ hoa đào 5 cánh chuyển sắc hồng phấn + nhụy vàng/đỏ */
-    private fun drawPeachFlower(c: Canvas, cx: Float, cy: Float, r: Float, isYellowApricot: Boolean = false) {
-        val c1 = if (isYellowApricot) 0xFFFFF59D.toInt() else 0xFFFCE7F3.toInt()
-        val c2 = if (isYellowApricot) 0xFFF59E0B.toInt() else 0xFFF472B6.toInt()
+    // ---------- Hoạ tiết ----------
+    private fun flower(c: Canvas, x: Float, y: Float, r: Float, petal: Int, center: Int = 0xFFC2185B.toInt()) {
         for (i in 0 until 5) {
-            val a = Math.toRadians((i * 72 - 90).toDouble())
-            val px = cx + (cos(a) * r * 0.82).toFloat()
-            val py = cy + (sin(a) * r * 0.82).toFloat()
-            c.drawCircle(px, py, r * 0.56f, Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                shader = RadialGradient(cx, cy, r * 1.4f, c2, c1, Shader.TileMode.CLAMP)
-            })
+            val a = Math.toRadians(i * 72.0 - 90)
+            c.drawCircle(x + (cos(a) * r * 0.62).toFloat(), y + (sin(a) * r * 0.62).toFloat(), r * 0.5f, paint(petal))
         }
-        c.drawCircle(cx, cy, r * 0.26f, paint(if (isYellowApricot) 0xFFB91C1C.toInt() else 0xFF9D174D.toInt()))
-        c.drawCircle(cx, cy, r * 0.12f, paint(GOLD))
+        c.drawCircle(x, y, r * 0.28f, paint(center))
     }
 
-    /** Cành đào góc phải trên vươn mềm mại */
-    private fun drawTopRightBranch(c: Canvas, w: Float) {
-        val branch = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = 0xDD3E1F1D.toInt()
-            style = Paint.Style.STROKE
-            strokeCap = Paint.Cap.ROUND
-            strokeWidth = 6f
+    private fun pink(c: Canvas, x: Float, y: Float, r: Float) = flower(c, x, y, r, 0xFFF8B4C0.toInt())
+    private fun yellow(c: Canvas, x: Float, y: Float, r: Float) = flower(c, x, y, r, 0xFFFFD54F.toInt(), 0xFFE65100.toInt())
+
+    private fun branch(c: Canvas) {
+        val p = Path().apply {
+            moveTo(W, 30f)
+            quadTo(860f, 70f, 700f, 34f)
         }
-        val path = Path().apply {
-            moveTo(w + 10f, 18f)
-            quadTo(w * 0.85f, 82f, w * 0.68f, 56f)
-        }
-        c.drawPath(path, branch)
-        c.drawLine(w * 0.86f, 64f, w * 0.78f, 108f, branch.apply { strokeWidth = 4f })
-        listOf(
-            Triple(0.71f, 54f, 16f),
-            Triple(0.78f, 70f, 22f),
-            Triple(0.84f, 44f, 18f),
-            Triple(0.91f, 62f, 23f),
-            Triple(0.79f, 106f, 15f),
-            Triple(0.96f, 38f, 17f)
-        ).forEach { (fx, fy, fr) -> drawPeachFlower(c, w * fx, fy, fr) }
+        c.drawPath(p, stroke(0xFF4A1C16.toInt(), 8f))
+        c.drawLine(850f, 56f, 800f, 108f, stroke(0xFF4A1C16.toInt(), 5f))
+        listOf(Triple(718f, 36f, 14f), Triple(772f, 54f, 24f), Triple(806f, 108f, 20f), Triple(842f, 34f, 26f),
+            Triple(880f, 78f, 18f), Triple(918f, 42f, 28f)).forEach { (x, y, r) -> pink(c, x, y, r) }
     }
 
-    /** Đèn lồng đỏ phát sáng + tua rua vàng */
-    private fun drawLantern(c: Canvas, cx: Float, topY: Float, r: Float) {
-        c.drawCircle(cx, topY + r * 0.8f, r * 2.4f, Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            shader = RadialGradient(cx, topY + r * 0.8f, r * 2.4f, 0x55FFAB40, 0x00FFAB40, Shader.TileMode.CLAMP)
+    private fun lantern(c: Canvas, x: Float, y: Float, r: Float) {
+        c.drawLine(x, y - r * 1.5f, x, y - r, stroke(GOLD, 3f))
+        val body = RectF(x - r, y - r, x + r, y + r)
+        c.drawOval(body, paint(WHITE).apply {
+            shader = RadialGradient(x, y, r * 1.1f, 0xFFFF8A3D.toInt(), 0xFFC4160C.toInt(), Shader.TileMode.CLAMP)
         })
-        c.drawLine(cx, 0f, cx, topY, paint(GOLD).apply { strokeWidth = r * 0.08f })
-        val rect = RectF(cx - r, topY, cx + r, topY + r * 1.55f)
-        c.drawOval(rect, Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            shader = RadialGradient(cx, rect.centerY(), r * 1.2f, 0xFFFF7043.toInt(), 0xFF8E0000.toInt(), Shader.TileMode.CLAMP)
-        })
-        val rib = paint(0x77FFD54F).apply { style = Paint.Style.STROKE; strokeWidth = 1.8f }
-        c.drawOval(RectF(cx - r * 0.52f, topY, cx + r * 0.52f, rect.bottom), rib)
-        c.drawRoundRect(RectF(cx - r * 0.52f, topY - r * 0.1f, cx + r * 0.52f, topY + r * 0.12f), 4f, 4f, paint(GOLD))
-        c.drawRoundRect(RectF(cx - r * 0.52f, rect.bottom - r * 0.12f, cx + r * 0.52f, rect.bottom + r * 0.1f), 4f, 4f, paint(GOLD))
-        val tassel = paint(GOLD).apply { strokeWidth = r * 0.05f }
-        for (i in -2..2) {
-            c.drawLine(cx + i * r * 0.12f, rect.bottom + r * 0.1f, cx + i * r * 0.15f, rect.bottom + r * 0.85f, tassel)
+        c.drawRoundRect(RectF(x - r * 0.5f, y - r * 1.15f, x + r * 0.5f, y - r * 0.85f), 4f, 4f, paint(GOLD))
+        c.drawRoundRect(RectF(x - r * 0.5f, y + r * 0.85f, x + r * 0.5f, y + r * 1.15f), 4f, 4f, paint(GOLD))
+        for (i in -2..2) c.drawLine(x + i * r * 0.12f, y + r * 1.15f, x + i * r * 0.16f, y + r * 1.9f, stroke(GOLD, 2.5f))
+    }
+
+    private fun firework(c: Canvas, x: Float, y: Float, r: Float) {
+        for (i in 0 until 16) {
+            val a = Math.toRadians(i * 22.5)
+            val len = if (i % 2 == 0) r else r * 0.7f
+            c.drawLine(x + (cos(a) * r * 0.25).toFloat(), y + (sin(a) * r * 0.25).toFloat(),
+                x + (cos(a) * len).toFloat(), y + (sin(a) * len).toFloat(), stroke(0x88FFC04D.toInt(), 3f))
         }
     }
 
-    /** Pháo hoa tia vàng kim */
-    private fun drawFirework(c: Canvas, cx: Float, cy: Float, maxR: Float) {
-        val p = paint(0x66FFD54F).apply { strokeCap = Paint.Cap.ROUND; strokeWidth = 3f }
-        for (i in 0 until 18) {
-            val a = Math.toRadians(i * 20.0)
-            val r1 = maxR * 0.22f
-            val r2 = if (i % 2 == 0) maxR else maxR * 0.72f
-            c.drawLine(cx + (cos(a) * r1).toFloat(), cy + (sin(a) * r1).toFloat(),
-                cx + (cos(a) * r2).toFloat(), cy + (sin(a) * r2).toFloat(), p)
+    private fun weatherIcon(c: Canvas, x: Float, y: Float, s: Float, code: Int) {
+        fun sun(sx: Float, sy: Float, r: Float) {
+            c.drawCircle(sx, sy, r * 1.4f, paint(0x44FFCA28))
+            c.drawCircle(sx, sy, r, vertical(sy - r, sy + r, 0xFFFFF176.toInt(), 0xFFFFA000.toInt()))
         }
-    }
-
-    /** Banner trung tâm 2027 chữ vàng khối 3D + Đồng hồ đỏ ở số 0 + Cuộn thư Chúc Mừng Năm Mới */
-    private fun drawHero2027(c: Canvas, w: Float, top: Float, year: Int) {
-        val cx = w / 2f
-        val numY = top + 205f
-        val textSize = 235f
-
-        drawFirework(c, 125f, top + 125f, 82f)
-        drawFirework(c, w - 120f, top + 85f, 65f)
-
-        // Đèn lồng nhỏ treo bên phải số 7
-        c.drawLine(w - 135f, top + 170f, w - 135f, top + 215f, paint(GOLD).apply { strokeWidth = 3f })
-        val lr = 22f
-        val lRect = RectF(w - 135f - lr, top + 215f, w - 135f + lr, top + 250f)
-        c.drawOval(lRect, paint(0xFFD32F2F.toInt()))
-        c.drawOval(lRect, paint(GOLD).apply { style = Paint.Style.STROKE; strokeWidth = 2f })
-
-        val digits = year.toString()
-        val positions = listOf(cx - 255f, cx - 85f, cx + 85f, cx + 255f)
-
-        digits.forEachIndexed { idx, ch ->
-            val dx = positions[idx]
-            if (ch == '0') {
-                // Mặt đồng hồ đỏ viền vàng chạm khắc ở vị trí số 0
-                val clockR = 86f
-                val clockCy = numY - 82f
-                c.drawCircle(dx, clockCy, clockR + 8f, Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                    shader = LinearGradient(dx, clockCy - clockR, dx, clockCy + clockR, GOLD_LIGHT, GOLD_DEEP, Shader.TileMode.CLAMP)
-                })
-                c.drawCircle(dx, clockCy, clockR - 4f, paint(0xFFB71C1C.toInt()))
-                c.drawCircle(dx, clockCy, clockR - 14f, paint(0x66FFD54F).apply { style = Paint.Style.STROKE; strokeWidth = 2f })
-                for (t in 0 until 12) {
-                    val a = Math.toRadians(t * 30.0)
-                    c.drawCircle(dx + (cos(a) * (clockR - 22f)).toFloat(), clockCy + (sin(a) * (clockR - 22f)).toFloat(), 3f, paint(GOLD))
-                }
-                val hand = paint(GOLD_LIGHT).apply { strokeWidth = 7f; strokeCap = Paint.Cap.ROUND }
-                c.drawLine(dx, clockCy, dx - 36f, clockCy - 26f, hand)
-                c.drawLine(dx, clockCy, dx + 44f, clockCy - 22f, hand)
-                c.drawCircle(dx, clockCy, 8f, paint(GOLD))
-            } else {
-                // Bóng 3D sẫm phía dưới chữ số vàng
-                val shadowP = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                    this.textSize = textSize
-                    textAlign = Paint.Align.CENTER
-                    typeface = Typeface.create("sans-serif", Typeface.BOLD)
-                    color = 0x994A0404.toInt()
-                }
-                c.drawText(ch.toString(), dx, numY + 8f, shadowP)
-
-                // Thân chữ số đúc vàng kim chuyển sắc
-                val goldFill = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                    this.textSize = textSize
-                    textAlign = Paint.Align.CENTER
-                    typeface = Typeface.create("sans-serif", Typeface.BOLD)
-                    shader = LinearGradient(dx, numY - textSize, dx, numY, GOLD_LIGHT, GOLD_DEEP, Shader.TileMode.CLAMP)
-                }
-                val goldRim = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                    this.textSize = textSize
-                    textAlign = Paint.Align.CENTER
-                    typeface = Typeface.create("sans-serif", Typeface.BOLD)
-                    style = Paint.Style.STROKE
-                    strokeWidth = 5f
-                    color = 0xFFFFFDE7.toInt()
-                }
-                c.drawText(ch.toString(), dx, numY, goldFill)
-                c.drawText(ch.toString(), dx, numY, goldRim)
+        fun cloud(bx: Float, by: Float, w: Float) {
+            val p = vertical(by - w * 0.3f, by + w * 0.25f, WHITE, 0xFFC5CCD8.toInt())
+            c.drawCircle(bx - w * 0.2f, by, w * 0.2f, p)
+            c.drawCircle(bx + w * 0.04f, by - w * 0.1f, w * 0.27f, p)
+            c.drawCircle(bx + w * 0.26f, by + w * 0.03f, w * 0.17f, p)
+            c.drawRoundRect(RectF(bx - w * 0.42f, by, bx + w * 0.44f, by + w * 0.22f), w * 0.11f, w * 0.11f, p)
+        }
+        when {
+            code == 0 -> sun(x, y, s * 0.3f)
+            code == 1 || code == 2 -> {
+                sun(x - s * 0.18f, y - s * 0.14f, s * 0.22f)
+                cloud(x + s * 0.06f, y + s * 0.06f, s * 0.82f)
             }
+            code in 51..99 -> {
+                cloud(x, y - s * 0.08f, s * 0.9f)
+                for (i in -1..1) c.drawLine(x + i * s * 0.2f, y + s * 0.24f, x + i * s * 0.2f - s * 0.06f,
+                    y + s * 0.42f, stroke(0xFF81D4FA.toInt(), s * 0.06f))
+            }
+            else -> cloud(x, y, s)
         }
-
-        // Hoa mai & hoa đào trang trí quanh số 2027 giống ảnh mẫu
-        drawPeachFlower(c, cx - 155f, numY - 12f, 20f, isYellowApricot = false)
-        drawPeachFlower(c, cx - 12f, numY - 8f, 22f, isYellowApricot = true)
-        drawPeachFlower(c, cx + 145f, top + 36f, 14f, isYellowApricot = true)
-        drawPeachFlower(c, w - 125f, top + 65f, 20f, isYellowApricot = false)
-        drawPeachFlower(c, w - 115f, top + 125f, 25f, isYellowApricot = false)
-        drawPeachFlower(c, 165f, top + 285f, 22f, isYellowApricot = true)
-
-        // Dải băng rôn cuộn thư đỏ hai đầu trục vàng "Chúc Mừng Năm Mới"
-        val scrollW = 470f
-        val scrollH = 66f
-        val sLeft = cx - scrollW / 2f
-        val sTop = top + 252f
-        val sRect = RectF(sLeft, sTop, sLeft + scrollW, sTop + scrollH)
-        c.drawRoundRect(sRect, 14f, 14f, Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            shader = LinearGradient(sLeft, sTop, sLeft + scrollW, sTop, 0xFFB71C1C.toInt(), 0xFFE53935.toInt(), Shader.TileMode.CLAMP)
-        })
-        c.drawRoundRect(sRect, 14f, 14f, paint(GOLD).apply { style = Paint.Style.STROKE; strokeWidth = 2.5f })
-
-        // Hai trục cuộn vàng hai đầu băng rôn
-        val rodP = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            shader = LinearGradient(0f, sTop - 8f, 0f, sTop + scrollH + 8f, GOLD_LIGHT, GOLD_DEEP, Shader.TileMode.CLAMP)
-        }
-        c.drawRoundRect(RectF(sLeft - 14f, sTop - 7f, sLeft + 6f, sTop + scrollH + 7f), 8f, 8f, rodP)
-        c.drawRoundRect(RectF(sLeft + scrollW - 6f, sTop - 7f, sLeft + scrollW + 14f, sTop + scrollH + 7f), 8f, 8f, rodP)
-
-        c.drawTextAlign(
-            "Chúc Mừng Năm Mới",
-            cx, sTop + 44f, 34f, CREAM,
-            Paint.Align.CENTER, bold = true, italic = true, shadow = true
-        )
     }
 
-    fun render(
-        context: Context,
-        now: LocalDateTime,
-        weather: WeatherInfo,
-        events: List<WidgetEventItem>,
-        tier: Int
-    ): Bitmap {
-        val w = 960
-        val h = when (tier) {
-            1 -> 420
-            2 -> 640
-            3 -> 1140
-            else -> 1440
-        }
-        val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
-        val c = Canvas(bmp)
-
-        // 1. Nền đỏ nhung chuyển sắc + Quầng sáng vàng ấm góc phải trên giống ảnh mẫu
-        c.drawPaint(Paint().apply {
-            shader = LinearGradient(0f, 0f, w.toFloat(), h.toFloat(), 0xFF9C2C22.toInt(), 0xFF6B1813.toInt(), Shader.TileMode.CLAMP)
-        })
-        c.drawCircle(w * 0.84f, 110f, 320f, Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            shader = RadialGradient(w * 0.84f, 110f, 320f, 0x66FFD54F, 0x00FFD54F, Shader.TileMode.CLAMP)
-        })
-
-        drawTopRightBranch(c, w.toFloat())
-        drawLantern(c, w - 76f, 52f, 22f)
-
-        val spark = paint(0x44FFD54F)
-        for (i in 0 until 26) {
-            c.drawCircle(((i * 317 + 45) % w).toFloat(), ((i * 593 + 60) % h).toFloat(), (i % 3 + 2).toFloat(), spark)
-        }
-
+    // ---------- Các khối ----------
+    private fun header(c: Canvas, now: LocalDateTime, w: WeatherInfo, drawClock: Boolean) {
         val d = now.toLocalDate()
         val l = LunarCalendar.toLunar(d)
-        val timeStr = now.format(DateTimeFormatter.ofPattern("HH:mm"))
-        val pad = 46f
+        // ghim vị trí
+        c.drawCircle(52f, 52f, 11f, stroke(CREAM, 5f))
+        c.drawPath(Path().apply { moveTo(43f, 60f); lineTo(52f, 76f); lineTo(61f, 60f) }, stroke(CREAM, 5f))
+        c.text(w.city, 74f, 70f, 32f, CREAM, maxW = 500f)
+        if (drawClock) c.text("%02d:%02d".format(now.hour, now.minute), 36f, 186f, 128f, gradient = true)
+        val dow = if (d.dayOfWeek.value == 7) "CN" else "T${d.dayOfWeek.value + 1}"
+        c.text("$dow, ${d.dayOfMonth} tháng ${d.monthValue}", 40f, 244f, 36f, CREAM)
+        val pill = RectF(40f, 262f, 240f, 316f)
+        c.drawRoundRect(pill, 27f, 27f, vertical(262f, 316f, 0xFFF5B352.toInt(), 0xFFC66A1E.toInt()))
+        c.drawRoundRect(pill, 27f, 27f, stroke(GOLD, 2.5f))
+        c.text("${l.day}/${l.month} ÂL", pill.centerX(), 300f, 31f, WHITE, Paint.Align.CENTER)
 
-        // --- TẦNG 1 (4x2): Địa điểm, Giờ, Ngày Dương/Âm & Thời tiết ---
-        c.drawTextAlign("📍 ${weather.city}", pad, 76f, 27f, CREAM, bold = true)
-        c.drawTextAlign(timeStr, pad, 198f, 124f, CREAM, bold = true, shadow = true)
-        c.drawTextAlign("T${d.dayOfWeek.value + 1}, ${d.dayOfMonth} tháng ${d.monthValue}".replace("T8", "CN"),
-            pad, 254f, 32f, CREAM, bold = true)
-
-        val lunarTag = "${l.day}/${l.month} ÂL"
-        val tagRect = RectF(pad, 274f, pad + 188f, 322f)
-        c.drawRoundRect(tagRect, 24f, 24f, paint(0x33FFD54F))
-        c.drawRoundRect(tagRect, 24f, 24f, paint(GOLD).apply { style = Paint.Style.STROKE; strokeWidth = 2.2f })
-        c.drawTextAlign(lunarTag, tagRect.centerX(), 307f, 26f, GOLD_LIGHT, Paint.Align.CENTER, bold = true)
-
-        // Cụm thời tiết bên phải
-        val textRightX = w - pad - 155f
-        c.drawTextAlign("${weather.temp}°C", textRightX, 225f, 62f, Color.WHITE, Paint.Align.RIGHT, bold = true, shadow = true)
-        drawWeatherIcon(c, w - pad - 96f, 204f, 86f, weather.weatherCode)
-        c.drawTextAlign(weather.desc, textRightX, 268f, 30f, CREAM, Paint.Align.RIGHT, bold = true)
-        c.drawTextAlign("Thấp ${weather.minTemp}° · Cao ${weather.maxTemp}°", w - pad - 42f, 312f, 25f, CREAM, Paint.Align.RIGHT)
-
-        // --- TẦNG 2 (4x3): Dải lịch 7 ngày trong tuần ---
-        if (tier >= 2) {
-            drawOrnamentDivider(c, pad, w - pad, 362f)
-            val weekTop = 392f
-            val weekBottom = 562f
-            val weekRect = RectF(pad, weekTop, w - pad, weekBottom)
-            c.drawRoundRect(weekRect, 26f, 26f, paint(0x28FFFFFF))
-            c.drawRoundRect(weekRect, 26f, 26f, paint(0x44FFFFFF).apply { style = Paint.Style.STROKE; strokeWidth = 2f })
-
-            val startWeek = d.minusDays(d.dayOfWeek.value - 1L)
-            val cellW = (weekRect.width() - 24f) / 7f
-            repeat(7) { idx ->
-                val cd = startWeek.plusDays(idx.toLong())
-                val cl = LunarCalendar.toLunar(cd)
-                val isToday = cd == d
-                val cx = weekRect.left + 12f + cellW * (idx + 0.5f)
-                if (isToday) {
-                    val hiRect = RectF(cx - cellW * 0.44f, weekTop + 12f, cx + cellW * 0.44f, weekBottom - 12f)
-                    c.drawRoundRect(hiRect, 18f, 18f, Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                        shader = LinearGradient(cx, hiRect.top, cx, hiRect.bottom, 0xCCFFE082.toInt(), 0xAAE0A84B.toInt(), Shader.TileMode.CLAMP)
-                    })
-                }
-                val dn = if (idx == 6) "CN" else "T${idx + 2}"
-                val cTop = if (isToday) 0xFF4A1811.toInt() else CREAM
-                val cMain = if (isToday) 0xFF3E100A.toInt() else Color.WHITE
-                val cSub = if (isToday) 0xFF5D2118.toInt() else GOLD_LIGHT
-                c.drawTextAlign(dn, cx, weekTop + 46f, 24f, cTop, Paint.Align.CENTER, bold = true)
-                c.drawTextAlign("${cd.dayOfMonth}", cx, weekTop + 102f, 40f, cMain, Paint.Align.CENTER, bold = true)
-                c.drawTextAlign(if (cl.day == 1) "1/${cl.month}" else "${cl.day}", cx, weekTop + 144f, 22f, cSub, Paint.Align.CENTER, bold = isToday)
-            }
+        c.text("${w.temp}°C", 760f, 160f, 70f, align = Paint.Align.RIGHT)
+        weatherIcon(c, 850f, 138f, 108f, w.weatherCode)
+        c.text(w.desc, 760f, 208f, 34f, align = Paint.Align.RIGHT, maxW = 340f)
+        c.text("Thấp ${w.minTemp}° · Cao ${w.maxTemp}°", 912f, 252f, 28f, CREAM, Paint.Align.RIGHT, false)
+        fun badge(r: RectF, label: String) {
+            c.drawRoundRect(r, 23f, 23f, paint(0x33000000))
+            c.drawRoundRect(r, 23f, 23f, stroke(0x66FFD9A0, 2f))
+            c.text(label, r.centerX(), r.centerY() + 9f, 25f, CREAM, Paint.Align.CENTER, maxW = r.width() - 16f)
         }
+        val aqi = w.aqi
+        badge(if (aqi == null) RectF(780f, 268f, 912f, 314f) else RectF(620f, 268f, 752f, 314f), "☂ ${w.rainProb}%")
+        if (aqi != null) badge(RectF(766f, 268f, 912f, 314f), "AQI $aqi")
+    }
 
-        // --- TẦNG 3 (4x4): Banner 2027 & Bảng sự kiện 2 cột ---
-        if (tier >= 3) {
-            val tet = LunarCalendar.nextTet(d)
-            drawHero2027(c, w.toFloat(), 580f, tet.year)
+    private fun divider(c: Canvas, y: Float) {
+        c.drawLine(70f, y, 430f, y, stroke(0x88FFD27A.toInt(), 2.5f))
+        c.drawLine(530f, y, 890f, y, stroke(0x88FFD27A.toInt(), 2.5f))
+        for (dx in intArrayOf(-18, 0, 18)) c.drawCircle(480f + dx, y, 9f, stroke(GOLD, 3f))
+        c.drawCircle(480f, y - 12f, 7f, stroke(GOLD, 3f))
+        c.drawCircle(480f, y + 12f, 7f, stroke(GOLD, 3f))
+    }
 
-            val evTop = 928f
-            val evBottom = 1135f
-            val evRect = RectF(pad, evTop, w - pad, evBottom)
-            c.drawRoundRect(evRect, 26f, 26f, paint(0x28000000))
-            c.drawRoundRect(evRect, 26f, 26f, paint(0x44FFD54F).apply { style = Paint.Style.STROKE; strokeWidth = 2f })
+    private fun week(c: Canvas, d: LocalDate, top: Float) {
+        val r = RectF(40f, top, 920f, top + 150f)
+        c.panel(r)
+        val cell = r.width() / 7f
+        c.drawLine(r.left, top + 56f, r.right, top + 56f, stroke(0x33FFD9A0, 2f))
+        val monday = d.minusDays(d.dayOfWeek.value - 1L)
+        repeat(7) { i ->
+            val day = monday.plusDays(i.toLong())
+            val l = LunarCalendar.toLunar(day)
+            val x = r.left + cell * (i + 0.5f)
+            val today = day == d
+            if (i > 0) c.drawLine(r.left + cell * i, top + 8f, r.left + cell * i, top + 142f, stroke(0x33FFD9A0, 2f))
+            if (today) {
+                val hi = RectF(x - cell / 2 + 3f, top + 1f, x + cell / 2 - 3f, top + 149f)
+                c.drawRoundRect(hi, 22f, 22f, vertical(top, top + 150f, 0xFFFFE3A8.toInt(), 0xFFE5A64B.toInt()))
+            }
+            val color = if (today) DEEP else WHITE
+            c.text(if (i == 6) "CN" else "T${i + 2}", x, top + 39f, 26f, if (today) DEEP else CREAM,
+                Paint.Align.CENTER, today)
+            c.text("${day.dayOfMonth}", x, top + 101f, 40f, color, Paint.Align.CENTER)
+            c.text(if (today || l.day == 1) "${l.day}/${l.month}" else "${l.day}", x, top + 135f, 23f,
+                if (today) DEEP else CREAM, Paint.Align.CENTER, false)
+        }
+    }
 
-            val divX = w * 0.65f
-            c.drawLine(divX, evTop + 22f, divX, evBottom - 22f, paint(0x33FFD54F).apply { strokeWidth = 2f })
-
-            if (events.isEmpty()) {
-                c.drawTextAlign("Chưa có sự kiện nào", evRect.centerX(), evRect.centerY() + 10f, 28f, CREAM, Paint.Align.CENTER)
+    /** Số năm vàng, chữ số 0 thay bằng mặt đồng hồ đỏ. */
+    private fun digits(c: Canvas, s: String, cx: Float, baseline: Float, size: Float) {
+        val step = size * 0.66f
+        var x = cx - step * (s.length - 1) / 2f
+        for (ch in s) {
+            if (ch == '0') {
+                val r = size * 0.37f
+                val y = baseline - size * 0.36f
+                c.drawCircle(x, y, r, vertical(y - r, y + r, 0xFFFFE7A0.toInt(), 0xFFC9861D.toInt()))
+                c.drawCircle(x, y, r * 0.78f, paint(0xFFC4160C.toInt()))
+                for (t in 0 until 12) {
+                    val a = Math.toRadians(t * 30.0)
+                    c.drawCircle(x + (cos(a) * r * 0.62).toFloat(), y + (sin(a) * r * 0.62).toFloat(), r * 0.04f, paint(GOLD))
+                }
+                val h = Math.toRadians((10 + 10 / 60.0) * 30 - 90)
+                val m = Math.toRadians(10 * 6.0 - 90)
+                c.drawLine(x, y, x + (cos(h) * r * 0.36).toFloat(), y + (sin(h) * r * 0.36).toFloat(), stroke(GOLD, r * 0.09f))
+                c.drawLine(x, y, x + (cos(m) * r * 0.55).toFloat(), y + (sin(m) * r * 0.55).toFloat(), stroke(GOLD, r * 0.06f))
+                c.drawCircle(x, y, r * 0.08f, paint(WHITE))
             } else {
-                val rowH = (evRect.height() - 24f) / events.size
-                events.forEachIndexed { i, ev ->
-                    val ry = evTop + 52f + i * rowH
-                    c.drawCircle(evRect.left + 26f, ry - 9f, 5f, paint(GOLD))
-                    c.drawTextAlign(ev.name, evRect.left + 44f, ry, 28f, CREAM, bold = true)
-
-                    c.drawCircle(divX + 20f, ry - 9f, 5f, paint(GOLD))
-                    val rightLabel = when {
-                        ev.daysLeft == 0L -> "hôm nay"
-                        ev.daysLeft > 15L -> "còn ${ev.daysLeft} ngày"
-                        else -> {
-                            val dn = if (ev.date.dayOfWeek.value == 7) "CN" else "T${ev.date.dayOfWeek.value + 1}"
-                            "$dn ${ev.date.dayOfMonth}/${ev.date.monthValue}"
-                        }
-                    }
-                    c.drawTextAlign(rightLabel, divX + 36f, ry, 26f, CREAM, bold = true)
-                }
+                c.drawText("$ch", x + size * 0.02f, baseline + size * 0.04f, paint(0xFF9A4A08.toInt()).apply {
+                    textSize = size; textAlign = Paint.Align.CENTER
+                    typeface = Typeface.create("sans-serif", Typeface.BOLD)
+                })
+                c.text("$ch", x, baseline, size, align = Paint.Align.CENTER, gradient = true)
             }
+            x += step
         }
+    }
 
-        // --- TẦNG 4 (4x5): Dự báo thời tiết 4 ngày tới giống ảnh mẫu ---
-        if (tier >= 4) {
-            drawOrnamentDivider(c, pad, w - pad, 1168f)
-            val fTop = 1200f
-            val fBottom = 1404f
-            val gap = 18f
-            val cardW = (w - pad * 2 - gap * 3) / 4f
-
-            weather.forecast.take(4).forEachIndexed { idx, f ->
-                val leftX = pad + idx * (cardW + gap)
-                val fRect = RectF(leftX, fTop, leftX + cardW, fBottom)
-                c.drawRoundRect(fRect, 26f, 26f, paint(if (idx == 0) 0x38FFFFFF else 0x22FFFFFF))
-                c.drawRoundRect(fRect, 26f, 26f, paint(0x44FFFFFF).apply { style = Paint.Style.STROKE; strokeWidth = 2f })
-
-                val cx = fRect.centerX()
-                c.drawTextAlign(f.dayLabel, cx, fTop + 44f, 26f, CREAM, Paint.Align.CENTER, bold = true)
-                drawWeatherIcon(c, cx, fTop + 92f, 54f, f.weatherCode)
-                c.drawTextAlign("${f.minTemp}°–${f.maxTemp}°", cx, fTop + 148f, 25f, CREAM, Paint.Align.CENTER, bold = true)
-                c.drawTextAlign("☂ ${f.rainProb}%", cx, fTop + 182f, 22f, GOLD_LIGHT, Paint.Align.CENTER, bold = true)
-            }
+    private fun ribbon(c: Canvas, cx: Float, y: Float, half: Float) {
+        for (side in floatArrayOf(-1f, 1f)) c.drawRoundRect(
+            RectF(cx + side * half - 24f, y - 30f, cx + side * half + 24f, y + 52f), 14f, 14f, paint(0xFF9E0F08.toInt()))
+        val p = Path().apply {
+            moveTo(cx - half, y - 24f)
+            quadTo(cx, y - 54f, cx + half, y - 24f)
+            lineTo(cx + half, y + 40f)
+            quadTo(cx, y + 10f, cx - half, y + 40f)
+            close()
         }
+        c.drawPath(p, vertical(y - 40f, y + 40f, 0xFFF0442C.toInt(), 0xFFB5120A.toInt()))
+        c.drawPath(p, stroke(GOLD, 3f))
+        c.text("Chúc Mừng Năm Mới", cx, y + 6f, 42f, CREAM, Paint.Align.CENTER, maxW = half * 1.8f)
+    }
 
-        // Viền vàng kim mảnh bao quanh toàn khung widget giống ảnh mẫu
-        c.drawRoundRect(RectF(3f, 3f, w - 3f, h - 3f), 44f, 44f, paint(0xAAFFD54F.toInt()).apply {
-            style = Paint.Style.STROKE
-            strokeWidth = 3f
+    private fun whenText(e: WidgetEventItem): String {
+        val dow = if (e.date.dayOfWeek.value == 7) "CN" else "T${e.date.dayOfWeek.value + 1}"
+        return if (e.daysLeft == 0L) "Hôm nay" else if (e.daysLeft > 14) "còn ${e.daysLeft} ngày"
+        else "$dow ${e.date.dayOfMonth}/${e.date.monthValue}"
+    }
+
+    /** Khối bên phải ở cỡ vừa: tên và ngày xếp hai dòng. */
+    private fun eventColumn(c: Canvas, r: RectF, events: List<WidgetEventItem>) {
+        c.panel(r)
+        if (events.isEmpty()) c.text("Chưa có sự kiện", r.centerX(), r.centerY(), 30f, CREAM, Paint.Align.CENTER)
+        val count = min(events.size, max(1, ((r.height() - 20f) / 92f).toInt()))
+        val row = (r.height() - 20f) / max(count, 1)
+        events.take(count).forEachIndexed { i, e ->
+            val mid = r.top + 10f + row * (i + 0.5f)
+            c.drawRoundRect(RectF(r.left + 22f, mid - 36f, r.left + 30f, mid + 36f), 4f, 4f, paint(GOLD))
+            c.text(e.name, r.left + 48f, mid - 4f, 32f, maxW = r.width() - 68f)
+            c.text(whenText(e), r.left + 48f, mid + 32f, 27f, GOLD, bold = false)
+        }
+    }
+
+    /** Bảng ngang ở cỡ lớn: mỗi sự kiện một dòng. */
+    private fun eventTable(c: Canvas, r: RectF, events: List<WidgetEventItem>) {
+        c.panel(r)
+        val count = min(events.size, max(1, ((r.height() - 24f) / 52f).toInt()))
+        val row = (r.height() - 24f) / max(count, 1)
+        events.take(count).forEachIndexed { i, e ->
+            val y = r.top + 12f + row * (i + 0.5f) + 11f
+            c.drawCircle(r.left + 26f, y - 10f, 6f, paint(GOLD))
+            c.text(e.name, r.left + 46f, y, 31f, maxW = 560f)
+            c.drawCircle(r.right - 232f, y - 10f, 6f, paint(GOLD))
+            c.text(whenText(e), r.right - 212f, y, 29f, GOLD, bold = false, maxW = 196f)
+        }
+    }
+
+    private fun forecast(c: Canvas, top: Float, height: Float, w: WeatherInfo) {
+        val days = w.forecast.take(4)
+        if (days.isEmpty()) return
+        val gap = 20f
+        val cw = (880f - gap * (days.size - 1)) / days.size
+        days.forEachIndexed { i, f ->
+            val r = RectF(40f + i * (cw + gap), top, 40f + i * (cw + gap) + cw, top + height)
+            c.panel(r)
+            val x = r.centerX()
+            c.text(f.dayLabel, x, top + height * 0.19f, 31f, align = Paint.Align.CENTER)
+            weatherIcon(c, x, top + height * 0.42f, min(height * 0.32f, 80f), f.weatherCode)
+            c.text("${f.minTemp}°–${f.maxTemp}°", x, top + height * 0.73f, 30f, CREAM, Paint.Align.CENTER)
+            c.text("☂ ${f.rainProb}%", x, top + height * 0.92f, 25f, GOLD, Paint.Align.CENTER, false)
+        }
+    }
+
+    // ---------- Ghép bố cục theo chiều cao ----------
+    private fun height(ratio: Float) = (W * ratio).coerceIn(380f, 1900f)
+
+    /** Phần đầu trang dịch và thu nhỏ theo chiều cao: (lệch ngang, lệch dọc, tỉ lệ). */
+    private fun headerTransform(h: Float): Triple<Float, Float, Float> = when {
+        h < 600f -> min(1f, h / 390f).let { fit ->
+            Triple(W * (1 - fit) / 2, max(0f, (h - 340f * fit) / 2 - 10f), fit)
+        }
+        h < 850f -> Triple(0f, max(0f, h - 580f) / 2, 1f)
+        else -> Triple(0f, 0f, 1f)
+    }
+
+    /** Vị trí đồng hồ thật đặt chồng lên ảnh: (trái, trên, cỡ chữ) tính theo phần của chiều rộng widget. */
+    fun clockSpot(ratio: Float): Triple<Float, Float, Float> {
+        val (dx, dy, fit) = headerTransform(height(ratio))
+        return Triple((dx + 36f * fit) / W, (dy + 68f * fit) / W, 128f * fit / W)
+    }
+
+    /** [ratio] = cao / rộng của ô widget. */
+    fun render(now: LocalDateTime, weather: WeatherInfo, events: List<WidgetEventItem>, ratio: Float,
+               drawClock: Boolean = true): Bitmap {
+        val h = height(ratio)
+        // Bitmap nhỏ hơn khung vẽ một chút để không vượt giới hạn bộ nhớ widget
+        val scale = 0.9f
+        val bmp = Bitmap.createBitmap((W * scale).toInt(), (h * scale).toInt(), Bitmap.Config.ARGB_8888)
+        val c = Canvas(bmp)
+        c.scale(scale, scale)
+        val card = RectF(2f, 2f, W - 2f, h - 2f)
+        c.drawRoundRect(card, 48f, 48f, paint(WHITE).apply {
+            shader = LinearGradient(0f, 0f, W, h, intArrayOf(0xFFAD3B1F.toInt(), 0xFF7E1C1A.toInt(),
+                0xFF5E1024.toInt(), 0xFF8C2414.toInt()), null, Shader.TileMode.CLAMP)
         })
+        c.drawCircle(120f, 40f, 420f, paint(WHITE).apply {
+            shader = RadialGradient(120f, 40f, 420f, 0x33FFB060, 0x00FFB060, Shader.TileMode.CLAMP)
+        })
+        for (i in 0 until 40) c.drawCircle((i * 313f + 50f) % W, (i * 577f + 40f) % h, i % 3 + 1.5f, paint(0x55FFD27A))
+        branch(c)
+        lantern(c, 926f, 124f, 21f)
+
+        val (dx, shift, fit) = headerTransform(h)
+        c.save()
+        c.translate(dx, shift)
+        c.scale(fit, fit)
+        header(c, now, weather, drawClock)
+        c.restore()
+
+        val d = now.toLocalDate()
+        val year = LunarCalendar.toLunar(LunarCalendar.nextTet(d)).year.toString()
+        if (h >= 600f) {
+            c.save()
+            c.translate(0f, shift)
+            divider(c, 356f)
+            week(c, d, min(392f, h - 180f))
+            c.restore()
+        }
+        if (h >= 850f && h < 1250f) {
+            val top = 570f
+            val bottom = h - 34f
+            val size = min(230f, (bottom - top) / 2.05f)
+            val mid = top + (bottom - top) / 2
+            firework(c, 80f, top + 60f, 56f)
+            firework(c, 350f, mid + 40f, 44f)
+            digits(c, year.take(2), 218f, mid - 6f, size)
+            digits(c, year.drop(2), 218f, mid + size * 0.82f, size)
+            yellow(c, 330f, mid - 20f, 30f)
+            pink(c, 60f, h - 50f, 36f); pink(c, 130f, h - 34f, 28f)
+            eventColumn(c, RectF(430f, top, 920f, bottom), events)
+            yellow(c, 850f, h - 40f, 28f)
+        }
+        if (h >= 1250f) {
+            val forecastH = if (h >= 1420f) min(250f, 220f + (h - 1420f) * 0.2f) else 0f
+            val bottomSpace = if (forecastH > 0f) forecastH + 34f + 60f else 34f
+            val tableH = min(220f, max(150f, (h - 560f - bottomSpace) * 0.27f))
+            val tableTop = h - bottomSpace - tableH
+            val heroTop = 560f
+            val heroH = tableTop - 24f - heroTop
+            val size = min(330f, (heroH - 120f) / 0.82f)
+            val base = heroTop + (heroH - size * 0.82f - 110f) / 2 + size * 0.8f
+            firework(c, 110f, heroTop + 80f, 84f)
+            firework(c, 860f, base - size * 0.1f, 66f)
+            digits(c, year, 480f, base, size)
+            yellow(c, 380f, base - 14f, 36f); pink(c, 330f, base - 4f, 30f); yellow(c, 112f, base + 50f, 28f)
+            pink(c, 868f, heroTop + 50f, 34f); pink(c, 890f, heroTop + 118f, 26f); yellow(c, 800f, heroTop + 30f, 22f)
+            ribbon(c, 480f, base + 78f, 290f)
+            lantern(c, 858f, base + 46f, 38f)
+            eventTable(c, RectF(40f, tableTop, 920f, tableTop + tableH), events)
+            if (forecastH > 0f) {
+                divider(c, tableTop + tableH + 30f)
+                forecast(c, tableTop + tableH + 60f, forecastH, weather)
+            }
+        }
+        c.drawRoundRect(card, 48f, 48f, stroke(0xAAF2C078.toInt(), 3f))
         return bmp
     }
 }
