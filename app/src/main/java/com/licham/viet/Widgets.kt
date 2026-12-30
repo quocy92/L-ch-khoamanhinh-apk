@@ -23,26 +23,15 @@ import java.time.LocalDateTime
 private val TICK = longPreferencesKey("tick")
 val OPEN_TAB_KEY = ActionParameters.Key<Int>("open_tab")
 
-// Nền widget Trắng tinh + Các khối nhấn màu Tím than chữ Trắng sáng
-private val BgCard = Color(0xFFFFFFFF)           // Nền widget trắng tinh
-private val BgPorcelain = Color(0xFFF4F5F7)      // Nền thẻ sự kiện phụ xám sáng
-private val NavyBlock = Color(0xFF1E2235)        // Khối nhấn Tím than thay cho phần hồng nhạt
-private val NavyTextLight = Color(0xFFFFFFFF)    // Chữ trắng sáng trên nền tím than
-private val NavyTextMuted = Color(0xFFCBD5E1)    // Chữ phụ sáng bạc trên nền tím than
-private val NavyTextGold = Color(0xFFFCD34D)     // Chữ nhấn vàng ấm trên nền tím than
-private val NavyTextMint = Color(0xFF6EE7B7)     // Chữ Hoàng đạo xanh ngọc sáng trên nền tím than
-
-private val SoftRedText = Color(0xFF991B1B)      // Chữ nhấn đỏ trầm trên nền trắng
-private val SoftGreenText = Color(0xFF15803D)    // Chữ Hoàng đạo trên nền trắng
-private val DividerLine = Color(0xFFE5E7EB)
+private val BgCard = Color(0xFFFFFFFF)
+private val BgPorcelain = Color(0xFFF4F5F7)
+private val NavyBlock = Color(0xFF1E2235)
+private val SoftRedText = Color(0xFF991B1B)
+private val SoftGreenText = Color(0xFF15803D)
 private val Ink = Color(0xFF111827)
 private val Gray = Color(0xFF6B7280)
-private val Faint = Color(0xFFD1D5DB)
 
 data class WidgetEventItem(val name: String, val date: LocalDate, val daysLeft: Long)
-
-private fun titleDay(d: LocalDate) = if (d.dayOfWeek.value == 7) "Chủ Nhật"
-else "Thứ " + listOf("Hai", "Ba", "Tư", "Năm", "Sáu", "Bảy")[d.dayOfWeek.value - 1]
 
 private fun shortDay(d: LocalDate) = if (d.dayOfWeek.value == 7) "CN"
 else "Thứ ${d.dayOfWeek.value + 1}"
@@ -107,7 +96,7 @@ abstract class LichWidget : GlanceAppWidget() {
     }
 }
 
-/** 1. Widget Lịch Ngày 2x2 - Nền trắng + Nhãn Pill Tím than chữ trắng */
+/** 1. Widget Lịch Ngày 2x2 - Thứ | Tháng trên + Số ngày lớn giữa + Hoàng/Hắc đạo & Âm lịch dưới (Ảnh 2 dưới) */
 class DayWidget : LichWidget() {
     @Composable
     override fun Content(d: LocalDate, hour: Int, minute: Int, events: List<WidgetEventItem>) {
@@ -116,20 +105,13 @@ class DayWidget : LichWidget() {
         val isSun = d.dayOfWeek.value == 7
 
         Column(
-            card(0).padding(14.dp),
+            card(0).padding(horizontal = 14.dp, vertical = 12.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Row(
-                GlanceModifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                T("THÁNG ${d.monthValue}", 11, SoftRedText, bold = true, modifier = GlanceModifier.defaultWeight())
-                T(
-                    text = if (isGood) "● Hoàng đạo" else "● Hắc đạo",
-                    size = 11,
-                    color = if (isGood) SoftGreenText else Gray,
-                    bold = isGood
-                )
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                T(shortDay(d), 12, if (isSun) SoftRedText else Ink, bold = true)
+                T("  |  ", 12, Gray)
+                T("Tháng ${d.monthValue}", 12, SoftRedText, bold = true)
             }
 
             Column(
@@ -137,25 +119,29 @@ class DayWidget : LichWidget() {
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                T("${d.dayOfMonth}", 52, if (isSun) SoftRedText else Ink, bold = true)
-                T(titleDay(d), 14, if (isSun) SoftRedText else Gray, bold = true)
+                T("${d.dayOfMonth}", 54, if (isSun) SoftRedText else Ink, bold = true)
             }
 
-            Box(
-                GlanceModifier
-                    .fillMaxWidth()
-                    .background(NavyBlock)
-                    .cornerRadius(12.dp)
-                    .padding(horizontal = 8.dp, vertical = 5.dp),
-                Alignment.Center
-            ) {
-                T("${l.day}/${l.month} ÂL · ${LunarCalendar.canChiYear(l)}", 11, NavyTextLight, bold = true)
-            }
+            T(
+                text = if (isGood) "•  Hoàng đạo" else "•  Hắc đạo",
+                size = 11,
+                color = if (isGood) SoftGreenText else Gray,
+                bold = isGood
+            )
+
+            Spacer(GlanceModifier.height(4.dp))
+
+            T(
+                text = "${l.day}/${l.month} - ${LunarCalendar.canChiYear(l)}",
+                size = 12,
+                color = SoftRedText,
+                bold = true
+            )
         }
     }
 }
 
-/** 2. Widget Sự Kiện - Nền trắng + Sự kiện hôm nay màu Tím than chữ trắng */
+/** 2. Widget Sự Kiện - 3 thẻ sự kiện sắp tới */
 class TetWidget : LichWidget() {
     @Composable
     override fun Content(d: LocalDate, hour: Int, minute: Int, events: List<WidgetEventItem>) {
@@ -178,10 +164,10 @@ class TetWidget : LichWidget() {
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Column(GlanceModifier.defaultWeight()) {
-                            T(item.name, 13, if (isTodayEvent) NavyTextLight else Ink, bold = true)
+                            T(item.name, 13, if (isTodayEvent) Color.White else Ink, bold = true)
                             T(
                                 "%02d/%02d · ${l.day}/${l.month} ÂL".format(item.date.dayOfMonth, item.date.monthValue),
-                                11, if (isTodayEvent) NavyTextMuted else Gray
+                                11, if (isTodayEvent) Color(0xFFCBD5E1) else Gray
                             )
                         }
                         T(
@@ -191,7 +177,7 @@ class TetWidget : LichWidget() {
                                 else -> "Còn ${item.daysLeft}d"
                             },
                             size = 11,
-                            color = if (isTodayEvent) NavyTextGold else if (item.daysLeft <= 3L) SoftRedText else SoftGreenText,
+                            color = if (isTodayEvent) Color(0xFFFCD34D) else if (item.daysLeft <= 3L) SoftRedText else SoftGreenText,
                             bold = true
                         )
                     }
@@ -204,7 +190,7 @@ class TetWidget : LichWidget() {
     }
 }
 
-/** 3. Widget Lịch 4x2 - Nền trắng + Thẻ dọc Tím than chữ trắng bên trái + Lưới lịch tháng bên phải */
+/** 3. Widget Lịch 4x2 - Thẻ dọc viền đen bên trái + Lưới lịch tháng có gạch ngang đen bên phải (Ảnh 2 giữa) */
 class ThayWidget : LichWidget() {
     @Composable
     override fun Content(d: LocalDate, hour: Int, minute: Int, events: List<WidgetEventItem>) {
@@ -219,53 +205,52 @@ class ThayWidget : LichWidget() {
         val weekRows = if (totalCells > 35) 6 else 5
 
         Row(
-            card(0).padding(horizontal = 14.dp, vertical = 12.dp),
+            card(0).padding(horizontal = 16.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            // Cột trái: Thẻ dọc Tím than chữ trắng sáng
+            // Cột trái: Thẻ dọc trắng viền đen mảnh
             Column(
                 GlanceModifier
                     .width(96.dp)
                     .fillMaxHeight()
-                    .background(NavyBlock)
-                    .cornerRadius(18.dp)
+                    .background(ImageProvider(R.drawable.bg_box_outline))
                     .padding(8.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                T(shortDay(d), 12, NavyTextMuted, bold = true)
-                T("${d.dayOfMonth}", 42, if (isSun) NavyTextGold else NavyTextLight, bold = true)
-                T("${l.day}/${l.month} ÂL", 12, NavyTextLight, bold = true)
+                T(shortDay(d), 13, Gray, bold = true)
+                T("${d.dayOfMonth}", 44, if (isSun) SoftRedText else Ink, bold = true)
+                T("${l.day}/${l.month} ÂL", 12, SoftRedText, bold = true)
                 Spacer(GlanceModifier.height(2.dp))
                 T(
-                    text = if (isGood) "● Hoàng đạo" else "● Hắc đạo",
+                    text = if (isGood) "• Hoàng đạo" else "• Hắc đạo",
                     size = 10,
-                    color = if (isGood) NavyTextMint else NavyTextMuted,
+                    color = if (isGood) SoftGreenText else Gray,
                     bold = isGood
                 )
             }
 
-            Spacer(GlanceModifier.width(14.dp))
+            Spacer(GlanceModifier.width(16.dp))
 
-            // Cột phải: Tiêu đề tháng + Lưới lịch tháng trên nền trắng
+            // Cột phải: Tiêu đề Tháng + Lưới lịch tuần & ngày
             Column(
                 GlanceModifier.defaultWeight().fillMaxHeight(),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                T("Tháng ${d.monthValue}", 13, SoftRedText, bold = true)
+                T("Tháng ${d.monthValue}", 14, Ink, bold = true)
 
                 Spacer(GlanceModifier.height(6.dp))
 
                 Row(GlanceModifier.fillMaxWidth()) {
                     listOf("2", "3", "4", "5", "6", "7", "CN").forEachIndexed { idx, label ->
                         Box(GlanceModifier.defaultWeight(), Alignment.Center) {
-                            T(label, 11, if (idx == 6) SoftRedText else Gray, bold = true)
+                            T(label, 12, if (idx == 6) SoftRedText else Ink, bold = true)
                         }
                     }
                 }
 
-                Spacer(GlanceModifier.height(3.dp))
-                Box(GlanceModifier.fillMaxWidth().height(1.dp).background(DividerLine)) {}
+                Spacer(GlanceModifier.height(2.dp))
+                Box(GlanceModifier.fillMaxWidth().height(1.5.dp).background(Ink)) {}
                 Spacer(GlanceModifier.height(3.dp))
 
                 Column(GlanceModifier.fillMaxWidth().defaultWeight()) {
@@ -286,10 +271,10 @@ class ThayWidget : LichWidget() {
                                                 .width(22.dp)
                                                 .height(17.dp)
                                                 .background(NavyBlock)
-                                                .cornerRadius(6.dp),
+                                                .cornerRadius(5.dp),
                                             Alignment.Center
                                         ) {
-                                            T("${cellDate.dayOfMonth}", 11, NavyTextLight, bold = true)
+                                            T("${cellDate.dayOfMonth}", 11, Color.White, bold = true)
                                         }
                                     } else {
                                         T(
@@ -309,7 +294,7 @@ class ThayWidget : LichWidget() {
     }
 }
 
-/** 4. Widget Ngày & Giờ (Strip 4x1 / 2x1) - Nền trắng + Ô vuông ngày Tím than chữ trắng */
+/** 4. Widget Ngày & Giờ (Strip 4x1) - Ô vuông viền đen bên trái + Thông tin bên phải (Ảnh 2 trên) */
 class StripWidget : LichWidget() {
     override val sizeMode = SizeMode.Exact
 
@@ -330,13 +315,12 @@ class StripWidget : LichWidget() {
                 GlanceModifier
                     .width(if (isCompact) 48.dp else 56.dp)
                     .height(if (isCompact) 48.dp else 56.dp)
-                    .background(NavyBlock)
-                    .cornerRadius(16.dp),
+                    .background(ImageProvider(R.drawable.bg_box_outline)),
                 Alignment.CenterVertically,
                 Alignment.CenterHorizontally
             ) {
-                T("${d.dayOfMonth}", if (isCompact) 20 else 22, if (isSun) NavyTextGold else NavyTextLight, bold = true)
-                T("T.${d.monthValue}", if (isCompact) 10 else 11, NavyTextMuted, bold = true)
+                T("${d.dayOfMonth}", if (isCompact) 20 else 22, if (isSun) SoftRedText else Ink, bold = true)
+                T("T.${d.monthValue}", if (isCompact) 10 else 11, Gray, bold = true)
             }
 
             Spacer(GlanceModifier.width(if (isCompact) 10.dp else 14.dp))
@@ -376,7 +360,7 @@ class StripWidget : LichWidget() {
     }
 }
 
-/** 5. Widget Lịch Tháng - Nền trắng + Ô ngày hôm nay & nhãn Hoàng đạo Tím than chữ trắng */
+/** 5. Widget Lịch Tháng - Nền trắng + Ô ngày hôm nay tím than */
 class MonthWidget : LichWidget() {
     @Composable
     override fun Content(d: LocalDate, hour: Int, minute: Int, events: List<WidgetEventItem>) {
@@ -395,7 +379,7 @@ class MonthWidget : LichWidget() {
                 T(
                     text = if (isGood) "Hoàng đạo" else "Hắc đạo",
                     size = 11,
-                    color = if (isGood) NavyTextMint else NavyTextLight,
+                    color = if (isGood) Color(0xFF6EE7B7) else Color.White,
                     bold = true,
                     modifier = GlanceModifier
                         .background(NavyBlock)
@@ -421,7 +405,7 @@ class MonthWidget : LichWidget() {
                     }
                 }
             }
-            Box(GlanceModifier.fillMaxWidth().height(1.dp).background(DividerLine)) {}
+            Box(GlanceModifier.fillMaxWidth().height(1.dp).background(Color(0xFFE5E7EB))) {}
             Spacer(GlanceModifier.height(6.dp))
             T("Hôm nay · ${l.day}/${l.month} âm · Ngày ${LunarCalendar.canChiDay(d)}", 13, Ink, bold = true)
             T("Giờ tốt: ${LunarCalendar.goodHourNames(d)}", 11, Gray, lines = 2)
@@ -434,14 +418,14 @@ class MonthWidget : LichWidget() {
         val inMonth = date.monthValue == today.monthValue
         val isToday = date == today
         val solar = when {
-            !inMonth -> Faint
-            isToday -> NavyTextLight
+            !inMonth -> Color(0xFFD1D5DB)
+            isToday -> Color.White
             sunday -> SoftRedText
             else -> Ink
         }
         val lunar = when {
-            !inMonth -> Faint
-            isToday -> NavyTextGold
+            !inMonth -> Color(0xFFD1D5DB)
+            isToday -> Color(0xFFFCD34D)
             l.day == 1 || l.day == 15 -> SoftGreenText
             else -> Gray
         }
@@ -453,27 +437,48 @@ class MonthWidget : LichWidget() {
     }
 }
 
-/** 6. Widget Đồng Hồ 2x2 - Nền trắng + Hai ô giờ/phút màu Tím than chữ trắng */
+/** 6. Widget Đồng Hồ 2x2 - Nền trong suốt + Viên thuốc Thứ | Ngày trên + 2 ô đồng hồ viền đen giữa + Âm lịch trắng dưới (Ảnh 1) */
 class ClockWidget : LichWidget() {
     @Composable
     override fun Content(d: LocalDate, hour: Int, minute: Int, events: List<WidgetEventItem>) {
         val l = LunarCalendar.toLunar(d)
-        val isGood = LunarCalendar.isGoodDay(d)
         val isSun = d.dayOfWeek.value == 7
         val pkgName = LocalContext.current.packageName
 
         Column(
-            card(0).padding(horizontal = 12.dp, vertical = 10.dp),
+            modifier = GlanceModifier
+                .fillMaxSize()
+                .background(Color.Transparent)
+                .clickable(actionStartActivity<MainActivity>(actionParametersOf(OPEN_TAB_KEY to 0)))
+                .padding(horizontal = 8.dp, vertical = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
+            // Viên thuốc trắng viền đen mảnh: Thứ 4 | 30 tháng 12
+            Box(
+                GlanceModifier
+                    .width(136.dp)
+                    .background(ImageProvider(R.drawable.bg_pill_outline))
+                    .padding(vertical = 4.dp, horizontal = 10.dp),
+                Alignment.Center
+            ) {
+                T(
+                    text = "${shortDay(d)}  |  ${d.dayOfMonth} tháng ${d.monthValue}",
+                    size = 11,
+                    color = if (isSun) SoftRedText else Ink,
+                    bold = true
+                )
+            }
+
+            Spacer(GlanceModifier.height(6.dp))
+
+            // Hai ô vuông trắng viền đen mảnh chứa Giờ & Phút
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Box(
                     GlanceModifier
-                        .width(62.dp)
-                        .height(62.dp)
-                        .background(NavyBlock)
-                        .cornerRadius(16.dp),
+                        .width(64.dp)
+                        .height(64.dp)
+                        .background(ImageProvider(R.drawable.bg_box_outline)),
                     Alignment.Center
                 ) {
                     AndroidRemoteViews(
@@ -483,10 +488,9 @@ class ClockWidget : LichWidget() {
                 Spacer(GlanceModifier.width(8.dp))
                 Box(
                     GlanceModifier
-                        .width(62.dp)
-                        .height(62.dp)
-                        .background(NavyBlock)
-                        .cornerRadius(16.dp),
+                        .width(64.dp)
+                        .height(64.dp)
+                        .background(ImageProvider(R.drawable.bg_box_outline)),
                     Alignment.Center
                 ) {
                     AndroidRemoteViews(
@@ -497,33 +501,12 @@ class ClockWidget : LichWidget() {
 
             Spacer(GlanceModifier.height(7.dp))
 
-            Box(GlanceModifier.width(124.dp).height(1.dp).background(DividerLine)) {}
-
-            Spacer(GlanceModifier.height(5.dp))
-
+            // Dòng Âm lịch & Năm Can Chi chữ trắng sáng nổi trực tiếp trên hình nền
             T(
-                text = "${shortDay(d)}  |  ${d.dayOfMonth} tháng ${d.monthValue}",
-                size = 12,
-                color = if (isSun) SoftRedText else Ink,
+                text = "${l.day}/${l.month} - ${LunarCalendar.canChiYear(l)}",
+                size = 13,
+                color = Color.White,
                 bold = true
-            )
-
-            Spacer(GlanceModifier.height(2.dp))
-
-            T(
-                text = "${l.day} / ${l.month} - ${LunarCalendar.canChiYear(l)}",
-                size = 12,
-                color = SoftRedText,
-                bold = true
-            )
-
-            Spacer(GlanceModifier.height(2.dp))
-
-            T(
-                text = if (isGood) "●  Hoàng đạo" else "●  Hắc đạo",
-                size = 11,
-                color = if (isGood) SoftGreenText else Gray,
-                bold = isGood
             )
         }
     }
