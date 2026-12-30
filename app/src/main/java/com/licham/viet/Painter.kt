@@ -167,11 +167,17 @@ object Painter {
 
         val round = w * 0.055f
         val fullRect = RectF(r.left, r.top, r.right, fullBottom)
-        if (!clear) {
+        if (clear) {
+            // Trong suốt nền hoàn toàn, chỉ giữ lại đường viền mảnh bo góc xung quanh
+            c.drawRoundRect(r, round, round, paint(0x99FFFFFF.toInt()).apply {
+                style = Paint.Style.STROKE
+                strokeWidth = w * 0.004f
+            })
+        } else {
             c.drawRoundRect(fullRect, round, round, paint(pal.paper))
             c.drawRoundRect(fullRect, round, round, paint(BORDER_GRAY).apply {
                 style = Paint.Style.STROKE
-                strokeWidth = w * 0.003f
+                strokeWidth = w * 0.003f         
             })
         }
 
