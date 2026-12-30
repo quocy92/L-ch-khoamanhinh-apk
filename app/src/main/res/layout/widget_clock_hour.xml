@@ -5,6 +5,6 @@
     android:format12Hour="hh"
     android:format24Hour="HH"
     android:gravity="center"
-    android:textColor="#111827"
-    android:textSize="30sp"
+    android:textColor="#FFFFFF"
+    android:textSize="34sp"
     android:textStyle="bold" />
