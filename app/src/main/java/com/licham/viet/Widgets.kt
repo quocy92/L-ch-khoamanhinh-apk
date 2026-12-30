@@ -7,6 +7,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.glance.*
+import androidx.glance.action.ActionParameters
+import androidx.glance.action.actionParametersOf
 import androidx.glance.action.actionStartActivity
 import androidx.glance.action.clickable
 import androidx.glance.appwidget.*
@@ -18,45 +20,79 @@ import java.time.LocalDate
 import java.time.LocalDateTime
 
 private val TICK = longPreferencesKey("tick")
-private val Red = Color(0xFFB3261A)
-private val Ink = Color(0xFF0F121A)
-private val Gray = Color(0xFF6B6F7B)
-private val Faint = Color(0xFFB9BCC4)
-private val Brown = Color(0xFF96600A)
-private val Cream = Color(0xFFFFE2A0)
-private val Orange = Color(0xFFFFAB24)
-private val SunRed = Color(0xFFD32A1E)
+val OPEN_TAB_KEY = ActionParameters.Key<Int>("open_tab")
+
+private val BgCard = Color(0xFFFFFFFF)
+private val BgPorcelain = Color(0xFFFAF9F6)
+private val SoftRedBg = Color(0xFFFEF2F2)
+private val SoftRedText = Color(0xFF991B1B)
+private val SoftGreenBg = Color(0xFFDCFCE7)
+private val SoftGreenText = Color(0xFF15803D)
+private val DividerLine = Color(0xFFE5E7EB)
+private val Ink = Color(0xFF111827)
+private val Gray = Color(0xFF6B7280)
+private val Faint = Color(0xFFD1D5DB)
+
+private data class WidgetEventItem(val name: String, val date: LocalDate, val daysLeft: Long)
 
 @Composable
-private fun T(text: String, size: Int, color: Color = Ink, bold: Boolean = false, lines: Int = 1,
-              modifier: GlanceModifier = GlanceModifier) = Text(text, modifier, maxLines = lines,
-    style = TextStyle(color = ColorProvider(color), fontSize = size.sp,
-        fontWeight = if (bold) FontWeight.Bold else FontWeight.Normal))
+private fun T(
+    text: String,
+    size: Int,
+    color: Color = Ink,
+    bold: Boolean = false,
+    lines: Int = 1,
+    modifier: GlanceModifier = GlanceModifier
+) = Text(
+    text = text,
+    modifier = modifier,
+    maxLines = lines,
+    style = TextStyle(
+        color = ColorProvider(color),
+        fontSize = size.sp,
+        fontWeight = if (bold) FontWeight.Bold else FontWeight.Normal
+    )
+)
 
 @Composable
 private fun Thay(modifier: GlanceModifier, id: Int = R.drawable.thay) =
     Image(ImageProvider(id), null, modifier, ContentScale.Fit)
 
-private fun card() = GlanceModifier.fillMaxSize().background(Color.White).cornerRadius(24.dp)
-    .clickable(actionStartActivity<MainActivity>())
-
-private fun dayMonth(d: LocalDate) = "%02d/%02d".format(d.dayOfMonth, d.monthValue)
+private fun card(tabIndex: Int = 0) = GlanceModifier
+    .fillMaxSize()
+    .background(BgCard)
+    .cornerRadius(24.dp)
+    .clickable(actionStartActivity<MainActivity>(actionParametersOf(OPEN_TAB_KEY to tabIndex)))
 
 private fun titleDay(d: LocalDate) = if (d.dayOfWeek.value == 7) "Chủ Nhật"
 else "Thứ " + listOf("Hai", "Ba", "Tư", "Năm", "Sáu", "Bảy")[d.dayOfWeek.value - 1]
 
 abstract class LichWidget : GlanceAppWidget() {
     override suspend fun provideGlance(context: Context, id: GlanceId) {
+        val upcomingEvents = loadUpcomingEvents(context)
         provideContent {
-            // Đọc state để widget vẽ lại khi được làm mới
             currentState(TICK)
             val now = LocalDateTime.now(LunarCalendar.zone)
-            Content(now.toLocalDate(), now.hour)
+            Content(now.toLocalDate(), now.hour, upcomingEvents)
         }
     }
 
+    private fun loadUpcomingEvents(context: Context): List<WidgetEventItem> {
+        val today = LunarCalendar.today()
+        val userEvents = Store(context).events
+        return (userEvents + HOLIDAYS)
+            .mapNotNull { e ->
+                (0L..420L).asSequence()
+                    .map { today.plusDays(it) }
+                    .firstOrNull { e.on(it) }
+                    ?.let { d -> WidgetEventItem(e.name, d, d.toEpochDay() - today.toEpochDay()) }
+            }
+            .sortedBy { it.daysLeft }
+            .take(3)
+    }
+
     @Composable
-    protected abstract fun Content(d: LocalDate, hour: Int)
+    protected abstract fun Content(d: LocalDate, hour: Int, events: List<WidgetEventItem>)
 
     suspend fun refresh(context: Context) {
         GlanceAppWidgetManager(context).getGlanceIds(javaClass).forEach { id ->
@@ -66,66 +102,94 @@ abstract class LichWidget : GlanceAppWidget() {
     }
 }
 
+/** 1. Widget Lịch Ngày - Phong cách Bento phẳng hiện đại */
 class DayWidget : LichWidget() {
     @Composable
-    override fun Content(d: LocalDate, hour: Int) {
+    override fun Content(d: LocalDate, hour: Int, events: List<WidgetEventItem>) {
         val l = LunarCalendar.toLunar(d)
-        Column(card()) {
-            Box(GlanceModifier.fillMaxWidth().height(40.dp).background(Red), Alignment.Center) {
-                T("THÁNG ${d.monthValue}", 16, Color.White, true)
+        val isGood = LunarCalendar.isGoodDay(d)
+        val isSun = d.dayOfWeek.value == 7
+        Column(card(0).padding(14.dp)) {
+            Row(GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                T("THÁNG ${d.monthValue}", 12, SoftRedText, bold = true, modifier = GlanceModifier.defaultWeight())
+                T(
+                    text = if (isGood) "● Hoàng đạo" else "● Hắc đạo",
+                    size = 11,
+                    color = if (isGood) SoftGreenText else Gray,
+                    bold = true
+                )
             }
-            Row(GlanceModifier.fillMaxWidth().defaultWeight().padding(start = 16.dp, end = 10.dp, bottom = 8.dp),
-                verticalAlignment = Alignment.CenterVertically) {
+            Row(
+                GlanceModifier.fillMaxWidth().defaultWeight(),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
                 Column(GlanceModifier.defaultWeight()) {
-                    T("${d.dayOfMonth}", 48, bold = true)
-                    T(titleDay(d), 14, Gray, true)
-                    T("${l.day}/${l.month} ÂL", 14, Gray, true)
+                    T("${d.dayOfMonth}", 46, if (isSun) SoftRedText else Ink, bold = true)
+                    T(titleDay(d), 13, if (isSun) SoftRedText else Gray, bold = true)
                 }
-                Thay(GlanceModifier.width(56.dp).height(96.dp))
+                Thay(GlanceModifier.width(50.dp).height(82.dp))
+            }
+            Box(
+                GlanceModifier
+                    .fillMaxWidth()
+                    .background(SoftRedBg)
+                    .cornerRadius(12.dp)
+                    .padding(horizontal = 10.dp, vertical = 5.dp),
+                Alignment.Center
+            ) {
+                T("${l.day}/${l.month} ÂL · ${LunarCalendar.canChiDay(d)}", 11, SoftRedText, bold = true)
             }
         }
     }
 }
 
+/** 2. Widget Sự Kiện (Thay thế Đếm ngược Tết) - Hiển thị 3 sự kiện sắp tới & mở thẳng Tab Sự kiện */
 class TetWidget : LichWidget() {
     @Composable
-    override fun Content(d: LocalDate, hour: Int) {
-        val tet = LunarCalendar.nextTet(d)
-        val days = tet.toEpochDay() - d.toEpochDay()
-        Box(card(), Alignment.BottomEnd) {
-            Thay(GlanceModifier.width(96.dp).fillMaxHeight(), R.drawable.thay_mo)
-            Column(GlanceModifier.fillMaxSize().padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-                T("TẾT ${LunarCalendar.canChiYear(LunarCalendar.toLunar(tet)).uppercase()}", 14, Brown, true)
-                T("$days", 48, bold = true)
-                T(if (days == 0L) "Hôm nay Tết" else "ngày nữa", 16, bold = true)
-                T("${titleDay(tet)} ${dayMonth(tet)}", 13, Gray)
+    override fun Content(d: LocalDate, hour: Int, events: List<WidgetEventItem>) {
+        Column(card(1).padding(14.dp)) {
+            Row(GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                T("SỰ KIỆN SẮP TỚI", 12, SoftRedText, bold = true, modifier = GlanceModifier.defaultWeight())
+                T("Xem tất cả ›", 11, Gray)
             }
-        }
-    }
-}
-
-class ThayWidget : LichWidget() {
-    @Composable
-    override fun Content(d: LocalDate, hour: Int) {
-        val l = LunarCalendar.toLunar(d)
-        Row(card()) {
-            Column(GlanceModifier.width(112.dp).fillMaxHeight().background(Red),
-                Alignment.CenterVertically, Alignment.CenterHorizontally) {
-                T(titleDay(d).uppercase(), 14, Cream, true)
-                T("${d.dayOfMonth}", 48, Color.White, true)
-                T("Tháng ${d.monthValue}", 14, Color.White, true)
-                T("${l.day}/${l.month} ÂL", 13, Cream)
-            }
-            Column(GlanceModifier.defaultWeight().fillMaxHeight().padding(14.dp)) {
-                T("THẦY DẶN", 13, Brown, true)
-                Row(GlanceModifier.fillMaxWidth().defaultWeight()) {
-                    Column(GlanceModifier.defaultWeight().fillMaxHeight()) {
-                        T(LunarCalendar.advice(d), 15, bold = true, lines = 3,
-                            modifier = GlanceModifier.defaultWeight())
-                        T("${LunarCalendar.canChiDay(d)} · ${LunarCalendar.canChiMonth(l)}", 13, Gray)
-                    }
-                    Box(GlanceModifier.fillMaxHeight(), Alignment.BottomEnd) {
-                        Thay(GlanceModifier.width(64.dp).height(108.dp))
+            Spacer(GlanceModifier.height(8.dp))
+            if (events.isEmpty()) {
+                Box(GlanceModifier.fillMaxSize(), Alignment.Center) {
+                    T("Chưa có sự kiện nào", 13, Gray)
+                }
+            } else {
+                Column(GlanceModifier.fillMaxWidth().defaultWeight(), verticalAlignment = Alignment.CenterVertically) {
+                    events.forEachIndexed { index, item ->
+                        val l = LunarCalendar.toLunar(item.date)
+                        Row(
+                            GlanceModifier
+                                .fillMaxWidth()
+                                .background(if (item.daysLeft == 0L) SoftRedBg else BgPorcelain)
+                                .cornerRadius(12.dp)
+                                .padding(horizontal = 10.dp, vertical = 6.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Column(GlanceModifier.defaultWeight()) {
+                                T(item.name, 13, Ink, bold = true)
+                                T(
+                                    "%02d/%02d · ${l.day}/${l.month} ÂL".format(item.date.dayOfMonth, item.date.monthValue),
+                                    11, Gray
+                                )
+                            }
+                            T(
+                                text = when (item.daysLeft) {
+                                    0L -> "Hôm nay"
+                                    1L -> "Ngày mai"
+                                    else -> "Còn ${item.daysLeft}d"
+                                },
+                                size = 11,
+                                color = if (item.daysLeft <= 3L) SoftRedText else SoftGreenText,
+                                bold = true
+                            )
+                        }
+                        if (index < events.lastIndex) {
+                            Spacer(GlanceModifier.height(5.dp))
+                        }
                     }
                 }
             }
@@ -133,50 +197,124 @@ class ThayWidget : LichWidget() {
     }
 }
 
-class StripWidget : LichWidget() {
+/** 3. Widget Thầy Dặn - Thẻ trắng phẳng phân cột tinh tế */
+class ThayWidget : LichWidget() {
     @Composable
-    override fun Content(d: LocalDate, hour: Int) {
+    override fun Content(d: LocalDate, hour: Int, events: List<WidgetEventItem>) {
         val l = LunarCalendar.toLunar(d)
-        Row(card().padding(horizontal = 14.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-            Column(GlanceModifier.width(54.dp).height(52.dp).background(Orange).cornerRadius(16.dp),
-                Alignment.CenterVertically, Alignment.CenterHorizontally) {
-                T("${l.day}", 22, bold = true)
-                T("TH.${l.month}", 11, bold = true)
+        val isSun = d.dayOfWeek.value == 7
+        Row(card(0).padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+            Column(
+                GlanceModifier
+                    .width(96.dp)
+                    .fillMaxHeight()
+                    .background(SoftRedBg)
+                    .cornerRadius(18.dp)
+                    .padding(8.dp),
+                Alignment.CenterVertically,
+                Alignment.CenterHorizontally
+            ) {
+                T(titleDay(d).uppercase(), 11, SoftRedText, bold = true)
+                T("${d.dayOfMonth}", 40, if (isSun) SoftRedText else Ink, bold = true)
+                T("Tháng ${d.monthValue}", 12, Gray, bold = true)
+                Spacer(GlanceModifier.height(2.dp))
+                T("${l.day}/${l.month} ÂL", 11, SoftRedText, bold = true)
             }
-            Column(GlanceModifier.defaultWeight().padding(start = 14.dp)) {
-                T("Ngày ${LunarCalendar.canChiDay(d)}", 17, bold = true)
-                T(LunarCalendar.hourText(d, hour), 13, Gray)
+            Spacer(GlanceModifier.width(12.dp))
+            Column(GlanceModifier.defaultWeight().fillMaxHeight()) {
+                T("LỜI THẦY DẶN", 11, SoftRedText, bold = true)
+                Spacer(GlanceModifier.height(4.dp))
+                Row(GlanceModifier.fillMaxWidth().defaultWeight(), verticalAlignment = Alignment.Bottom) {
+                    Column(GlanceModifier.defaultWeight().fillMaxHeight()) {
+                        T(
+                            LunarCalendar.advice(d), 14, Ink, bold = true, lines = 3,
+                            modifier = GlanceModifier.defaultWeight()
+                        )
+                        T("${LunarCalendar.canChiDay(d)} · ${LunarCalendar.canChiMonth(l)}", 11, Gray)
+                    }
+                    Thay(GlanceModifier.width(56.dp).height(94.dp))
+                }
             }
-            Thay(GlanceModifier.width(34.dp).height(56.dp))
         }
     }
 }
 
+/** 4. Widget Ngày & Giờ (Strip) - Tối giản thanh thoát */
+class StripWidget : LichWidget() {
+    @Composable
+    override fun Content(d: LocalDate, hour: Int, events: List<WidgetEventItem>) {
+        val l = LunarCalendar.toLunar(d)
+        val isGood = LunarCalendar.isGoodDay(d)
+        Row(
+            card(0).padding(horizontal = 14.dp, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Column(
+                GlanceModifier
+                    .width(54.dp)
+                    .height(52.dp)
+                    .background(SoftRedBg)
+                    .cornerRadius(16.dp),
+                Alignment.CenterVertically,
+                Alignment.CenterHorizontally
+            ) {
+                T("${l.day}", 20, SoftRedText, bold = true)
+                T("TH.${l.month}", 10, SoftRedText, bold = true)
+            }
+            Column(GlanceModifier.defaultWeight().padding(start = 12.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    T("Ngày ${LunarCalendar.canChiDay(d)}", 15, Ink, bold = true)
+                    Spacer(GlanceModifier.width(6.dp))
+                    T(
+                        if (isGood) "● Hoàng đạo" else "● Hắc đạo",
+                        11,
+                        if (isGood) SoftGreenText else Gray,
+                        bold = true
+                    )
+                }
+                Spacer(GlanceModifier.height(2.dp))
+                T(LunarCalendar.hourText(d, hour), 12, Gray)
+            }
+            Thay(GlanceModifier.width(34.dp).height(54.dp))
+        }
+    }
+}
+
+/** 5. Widget Lịch Tháng - Lưới phẳng thoáng đãng */
 class MonthWidget : LichWidget() {
     @Composable
-    override fun Content(d: LocalDate, hour: Int) {
+    override fun Content(d: LocalDate, hour: Int, events: List<WidgetEventItem>) {
         val first = d.withDayOfMonth(1)
         val start = first.minusDays(first.dayOfWeek.value - 1L)
         val a = LunarCalendar.toLunar(first)
         val b = LunarCalendar.toLunar(first.plusMonths(1).minusDays(1))
         val l = LunarCalendar.toLunar(d)
-        val days = LunarCalendar.nextTet(d).toEpochDay() - d.toEpochDay()
-        Column(card().padding(14.dp)) {
-            Row(GlanceModifier.fillMaxWidth()) {
+        val isGood = LunarCalendar.isGoodDay(d)
+        Column(card(0).padding(14.dp)) {
+            Row(GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Column(GlanceModifier.defaultWeight()) {
-                    T("Tháng ${d.monthValue}, ${d.year}", 22, bold = true)
-                    T("Tháng ${a.month} – ${b.month} âm · ${LunarCalendar.canChiYear(l)}", 13, Gray)
-                    Spacer(GlanceModifier.height(4.dp))
-                    T("Tết còn $days ngày", 12, Brown, true, modifier = GlanceModifier
-                        .background(Color(0xFFFFF4D6)).cornerRadius(12.dp).padding(horizontal = 8.dp, vertical = 3.dp))
+                    T("Tháng ${d.monthValue}, ${d.year}", 20, Ink, bold = true)
+                    T("Tháng ${a.month} – ${b.month} âm · ${LunarCalendar.canChiYear(l)}", 12, Gray)
+                    Spacer(GlanceModifier.height(5.dp))
+                    T(
+                        text = if (isGood) "Ngày Hoàng đạo · ${LunarCalendar.canChiDay(d)}" else "Ngày ${LunarCalendar.canChiDay(d)}",
+                        size = 11,
+                        color = if (isGood) SoftGreenText else SoftRedText,
+                        bold = true,
+                        modifier = GlanceModifier
+                            .background(if (isGood) SoftGreenBg else SoftRedBg)
+                            .cornerRadius(10.dp)
+                            .padding(horizontal = 8.dp, vertical = 3.dp)
+                    )
                 }
-                Thay(GlanceModifier.width(46.dp).height(74.dp))
+                Thay(GlanceModifier.width(44.dp).height(70.dp))
             }
+            Spacer(GlanceModifier.height(6.dp))
             Column(GlanceModifier.fillMaxWidth().defaultWeight()) {
                 Row(GlanceModifier.fillMaxWidth()) {
                     listOf("T2", "T3", "T4", "T5", "T6", "T7", "CN").forEachIndexed { i, n ->
                         Box(GlanceModifier.defaultWeight(), Alignment.Center) {
-                            T(n, 12, if (i == 6) SunRed else Gray, true)
+                            T(n, 11, if (i == 6) SoftRedText else Gray, bold = true)
                         }
                     }
                 }
@@ -189,9 +327,10 @@ class MonthWidget : LichWidget() {
                     }
                 }
             }
-            Box(GlanceModifier.fillMaxWidth().height(1.dp).background(Color(0xFFE4E5E9))) {}
-            T("Hôm nay · ${l.day}/${l.month} âm", 15, bold = true)
-            T("Ngày ${LunarCalendar.canChiDay(d)} · Hoàng đạo: ${LunarCalendar.goodHourNames(d)}", 12, Gray, lines = 2)
+            Box(GlanceModifier.fillMaxWidth().height(1.dp).background(DividerLine)) {}
+            Spacer(GlanceModifier.height(6.dp))
+            T("Hôm nay · ${l.day}/${l.month} âm", 13, Ink, bold = true)
+            T("Giờ tốt: ${LunarCalendar.goodHourNames(d)}", 11, Gray, lines = 2)
         }
     }
 
@@ -200,11 +339,21 @@ class MonthWidget : LichWidget() {
         val l = LunarCalendar.toLunar(date)
         val inMonth = date.monthValue == today.monthValue
         val isToday = date == today
-        val solar = when { !inMonth -> Faint; sunday && !isToday -> SunRed; else -> Ink }
-        val lunar = when { !inMonth -> Faint; isToday -> Ink; l.day == 1 || l.day == 15 -> Brown; else -> Gray }
-        val bg = if (isToday) modifier.background(Orange).cornerRadius(12.dp) else modifier
+        val solar = when {
+            !inMonth -> Faint
+            isToday -> SoftRedText
+            sunday -> SoftRedText
+            else -> Ink
+        }
+        val lunar = when {
+            !inMonth -> Faint
+            isToday -> SoftRedText
+            l.day == 1 || l.day == 15 -> SoftGreenText
+            else -> Gray
+        }
+        val bg = if (isToday) modifier.background(SoftRedBg).cornerRadius(12.dp) else modifier
         Column(bg, Alignment.CenterVertically, Alignment.CenterHorizontally) {
-            T("${date.dayOfMonth}", 14, solar, true)
+            T("${date.dayOfMonth}", 13, solar, bold = true)
             T(if (l.day == 1) "1/${l.month}" else "${l.day}", 9, lunar)
         }
     }
