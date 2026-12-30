@@ -1,14 +1,11 @@
 package com.licham.viet
 
-import androidx.compose.ui.unit.sp
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.font.FontStyle
-import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.foundation.BorderStroke
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -24,16 +21,23 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
-import androidx.lifecycle.compose.LifecycleResumeEffect
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.time.LocalDate
+import kotlin.math.cos
+import kotlin.math.sin
 
 private val SOLID = listOf(0xFF263238, 0xFF0F3D33, 0xFF3E2723, 0xFF1A237E, 0xFF7F0000, 0xFFEFE3C8, 0xFFFFFFFF)
 
@@ -49,7 +53,7 @@ fun Choices(names: List<String>, selected: Int, onPick: (Int) -> Unit) =
 @Composable
 private fun Dot(color: Color, selected: Boolean, onClick: () -> Unit) = Box(
     Modifier.size(42.dp).clip(CircleShape).background(color)
-        .border(if (selected) 3.dp else 1.dp, if (selected) Color(0xFF00897B) else Color.Gray, CircleShape)
+        .border(if (selected) 3.dp else 1.dp, if (selected) Color(0xFFB71C1C) else Color.Gray, CircleShape)
         .clickable(onClick = onClick))
 
 @Composable
@@ -76,7 +80,7 @@ fun TodayScreen() {
     var detail by remember { mutableStateOf(false) }
     var quick by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
-    val sheet = remember(date, version) { Painter.sheet(context, date, 900).asImageBitmap() }
+    val sheet = remember(date, version) { Painter.sheet(context, date, 900, flatBottom = true).asImageBitmap() }
     LifecycleResumeEffect(Unit) {
         val now = LunarCalendar.today()
         if (date == today) date = now
@@ -85,12 +89,46 @@ fun TodayScreen() {
         onPauseOrDispose { }
     }
 
-    Surface(Modifier.fillMaxSize()) {
+    Box(
+        Modifier
+            .fillMaxSize()
+            .background(
+                Brush.verticalGradient(
+                    listOf(Color(0xFFFFF3E0), Color(0xFFFFF8EE), Color(0xFFFFEBEE))
+                )
+            )
+    ) {
+        // Họa tiết hoa mai / hoa đào Tết chìm nhẹ ở nền
+        Canvas(Modifier.fillMaxSize()) {
+            val petalGold = Color(0x28FBC02D)
+            val petalPink = Color(0x24E53935)
+            val spots = listOf(
+                Triple(0.08f, 0.22f, petalGold), Triple(0.92f, 0.26f, petalPink),
+                Triple(0.06f, 0.65f, petalPink), Triple(0.94f, 0.72f, petalGold),
+                Triple(0.15f, 0.88f, petalGold), Triple(0.86f, 0.90f, petalPink)
+            )
+            spots.forEach { (fx, fy, col) ->
+                val cx = size.width * fx
+                val cy = size.height * fy
+                val r = 15.dp.toPx()
+                for (i in 0 until 5) {
+                    val rad = Math.toRadians((i * 72 - 90).toDouble())
+                    drawCircle(
+                        color = col,
+                        radius = r * 0.55f,
+                        center = Offset(
+                            cx + (cos(rad) * r * 0.85).toFloat(),
+                            cy + (sin(rad) * r * 0.85).toFloat()
+                        )
+                    )
+                }
+            }
+        }
+
         Column(Modifier.statusBarsPadding().verticalScroll(rememberScrollState())) {
             CalendarHeader(date, today, Color(PALETTES[store.theme.also { version }.coerceIn(PALETTES.indices)].head),
                 store.events) { date = it }
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                // Nút "Xem chi tiết" nằm liền trong tờ lịch
                 val paper = Color(PALETTES[store.theme.also { version }.coerceIn(PALETTES.indices)].paper)
                 Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(17.dp)).background(paper),
                     horizontalAlignment = Alignment.CenterHorizontally) {
@@ -100,11 +138,11 @@ fun TodayScreen() {
                         Text("Xem chi tiết", color = Color.Black, fontFamily = FontFamily.Serif)
                     }
                 }
-                Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(Color(0xFFDCDAD6))
+                Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(Color(0xFFF3E5D8))
                     .clickable { quick = true }.padding(horizontal = 24.dp, vertical = 14.dp)) {
-                    Text("Tạo nhanh ", color = Color(0xFF3F3F3F), fontSize = 17.sp,
+                    Text("Tạo nhanh ", color = Color(0xFF4E261E), fontSize = 17.sp,
                         fontFamily = FontFamily.Serif, fontWeight = FontWeight.Bold)
-                    Text("“ Chủ nhật, đi xem phim…”", color = Color(0xFF6E6E6E), fontSize = 16.sp,
+                    Text("“ Chủ nhật, đi xem phim…”", color = Color(0xFF7A5248), fontSize = 16.sp,
                         modifier = Modifier.padding(start = 6.dp, top = 4.dp))
                 }
                 Text("Mẫu tờ lịch")
@@ -171,7 +209,7 @@ fun LockScreen() {
                     Column(Modifier.clickable { change { store.zodiac = z; store.background = 0 } },
                         horizontalAlignment = Alignment.CenterHorizontally) {
                         Image(painterResource(ZODIAC_ART[chi]), ZODIAC[chi], Modifier.size(72.dp)
-                            .border(if (picked) 3.dp else 0.dp, if (picked) Color(0xFF00897B) else Color.Transparent,
+                            .border(if (picked) 3.dp else 0.dp, if (picked) Color(0xFFB71C1C) else Color.Transparent,
                                 RoundedCornerShape(14.dp)).padding(3.dp))
                         Text(if (z < 0) "Năm nay" else ZODIAC[chi])
                     }
