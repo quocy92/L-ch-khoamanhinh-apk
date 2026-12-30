@@ -8,5 +8,5 @@
     android:gravity="center"
     android:letterSpacing="0.05"
     android:textColor="#111827"
-    android:textSize="36sp"
+    android:textSize="38sp"
     android:textStyle="normal" />
