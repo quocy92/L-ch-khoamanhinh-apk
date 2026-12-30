@@ -4,6 +4,7 @@ import android.Manifest
 import android.annotation.SuppressLint
 import android.content.Context
 import android.content.pm.PackageManager
+import android.location.Geocoder
 import android.location.LocationManager
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
@@ -18,6 +19,8 @@ import androidx.glance.action.actionParametersOf
 import androidx.glance.action.actionStartActivity
 import androidx.glance.action.clickable
 import androidx.glance.appwidget.*
+import androidx.glance.appwidget.action.ActionCallback
+import androidx.glance.appwidget.action.actionRunCallback
 import androidx.glance.appwidget.state.updateAppWidgetState
 import androidx.glance.layout.*
 import androidx.glance.text.*
@@ -28,6 +31,7 @@ import org.json.JSONObject
 import java.net.URL
 import java.time.LocalDate
 import java.time.LocalDateTime
+import java.util.Locale
 
 private val TICK = longPreferencesKey("tick")
 val OPEN_TAB_KEY = ActionParameters.Key<Int>("open_tab")
@@ -44,12 +48,6 @@ private val Gray = Color(0xFF6B7280)
 private val Faint = Color(0xFFD1D5DB)
 
 data class WidgetEventItem(val name: String, val date: LocalDate, val daysLeft: Long)
-
-import android.location.Geocoder
-import androidx.glance.action.ActionParameters
-import androidx.glance.appwidget.action.ActionCallback
-import androidx.glance.appwidget.action.actionRunCallback
-import java.util.Locale
 
 data class DailyForecast(
     val dayLabel: String,
@@ -69,6 +67,9 @@ data class WeatherInfo(
     val rainProb: Int,
     val forecast: List<DailyForecast>
 )
+
+internal fun titleDay(d: LocalDate) = if (d.dayOfWeek.value == 7) "Chủ Nhật"
+else "Thứ " + listOf("Hai", "Ba", "Tư", "Năm", "Sáu", "Bảy")[d.dayOfWeek.value - 1]
 
 object WeatherFetcher {
     private fun descForCode(code: Int): String = when (code) {
@@ -181,8 +182,13 @@ object WeatherFetcher {
         }
 
         WeatherInfo(
-            city = cityName, temp = 24, desc = "Nhiều mây", weatherCode = 3,
-            minTemp = 20, maxTemp = 27, rainProb = 15,
+            city = cityName,
+            temp = 24,
+            desc = "Nhiều mây",
+            weatherCode = 3,
+            minTemp = 20,
+            maxTemp = 27,
+            rainProb = 15,
             forecast = listOf(
                 DailyForecast("Nay", 3, 20, 27, 15),
                 DailyForecast("T5", 2, 21, 28, 10),
@@ -191,69 +197,6 @@ object WeatherFetcher {
                 DailyForecast("CN", 61, 19, 25, 45)
             )
         )
-    }
-}
-
-class RefreshSmartWidgetAction : ActionCallback {
-    override suspend fun onAction(context: Context, glanceId: GlanceId, parameters: ActionParameters) {
-        SmartWidget().refresh(context)
-    }
-}
-
-class SmartWidget : GlanceAppWidget() {
-    companion object {
-        private val SIZE_4X2 = DpSize(250.dp, 110.dp)
-        private val SIZE_4X3 = DpSize(250.dp, 190.dp)
-        private val SIZE_4X4 = DpSize(250.dp, 280.dp)
-        private val SIZE_4X5 = DpSize(250.dp, 370.dp)
-    }
-
-    override val sizeMode = SizeMode.Responsive(setOf(SIZE_4X2, SIZE_4X3, SIZE_4X4, SIZE_4X5))
-
-    override suspend fun provideGlance(context: Context, id: GlanceId) {
-        val weather = WeatherFetcher.fetch(context)
-        val events = loadUpcomingEvents(context)
-
-        provideContent {
-            currentState(TICK)
-            val now = LocalDateTime.now(LunarCalendar.zone)
-            val h = LocalSize.current.height
-            val tier = when {
-                h >= 350.dp -> 4
-                h >= 260.dp -> 3
-                h >= 175.dp -> 2
-                else -> 1
-            }
-            val bitmap = SmartWidgetPainter.render(context, now, weather, events, tier)
-            Box(
-                modifier = GlanceModifier
-                    .fillMaxSize()
-                    .cornerRadius(24.dp)
-                    .clickable(actionStartActivity<MainActivity>()),
-                contentAlignment = Alignment.TopStart
-            ) {
-                Image(
-                    provider = ImageProvider(bitmap),
-                    contentDescription = "Lịch & Thời tiết Tết",
-                    contentScale = ContentScale.FillBounds,
-                    modifier = GlanceModifier.fillMaxSize()
-                )
-                // Vùng chạm thông minh ở góc trên trái (tên thành phố + nút ↻) để cập nhật thời tiết tức thì
-                Box(
-                    modifier = GlanceModifier
-                        .width(180.dp)
-                        .height(42.dp)
-                        .clickable(actionRunCallback<RefreshSmartWidgetAction>())
-                ) {}
-            }
-        }
-    }
-
-    suspend fun refresh(context: Context) {
-        GlanceAppWidgetManager(context).getGlanceIds(javaClass).forEach { id ->
-            updateAppWidgetState(context, id) { it[TICK] = System.currentTimeMillis() }
-            update(context, id)
-        }
     }
 }
 
@@ -321,7 +264,7 @@ abstract class LichWidget : GlanceAppWidget() {
     }
 }
 
-/** 1. Widget Lịch Ngày - Phong cách Bento phẳng hiện đại */
+/** 1. Widget Lịch Ngày */
 class DayWidget : LichWidget() {
     @Composable
     override fun Content(d: LocalDate, hour: Int, events: List<WidgetEventItem>) {
@@ -362,7 +305,7 @@ class DayWidget : LichWidget() {
     }
 }
 
-/** 2. Widget Sự Kiện - Hiển thị 3 sự kiện sắp tới & mở thẳng Tab Sự kiện */
+/** 2. Widget Sự Kiện - Hiển thị 3 sự kiện sắp tới */
 class TetWidget : LichWidget() {
     @Composable
     override fun Content(d: LocalDate, hour: Int, events: List<WidgetEventItem>) {
@@ -416,7 +359,7 @@ class TetWidget : LichWidget() {
     }
 }
 
-/** 3. Widget Thầy Dặn - Thẻ trắng phẳng phân cột tinh tế */
+/** 3. Widget Thầy Dặn */
 class ThayWidget : LichWidget() {
     @Composable
     override fun Content(d: LocalDate, hour: Int, events: List<WidgetEventItem>) {
@@ -458,7 +401,7 @@ class ThayWidget : LichWidget() {
     }
 }
 
-/** 4. Widget Ngày & Giờ (Strip) - Tối giản thanh thoát */
+/** 4. Widget Ngày & Giờ (Strip) */
 class StripWidget : LichWidget() {
     @Composable
     override fun Content(d: LocalDate, hour: Int, events: List<WidgetEventItem>) {
@@ -499,7 +442,7 @@ class StripWidget : LichWidget() {
     }
 }
 
-/** 5. Widget Lịch Tháng - Lưới phẳng thoáng đãng */
+/** 5. Widget Lịch Tháng */
 class MonthWidget : LichWidget() {
     @Composable
     override fun Content(d: LocalDate, hour: Int, events: List<WidgetEventItem>) {
@@ -578,6 +521,12 @@ class MonthWidget : LichWidget() {
     }
 }
 
+class RefreshSmartWidgetAction : ActionCallback {
+    override suspend fun onAction(context: Context, glanceId: GlanceId, parameters: ActionParameters) {
+        SmartWidget().refresh(context)
+    }
+}
+
 /** 6. Widget Tổng Hợp Co Giãn (4x2 -> 4x5) giống video */
 class SmartWidget : GlanceAppWidget() {
     companion object {
@@ -604,15 +553,26 @@ class SmartWidget : GlanceAppWidget() {
                 else -> 1
             }
             val bitmap = SmartWidgetPainter.render(context, now, weather, events, tier)
-            Image(
-                provider = ImageProvider(bitmap),
-                contentDescription = "Lịch & Thời tiết Tết",
-                contentScale = ContentScale.FillBounds,
+            Box(
                 modifier = GlanceModifier
                     .fillMaxSize()
                     .cornerRadius(24.dp)
-                    .clickable(actionStartActivity<MainActivity>())
-            )
+                    .clickable(actionStartActivity<MainActivity>()),
+                contentAlignment = Alignment.TopStart
+            ) {
+                Image(
+                    provider = ImageProvider(bitmap),
+                    contentDescription = "Lịch & Thời tiết Tết",
+                    contentScale = ContentScale.FillBounds,
+                    modifier = GlanceModifier.fillMaxSize()
+                )
+                Box(
+                    modifier = GlanceModifier
+                        .width(180.dp)
+                        .height(42.dp)
+                        .clickable(actionRunCallback<RefreshSmartWidgetAction>())
+                ) {}
+            }
         }
     }
 
