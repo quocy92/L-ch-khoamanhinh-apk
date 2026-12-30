@@ -57,7 +57,7 @@
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_thay" />
         </receiver>
 
-        <receiver android:name=".ReceiverStrip" android:exported="true" android:label="Ngày 2x1">
+        <receiver android:name=".ReceiverStrip" android:exported="true" android:label="Ngày 4x1">
             <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_gio" />
         </receiver>
