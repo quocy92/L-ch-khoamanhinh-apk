@@ -63,13 +63,6 @@ private fun ThemeRow(selected: Int, onPick: (Int) -> Unit) {
 }
 
 @Composable
-private fun SheetBgRow(selected: Int, onPick: (Int) -> Unit) {
-    Text("Hình nền tờ lịch")
-    Choices(SHEET_BGS, selected) { onPick(it) }
-}
-
-/** Nền Trống đồng Đông Sơn dùng chung cho các màn hình trong App. */
-@Composable
 private fun BronzeDrumBackground(content: @Composable BoxScope.() -> Unit) {
     Box(
         Modifier
@@ -120,22 +113,6 @@ fun TodayScreen() {
         Painter.sheet(context, date, 900, includeButtonArea = true).asImageBitmap()
     }
 
-    val sheetPhotoPicker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri: Uri? ->
-        if (uri != null) scope.launch {
-            val ok = withContext(Dispatchers.IO) {
-                runCatching {
-                    context.contentResolver.openInputStream(uri)!!.use { input ->
-                        Painter.sheetPhotoFile(context).outputStream().use { input.copyTo(it) }
-                    }
-                }.isSuccess
-            }
-            if (ok) {
-                Painter.setSheetBg(context, 4)
-                version++
-            }
-        }
-    }
-
     LifecycleResumeEffect(Unit) {
         val now = LunarCalendar.today()
         if (date == today) date = now
@@ -164,8 +141,7 @@ fun TodayScreen() {
                     OutlinedButton(
                         onClick = { detail = true },
                         modifier = Modifier.padding(bottom = 12.dp),
-                        border = BorderStroke(1.dp, Color(0xFFD9785A)),
-                        colors = ButtonDefaults.outlinedButtonColors(containerColor = Color(0xCCFFFFFF))
+                        border = BorderStroke(1.dp, Color(0xFFD9785A))
                     ) {
                         Text("Xem chi tiết", color = Color.Black, fontFamily = FontFamily.Serif)
                     }
@@ -190,14 +166,6 @@ fun TodayScreen() {
                 Text("Mẫu tờ lịch", fontWeight = FontWeight.SemiBold)
                 Choices(TEMPLATES, store.template.also { version }) { store.template = it; version++ }
                 ThemeRow(store.theme.also { version }) { store.theme = it; version++ }
-                SheetBgRow(Painter.getSheetBg(context).also { version }) { mode ->
-                    if (mode == 4) {
-                        sheetPhotoPicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
-                    } else {
-                        Painter.setSheetBg(context, mode)
-                        version++
-                    }
-                }
             }
         }
     }
@@ -241,22 +209,6 @@ fun LockScreen() {
         }
     }
 
-    val sheetPhotoPicker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri: Uri? ->
-        if (uri != null) scope.launch {
-            val ok = withContext(Dispatchers.IO) {
-                runCatching {
-                    context.contentResolver.openInputStream(uri)!!.use { input ->
-                        Painter.sheetPhotoFile(context).outputStream().use { input.copyTo(it) }
-                    }
-                }.isSuccess
-            }
-            if (ok) {
-                Painter.setSheetBg(context, 4)
-                version++
-            } else message = "Không đọc được ảnh này."
-        }
-    }
-
     Page {
         Text("Tờ lịch màn hình khoá", style = MaterialTheme.typography.titleLarge)
         Image(preview, "Xem trước", Modifier.align(Alignment.CenterHorizontally).height(440.dp))
@@ -266,14 +218,6 @@ fun LockScreen() {
             Text("Nền tờ lịch")
             Choices(listOf("Đặc", "Trong suốt"), if (store.clear) 1 else 0) { change { store.clear = it == 1 } }
             ThemeRow(store.theme) { change { store.theme = it } }
-            SheetBgRow(Painter.getSheetBg(context)) { mode ->
-                if (mode == 4) {
-                    sheetPhotoPicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
-                } else {
-                    Painter.setSheetBg(context, mode)
-                    version++
-                }
-            }
             val yearChi = (LunarCalendar.toLunar(LunarCalendar.today()).year + 8) % 12
             Text("Nền con giáp")
             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
