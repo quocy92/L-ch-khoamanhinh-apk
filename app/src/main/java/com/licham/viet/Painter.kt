@@ -1,12 +1,78 @@
-/** Vẽ đèn lồng đỏ Tết treo ở góc trên. */
+package com.licham.viet
+
+import android.content.Context
+import android.graphics.*
+import java.time.LocalDate
+import kotlin.math.cos
+import kotlin.math.max
+import kotlin.math.sin
+
+class Palette(val name: String, val head: Int, val deep: Int, val paper: Int)
+
+val PALETTES = listOf(
+    Palette("Đỏ son", 0xFFB91C1C.toInt(), 0xFF7F1D1D.toInt(), 0xFFFFFFFF.toInt()),
+    Palette("Ngọc lục bảo", 0xFF15803D.toInt(), 0xFF14532D.toInt(), 0xFFFFFFFF.toInt()),
+    Palette("Than chì", 0xFF1F2937.toInt(), 0xFF111827.toInt(), 0xFFFFFFFF.toInt()),
+    Palette("Nâu trầm", 0xFF78350F.toInt(), 0xFF451A03.toInt(), 0xFFFAF8F5.toInt()),
+    Palette("Xanh chàm", 0xFF1E3A8A.toInt(), 0xFF172554.toInt(), 0xFFFFFFFF.toInt()),
+    Palette("Hồng đào", 0xFFBE185D.toInt(), 0xFF831843.toInt(), 0xFFFFFFFF.toInt()),
+)
+val TEMPLATES = listOf("Cổ điển", "Âm lịch lớn")
+val ZODIAC = "Tý Sửu Dần Mão Thìn Tỵ Ngọ Mùi Thân Dậu Tuất Hợi".split(" ")
+val ZODIAC_ART = intArrayOf(R.drawable.giap_0, R.drawable.giap_1, R.drawable.giap_2, R.drawable.giap_3,
+    R.drawable.giap_4, R.drawable.giap_5, R.drawable.giap_6, R.drawable.giap_7, R.drawable.giap_8,
+    R.drawable.giap_9, R.drawable.giap_10, R.drawable.giap_11)
+
+private val QUOTES = listOf("Thất bại là mẹ thành công.", "Chị ngã em nâng.", "Có công mài sắt, có ngày nên kim.",
+    "Ăn quả nhớ kẻ trồng cây.", "Một cây làm chẳng nên non.", "Đi một ngày đàng, học một sàng khôn.",
+    "Lá lành đùm lá rách.", "Uống nước nhớ nguồn.", "Kiến tha lâu cũng đầy tổ.", "Học thầy không tày học bạn.")
+private const val GOLD = 0xFFE9C46A.toInt()
+private const val INK = 0xFF111827.toInt()
+private const val MUTED = 0xFF6B7280.toInt()
+private const val BORDER_GRAY = 0xFFE5E7EB.toInt()
+
+fun weekday(d: LocalDate) = if (d.dayOfWeek.value == 7) "CHỦ NHẬT"
+else listOf("HAI", "BA", "TƯ", "NĂM", "SÁU", "BẢY")[d.dayOfWeek.value - 1].let { "THỨ $it" }
+
+/** Vẽ tờ lịch phong cách hiện đại phẳng & hình nền khoá. */
+object Painter {
+    private fun paint(color: Int) = Paint(Paint.ANTI_ALIAS_FLAG).apply { this.color = color }
+
+    private fun Canvas.text(
+        s: String, x: Float, y: Float, size: Float, color: Int,
+        maxW: Float = 10000f, bold: Boolean = false, shadow: Boolean = false,
+        spacing: Float = 0f
+    ) {
+        val p = paint(color).apply {
+            textSize = size
+            textAlign = Paint.Align.CENTER
+            letterSpacing = spacing
+            typeface = Typeface.create("sans-serif", if (bold) Typeface.BOLD else Typeface.NORMAL)
+        }
+        if (shadow) p.setShadowLayer(size * 0.12f, 0f, size * 0.04f, 0xCC000000.toInt())
+        val width = p.measureText(s)
+        if (width > maxW) p.textSize = size * maxW / width
+        drawText(s, x, y, p)
+    }
+
+    private fun drawBlossom(c: Canvas, cx: Float, cy: Float, radius: Float, petalColor: Int) {
+        val p = paint(petalColor)
+        for (i in 0 until 5) {
+            val angle = Math.toRadians((i * 72 - 90).toDouble())
+            val px = cx + (cos(angle) * radius * 0.85).toFloat()
+            val py = cy + (sin(angle) * radius * 0.85).toFloat()
+            c.drawCircle(px, py, radius * 0.55f, p)
+        }
+        c.drawCircle(cx, cy, radius * 0.32f, paint(0xCCB71C1C.toInt()))
+    }
+
+    /** Vẽ đèn lồng đỏ Tết treo ở góc trên. */
     private fun drawLantern(c: Canvas, cx: Float, topY: Float, radius: Float) {
-        // Dây treo từ mép trên
         c.drawLine(cx, 0f, cx, topY, paint(0xCCE9C46A.toInt()).apply { strokeWidth = radius * 0.08f })
         val bodyTop = topY + radius * 0.15f
         val bodyBottom = bodyTop + radius * 1.45f
         val rect = RectF(cx - radius, bodyTop, cx + radius, bodyBottom)
 
-        // Thân đèn lồng đỏ cam chuyển sắc + nan vàng
         c.drawOval(rect, Paint(Paint.ANTI_ALIAS_FLAG).apply {
             shader = RadialGradient(cx, rect.centerY(), radius * 1.2f, 0xFFFF5252.toInt(), 0xFF8E0000.toInt(), Shader.TileMode.CLAMP)
         })
@@ -17,13 +83,11 @@
         c.drawOval(RectF(cx - radius * 0.55f, bodyTop, cx + radius * 0.55f, bodyBottom), ribPaint)
         c.drawOval(rect, ribPaint)
 
-        // Chụp đèn vàng trên & dưới
         val capW = radius * 0.55f
         val capH = radius * 0.18f
         c.drawRoundRect(RectF(cx - capW, bodyTop - capH * 0.5f, cx + capW, bodyTop + capH * 0.5f), 4f, 4f, paint(GOLD))
         c.drawRoundRect(RectF(cx - capW, bodyBottom - capH * 0.5f, cx + capW, bodyBottom + capH * 0.5f), 4f, 4f, paint(GOLD))
 
-        // Tua rua vàng rủ xuống
         val tasselPaint = paint(0xCCFFD54F.toInt()).apply { strokeWidth = radius * 0.05f }
         for (i in -2..2) {
             c.drawLine(
@@ -69,6 +133,120 @@
         )
     }
 
+    /** Một tờ lịch đơn lẻ, tỉ lệ rộng:cao = 5:6 (hoặc mở rộng đáy cho nút Xem chi tiết). */
+    fun sheet(context: Context, d: LocalDate, width: Int, includeButtonArea: Boolean = false): Bitmap {
+        val store = Store(context)
+        val baseH = width * 6 / 5
+        val totalH = if (includeButtonArea) (baseH * 1.13f).toInt() else baseH
+        val bmp = Bitmap.createBitmap(width, totalH, Bitmap.Config.ARGB_8888)
+        drawSheet(
+            Canvas(bmp), store, d,
+            r = RectF(0f, 0f, width.toFloat(), baseH.toFloat()),
+            fullBottom = totalH.toFloat()
+        )
+        return bmp
+    }
+
+    private fun drawSheet(
+        c: Canvas, store: Store, d: LocalDate,
+        r: RectF, clear: Boolean = false, fullBottom: Float = r.bottom
+    ) {
+        val pal = PALETTES[store.theme.coerceIn(PALETTES.indices)]
+        val w = r.width()
+        val h = r.height()
+        val x = r.centerX()
+        fun y(f: Float) = r.top + h * f
+        fun t(
+            s: String, tx: Float, ty: Float, size: Float, color: Int,
+            maxW: Float = 10000f, bold: Boolean = false, spacing: Float = 0f
+        ) = c.text(
+            s, tx, ty, size,
+            if (!clear) color else if (color == pal.head) GOLD else Color.WHITE,
+            maxW, bold, clear, spacing
+        )
+
+        val round = w * 0.055f
+        val fullRect = RectF(r.left, r.top, r.right, fullBottom)
+        if (!clear) {
+            c.drawRoundRect(fullRect, round, round, paint(pal.paper))
+            c.drawRoundRect(fullRect, round, round, paint(BORDER_GRAY).apply {
+                style = Paint.Style.STROKE
+                strokeWidth = w * 0.003f
+            })
+        }
+
+        t("THÁNG ${d.monthValue}  •  ${d.year}", x, y(0.085f), w * 0.036f, pal.head, bold = true, spacing = 0.14f)
+
+        val l = LunarCalendar.toLunar(d)
+        val lunarBig = store.template == 1
+        val full = LunarCalendar.toLunar(d.plusDays((30 - l.day).toLong())).day == 30
+        val mainNumColor = if (clear) Color.WHITE else if (d.dayOfWeek.value == 7) 0xFFB91C1C.toInt() else INK
+
+        t(if (lunarBig) "${l.day}" else "${d.dayOfMonth}", x, y(0.385f), w * 0.35f, mainNumColor, bold = true)
+        t(
+            if (lunarBig) "ÂM LỊCH THÁNG ${l.text.substringAfter('/')}" else weekday(d),
+            x, y(0.468f), w * 0.048f, mainNumColor, w * 0.9f, bold = true, spacing = 0.08f
+        )
+
+        val note = store.events.firstOrNull { it.on(d) }?.name ?: LunarCalendar.holiday(d)
+        t(
+            note ?: "“${QUOTES[Math.floorMod(d.toEpochDay(), QUOTES.size.toLong()).toInt()]}”",
+            x, y(0.535f), w * 0.038f,
+            if (note != null) pal.head else if (clear) Color.WHITE else MUTED,
+            w * 0.88f
+        )
+
+        if (!clear) {
+            c.drawLine(r.left + w * 0.07f, y(0.578f), r.right - w * 0.07f, y(0.578f), paint(BORDER_GRAY).apply {
+                strokeWidth = w * 0.0025f
+            })
+            val pillW = w * 0.25f
+            val pillH = h * 0.17f
+            val pillRect = RectF(x - pillW / 2, y(0.602f), x + pillW / 2, y(0.602f) + pillH)
+            val tintBg = (pal.head and 0x00FFFFFF) or 0x12000000
+            c.drawRoundRect(pillRect, pillW * 0.22f, pillW * 0.22f, paint(tintBg))
+        }
+
+        val left = r.left + w * 0.18f
+        val right = r.right - w * 0.18f
+        val small = w * 0.038f
+        val colW = w * 0.28f
+        val subColor = if (clear) Color.WHITE else MUTED
+        val valColor = if (clear) Color.WHITE else INK
+
+        t("Tháng ${l.text.substringAfter('/')}", left, y(0.648f), small, subColor, colW)
+        t(if (full) "Tháng đủ" else "Tháng thiếu", left, y(0.696f), small, valColor, colW, true)
+        t("Năm ${LunarCalendar.canChiYear(l)}", left, y(0.744f), small, subColor, colW)
+
+        t(if (lunarBig) "DƯƠNG" else "ÂM LỊCH", x, y(0.644f), w * 0.030f, pal.head, bold = true, spacing = 0.08f)
+        t(
+            if (lunarBig) "${d.dayOfMonth}/${d.monthValue}" else "${l.day}",
+            x, y(0.736f), w * 0.095f, pal.head, colW, true
+        )
+
+        t("Ngày ${LunarCalendar.canChiDay(d)}", right, y(0.648f), small, subColor, colW)
+        t("Tháng ${LunarCalendar.canChiMonth(l)}", right, y(0.696f), small, subColor, colW)
+        val isGoodDay = LunarCalendar.isGoodDay(d)
+        t(
+            if (isGoodDay) "Hoàng đạo" else "Hắc đạo",
+            right, y(0.744f), small,
+            if (clear) GOLD else if (isGoodDay) 0xFF15803D.toInt() else MUTED, colW, true
+        )
+
+        if (!clear) {
+            c.drawLine(r.left + w * 0.07f, y(0.782f), r.right - w * 0.07f, y(0.782f), paint(BORDER_GRAY).apply {
+                strokeWidth = w * 0.0025f
+            })
+        }
+
+        val hours = LunarCalendar.goodHours(d).split(", ")
+        t("GIỜ HOÀNG ĐẠO", x, y(0.828f), w * 0.032f, pal.head, bold = true, spacing = 0.1f)
+        hours.chunked(3).forEachIndexed { i, row ->
+            t(row.joinToString("  •  "), x, y(0.876f + i * 0.042f), w * 0.035f, valColor, w * 0.90f)
+        }
+        t("Tiết ${LunarCalendar.solarTerm(d)}", x, y(0.972f), w * 0.034f, subColor)
+    }
+
     /** Toàn bộ hình nền màn hình khoá. */
     fun wallpaper(context: Context, d: LocalDate, w: Int, h: Int): Bitmap {
         val store = Store(context)
@@ -89,28 +267,23 @@
             store.background == 2 -> c.drawColor(store.color)
             store.background == 1 -> gradient(pal.head, pal.deep)
             else -> {
-                // 1. Nền đỏ nhung lễ hội chuyển sắc sâu
                 gradient(0xFFB71C1C.toInt(), 0xFF3E0404.toInt())
 
-                // 2. Pháo hoa kim tuyến tỏa nhẹ ở tầng nền
                 drawFirework(c, w * 0.22f, h * 0.20f, w * 0.11f, 0x28FFD54F)
                 drawFirework(c, w * 0.80f, h * 0.24f, w * 0.09f, 0x24FFE082)
                 drawFirework(c, w * 0.16f, h * 0.52f, w * 0.08f, 0x1EFFD54F)
 
-                // 3. Đèn lồng đỏ treo cân đối hai bên góc trên
                 drawLantern(c, w * 0.13f, h * 0.045f, w * 0.048f)
                 drawLantern(c, w * 0.87f, h * 0.065f, w * 0.042f)
 
-                // 4. Hoa mai vàng, hoa đào hồng & cánh hoa bay theo gió tạo chiều sâu
                 val dot = paint(0x55FFE082)
                 for (i in 0 until 42) {
                     val bx = ((i * 397 + 73) % w).toFloat()
                     val by = ((i * 911 + 131) % h).toFloat()
                     when {
-                        i % 7 == 0 -> drawBlossom(c, bx, by, w * 0.017f, 0x77FFD54F) // Hoa mai vàng
-                        i % 9 == 0 -> drawBlossom(c, bx, by, w * 0.015f, 0x66F48FB1) // Hoa đào hồng
+                        i % 7 == 0 -> drawBlossom(c, bx, by, w * 0.017f, 0x77FFD54F)
+                        i % 9 == 0 -> drawBlossom(c, bx, by, w * 0.015f, 0x66F48FB1)
                         i % 3 == 0 -> {
-                            // Cánh hoa bay nghiêng
                             c.save()
                             c.rotate((i * 37 % 360).toFloat(), bx, by)
                             c.drawOval(RectF(bx - w * 0.009f, by - w * 0.004f, bx + w * 0.009f, by + w * 0.004f), paint(0x55FFE082))
@@ -133,7 +306,6 @@
             val bottom = top - w * 0.015f
             val mascotCenterY = bottom - side * 0.5f
 
-            // Hào quang vàng kim & vòng tròn hoa văn cổ điển sau lưng linh vật
             c.drawCircle(x, mascotCenterY, side * 0.85f, Paint(Paint.ANTI_ALIAS_FLAG).apply {
                 shader = RadialGradient(x, mascotCenterY, side * 0.85f, 0x66FFD54F, 0x00FFD54F, Shader.TileMode.CLAMP)
             })
@@ -144,11 +316,9 @@
             c.drawCircle(x, mascotCenterY, side * 0.56f, auraRing)
             c.drawCircle(x, mascotCenterY, side * 0.63f, auraRing.apply { strokeWidth = w * 0.002f })
 
-            // Mây cát tường uốn lượn hai bên linh vật
             drawLuckyCloud(c, x - side * 0.62f, bottom - side * 0.22f, side * 0.36f, flip = false)
             drawLuckyCloud(c, x + side * 0.62f, bottom - side * 0.26f, side * 0.34f, flip = true)
 
-            // Vẽ linh vật Con giáp
             val art = BitmapFactory.decodeResource(context.resources, ZODIAC_ART[chi])
             c.drawBitmap(
                 art, null,
@@ -179,3 +349,13 @@
         }
         return bmp
     }
+
+    private fun decodePhoto(store: Store, target: Int): Bitmap? {
+        if (!store.photo.exists()) return null
+        val o = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        BitmapFactory.decodeFile(store.photo.path, o)
+        var sample = 1
+        while (max(o.outWidth, o.outHeight) / (sample * 2) >= target) sample *= 2
+        return BitmapFactory.decodeFile(store.photo.path, BitmapFactory.Options().apply { inSampleSize = sample })
+    }
+}
