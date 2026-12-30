@@ -5,7 +5,6 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -20,14 +19,12 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.graphics.drawscope.DrawScope
-import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontFamily
@@ -39,8 +36,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.time.LocalDate
-import kotlin.math.cos
-import kotlin.math.sin
 
 private val SOLID = listOf(0xFF263238, 0xFF0F3D33, 0xFF3E2723, 0xFF1A237E, 0xFF7F0000, 0xFFEFE3C8, 0xFFFFFFFF)
 
@@ -73,81 +68,42 @@ private fun SheetBgRow(selected: Int, onPick: (Int) -> Unit) {
     Choices(SHEET_BGS, selected) { onPick(it) }
 }
 
+/** Nền Trống đồng Đông Sơn dùng chung cho các màn hình trong App. */
 @Composable
-private fun Page(content: @Composable ColumnScope.() -> Unit) = Surface(Modifier.fillMaxSize()) {
-    Column(Modifier.safeDrawingPadding().verticalScroll(rememberScrollState()).padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp), content = content)
+private fun BronzeDrumBackground(content: @Composable BoxScope.() -> Unit) {
+    Box(
+        Modifier
+            .fillMaxSize()
+            .background(
+                Brush.verticalGradient(
+                    listOf(Color(0xFFFFF8EE), Color(0xFFFDF5E6), Color(0xFFF9EBD8))
+                )
+            )
+    ) {
+        Image(
+            painter = painterResource(R.drawable.bg_trong_dong),
+            contentDescription = null,
+            contentScale = ContentScale.Fit,
+            modifier = Modifier
+                .fillMaxWidth()
+                .align(Alignment.Center)
+                .alpha(0.32f)
+        )
+        content()
+    }
 }
 
-/** Vẽ mặt Trống đồng Đông Sơn chìm nhẹ làm nền App. */
-private fun DrawScope.drawBronzeDrum(center: Offset, maxR: Float) {
-    val lineGold = Color(0x22B8860B)
-    val fillGold = Color(0x16D4AF37)
-
-    // 1. Mặt trời 12 cánh ở tâm trống đồng
-    val sunR = maxR * 0.14f
-    val rayR = maxR * 0.25f
-    drawCircle(fillGold, sunR, center)
-    drawCircle(lineGold, sunR, center, style = Stroke(width = 1.5.dp.toPx()))
-    val starPath = Path()
-    for (i in 0 until 24) {
-        val angle = Math.toRadians(i * 15.0 - 90.0)
-        val r = if (i % 2 == 0) rayR else sunR * 1.15f
-        val px = center.x + (cos(angle) * r).toFloat()
-        val py = center.y + (sin(angle) * r).toFloat()
-        if (i == 0) starPath.moveTo(px, py) else starPath.lineTo(px, py)
-    }
-    starPath.close()
-    drawPath(starPath, fillGold)
-    drawPath(starPath, lineGold, style = Stroke(width = 1.dp.toPx()))
-
-    // 2. Các vòng hoa văn đồng tâm đặc trưng
-    val rings = listOf(0.28f, 0.36f, 0.48f, 0.56f, 0.72f, 0.80f, 0.94f, 1.0f)
-    rings.forEachIndexed { idx, ratio ->
-        drawCircle(
-            color = lineGold,
-            radius = maxR * ratio,
-            center = center,
-            style = Stroke(width = if (idx % 2 == 0) 1.5.dp.toPx() else 1.dp.toPx())
-        )
-    }
-
-    // 3. Họa tiết răng cưa & vạch tia ở vành giữa
-    for (i in 0 until 36) {
-        val a = Math.toRadians(i * 10.0)
-        drawLine(
-            color = lineGold,
-            start = Offset(center.x + (cos(a) * maxR * 0.36f).toFloat(), center.y + (sin(a) * maxR * 0.36f).toFloat()),
-            end = Offset(center.x + (cos(a) * maxR * 0.48f).toFloat(), center.y + (sin(a) * maxR * 0.48f).toFloat()),
-            strokeWidth = 1.dp.toPx()
-        )
-    }
-
-    // 4. Vòng chim Lạc / họa tiết cách điệu chạy ngược chiều kim đồng hồ
-    for (i in 0 until 12) {
-        val a = Math.toRadians(i * 30.0)
-        val bx = center.x + (cos(a) * maxR * 0.64f).toFloat()
-        val by = center.y + (sin(a) * maxR * 0.64f).toFloat()
-        val tangent = a + Math.PI / 2
-        val len = maxR * 0.06f
-        drawLine(
-            color = lineGold,
-            start = Offset(bx - (cos(tangent) * len).toFloat(), by - (sin(tangent) * len).toFloat()),
-            end = Offset(bx + (cos(tangent) * len).toFloat(), by + (sin(tangent) * len).toFloat()),
-            strokeWidth = 2.dp.toPx()
-        )
-        drawCircle(fillGold, maxR * 0.018f, Offset(bx, by))
-    }
-
-    // 5. Vành chấm tròn nổi ngoài cùng
-    for (i in 0 until 48) {
-        val a = Math.toRadians(i * 7.5)
-        drawCircle(
-            color = lineGold,
-            radius = 2.dp.toPx(),
-            center = Offset(center.x + (cos(a) * maxR * 0.87f).toFloat(), center.y + (sin(a) * maxR * 0.87f).toFloat())
-        )
-    }
+@Composable
+private fun Page(content: @Composable ColumnScope.() -> Unit) = BronzeDrumBackground {
+    Column(
+        Modifier
+            .fillMaxSize()
+            .safeDrawingPadding()
+            .verticalScroll(rememberScrollState())
+            .padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+        content = content
+    )
 }
 
 @Composable
@@ -160,7 +116,9 @@ fun TodayScreen() {
     var detail by remember { mutableStateOf(false) }
     var quick by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
-    val sheet = remember(date, version) { Painter.sheet(context, date, 900, flatBottom = true).asImageBitmap() }
+    val sheet = remember(date, version) {
+        Painter.sheet(context, date, 900, includeButtonArea = true).asImageBitmap()
+    }
 
     val sheetPhotoPicker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri: Uri? ->
         if (uri != null) scope.launch {
@@ -186,44 +144,50 @@ fun TodayScreen() {
         onPauseOrDispose { }
     }
 
-    Box(
-        Modifier
-            .fillMaxSize()
-            .background(
-                Brush.verticalGradient(
-                    listOf(Color(0xFFFFF5E4), Color(0xFFFFF9EE), Color(0xFFFBE9D7))
-                )
-            )
-    ) {
-        // Nền Trống đồng Đông Sơn chìm sang trọng
-        Canvas(Modifier.fillMaxSize()) {
-            drawBronzeDrum(
-                center = Offset(size.width * 0.5f, size.height * 0.56f),
-                maxR = size.width * 0.58f
-            )
-        }
-
+    BronzeDrumBackground {
         Column(Modifier.statusBarsPadding().verticalScroll(rememberScrollState())) {
-            CalendarHeader(date, today, Color(PALETTES[store.theme.also { version }.coerceIn(PALETTES.indices)].head),
-                store.events) { date = it }
+            CalendarHeader(
+                date, today,
+                Color(PALETTES[store.theme.also { version }.coerceIn(PALETTES.indices)].head),
+                store.events
+            ) { date = it }
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                val paper = Color(PALETTES[store.theme.also { version }.coerceIn(PALETTES.indices)].paper)
-                Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(17.dp)).background(paper),
-                    horizontalAlignment = Alignment.CenterHorizontally) {
-                    Image(sheet, "Tờ lịch", Modifier.fillMaxWidth().aspectRatio(5f / 6f))
-                    OutlinedButton({ detail = true }, Modifier.padding(top = 4.dp, bottom = 12.dp),
-                        border = BorderStroke(1.dp, Color(0xFFD9785A))) {
+                Box(
+                    modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(17.dp)),
+                    contentAlignment = Alignment.BottomCenter
+                ) {
+                    Image(
+                        bitmap = sheet,
+                        contentDescription = "Tờ lịch",
+                        modifier = Modifier.fillMaxWidth().aspectRatio(5f / (6f * 1.13f))
+                    )
+                    OutlinedButton(
+                        onClick = { detail = true },
+                        modifier = Modifier.padding(bottom = 12.dp),
+                        border = BorderStroke(1.dp, Color(0xFFD9785A)),
+                        colors = ButtonDefaults.outlinedButtonColors(containerColor = Color(0xCCFFFFFF))
+                    ) {
                         Text("Xem chi tiết", color = Color.Black, fontFamily = FontFamily.Serif)
                     }
                 }
-                Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(Color(0xFFF3E5D8))
-                    .clickable { quick = true }.padding(horizontal = 24.dp, vertical = 14.dp)) {
-                    Text("Tạo nhanh ", color = Color(0xFF4E261E), fontSize = 17.sp,
-                        fontFamily = FontFamily.Serif, fontWeight = FontWeight.Bold)
-                    Text("“ Chủ nhật, đi xem phim…”", color = Color(0xFF7A5248), fontSize = 16.sp,
-                        modifier = Modifier.padding(start = 6.dp, top = 4.dp))
+                Column(
+                    Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(22.dp))
+                        .background(Color(0xE6F3E5D8))
+                        .clickable { quick = true }
+                        .padding(horizontal = 24.dp, vertical = 14.dp)
+                ) {
+                    Text(
+                        "Tạo nhanh ", color = Color(0xFF4E261E), fontSize = 17.sp,
+                        fontFamily = FontFamily.Serif, fontWeight = FontWeight.Bold
+                    )
+                    Text(
+                        "“ Chủ nhật, đi xem phim…”", color = Color(0xFF7A5248), fontSize = 16.sp,
+                        modifier = Modifier.padding(start = 6.dp, top = 4.dp)
+                    )
                 }
-                Text("Mẫu tờ lịch")
+                Text("Mẫu tờ lịch", fontWeight = FontWeight.SemiBold)
                 Choices(TEMPLATES, store.template.also { version }) { store.template = it; version++ }
                 ThemeRow(store.theme.also { version }) { store.theme = it; version++ }
                 SheetBgRow(Painter.getSheetBg(context).also { version }) { mode ->
