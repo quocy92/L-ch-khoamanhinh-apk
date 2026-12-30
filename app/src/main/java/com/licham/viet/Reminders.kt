@@ -57,7 +57,7 @@ object Reminders {
         val text = "${EVENT_TYPES[e.type]} • ${if (off == 0) "hôm nay" else "còn $off ngày"} " +
             "(${date.dayOfMonth}/${date.monthValue})" + if (e.note.isBlank()) "" else "\n${e.note}"
         manager.notify("${e.id}-$off".hashCode(), Notification.Builder(context, "nhac")
-            .setSmallIcon(R.drawable.tab_month).setContentTitle(e.name).setContentText(text)
+            .setSmallIcon(R.drawable.tab_event).setContentTitle(e.name).setContentText(text)
             .setStyle(Notification.BigTextStyle().bigText(text))
             .setContentIntent(open).setAutoCancel(true).build())
     }
