@@ -76,7 +76,7 @@ object Painter {
         c.drawOval(rect, Paint(Paint.ANTI_ALIAS_FLAG).apply {
             shader = RadialGradient(cx, rect.centerY(), radius * 1.2f, 0xFFFF5252.toInt(), 0xFF8E0000.toInt(), Shader.TileMode.CLAMP)
         })
-        val ribPaint = paint(0x88FFD54F).apply {
+        val ribPaint = paint(0x88FFD54F.toInt()).apply {
             style = Paint.Style.STROKE
             strokeWidth = radius * 0.05f
         }
