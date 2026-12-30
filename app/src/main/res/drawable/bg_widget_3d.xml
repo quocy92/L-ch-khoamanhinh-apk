@@ -1,9 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
-    <!-- Lớp bóng đổ cứng 3D lệch phải - dưới -->
+   <?xml version="1.0" encoding="utf-8"?>
+<layer-list xmlns:android="http://android.com">
+    <!-- Lớp bóng đổ cứng 3D hắt lên TRÊN - BÊN PHẢI -->
     <item
-        android:left="2.5dp"
-        android:top="2.5dp">
+        android:bottom="2.5dp"
+        android:left="2.5dp">
         <shape android:shape="rectangle">
             <solid android:color="#111827" />
             <corners android:radius="12dp" />
@@ -12,8 +14,8 @@
 
     <!-- Lớp thẻ trắng viền đen sắc nét phía trên -->
     <item
-        android:bottom="2.5dp"
-        android:right="2.5dp">
+        android:right="2.5dp"
+        android:top="2.5dp">
         <shape android:shape="rectangle">
             <solid android:color="#FFFFFF" />
             <stroke
