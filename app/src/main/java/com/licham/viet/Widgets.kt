@@ -194,7 +194,7 @@ class TetWidget : LichWidget() {
     }
 }
 
-/** 3. Widget Thầy Dặn - Đồng hồ dọc bên trái + Lịch Âm/Dương & Lời thầy dặn ở giữa + Ông đồ bên phải */
+/** 3. Widget Đồng Hồ - Đồng hồ ngang bên trái + Lịch Âm/Dương bên dưới + Ông đồ bên phải */
 class ThayWidget : LichWidget() {
     @Composable
     override fun Content(d: LocalDate, hour: Int, minute: Int, events: List<WidgetEventItem>) {
@@ -203,26 +203,21 @@ class ThayWidget : LichWidget() {
         val isSun = d.dayOfWeek.value == 7
 
         Row(
-            card(0).padding(horizontal = 16.dp, vertical = 14.dp),
-            verticalAlignment = Alignment.CenterVertically
+            card(0).padding(horizontal = 18.dp, vertical = 14.dp),
+            verticalAlignment = Alignment.Bottom
         ) {
-            // Cột trái: Đồng hồ dọc 2 tầng (Giờ / Phút)
-            Column(
-                GlanceModifier.width(68.dp).fillMaxHeight(),
-                Alignment.CenterVertically,
-                Alignment.CenterHorizontally
-            ) {
-                T("%02d".format(hour), 36, Ink, bold = true)
-                T("%02d".format(minute), 36, Ink, bold = true)
-            }
-
-            Spacer(GlanceModifier.width(12.dp))
-
-            // Cột giữa: Ngày Dương lịch, Âm lịch - Can Chi, Hoàng/Hắc đạo & Lời thầy dặn
+            // Cột trái: Đồng hồ ngang lớn + Thứ/Ngày Dương + Âm lịch/Năm Can Chi + Ngày Can Chi/Hoàng Hắc đạo
             Column(
                 GlanceModifier.defaultWeight().fillMaxHeight(),
                 verticalAlignment = Alignment.CenterVertically
             ) {
+                T(
+                    text = "%02d:%02d".format(hour, minute),
+                    size = 42,
+                    color = Ink,
+                    bold = true
+                )
+                Spacer(GlanceModifier.height(6.dp))
                 T(
                     text = "${shortDay(d)}, ${d.dayOfMonth} Tháng ${d.monthValue}",
                     size = 15,
@@ -231,36 +226,29 @@ class ThayWidget : LichWidget() {
                 )
                 Spacer(GlanceModifier.height(3.dp))
                 T(
-                    text = "ÂL ${l.day}/${l.month} - ${LunarCalendar.canChiDay(d)}",
+                    text = "ÂL ${l.day}/${l.month} - ${LunarCalendar.canChiYear(l)}",
                     size = 12,
                     color = SoftRedText,
                     bold = true
                 )
                 Spacer(GlanceModifier.height(2.dp))
                 T(
-                    text = if (isGood) "Hoàng đạo" else "Hắc đạo",
+                    text = "${LunarCalendar.canChiDay(d)} - ${if (isGood) "Hoàng đạo" else "Hắc đạo"}",
                     size = 12,
                     color = if (isGood) SoftGreenText else Gray,
                     bold = isGood
-                )
-                Spacer(GlanceModifier.defaultWeight())
-                T(
-                    text = LunarCalendar.advice(d),
-                    size = 12,
-                    color = Ink,
-                    lines = 2
                 )
             }
 
             Spacer(GlanceModifier.width(8.dp))
 
-            // Cột phải: Hình ông đồ rõ nét
-            Thay(GlanceModifier.width(66.dp).height(106.dp))
+            // Cột phải: Hình ông đồ rõ nét căn đáy
+            Thay(GlanceModifier.width(68.dp).height(106.dp))
         }
     }
 }
 
-/** 4. Widget Ngày & Giờ (Strip) - Ô vuông hồng phấn bên trái + Thứ/Âm lịch/Can Chi ở giữa + Ông đồ bên phải */
+/** 4. Widget Ngày & Giờ (Strip) - Có đủ Năm Âm lịch (Can Chi năm) + Hoàng/Hắc đạo */
 class StripWidget : LichWidget() {
     @Composable
     override fun Content(d: LocalDate, hour: Int, minute: Int, events: List<WidgetEventItem>) {
@@ -288,7 +276,7 @@ class StripWidget : LichWidget() {
 
             Spacer(GlanceModifier.width(12.dp))
 
-            // Cột giữa: Thứ, Ngày Âm lịch + Can Chi ngày & Hoàng/Hắc đạo
+            // Cột giữa: Thứ, Ngày Âm lịch + Năm Can Chi & Hoàng/Hắc đạo
             Column(
                 GlanceModifier.defaultWeight(),
                 verticalAlignment = Alignment.CenterVertically
@@ -302,7 +290,7 @@ class StripWidget : LichWidget() {
                 Spacer(GlanceModifier.height(4.dp))
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     T(
-                        text = LunarCalendar.canChiDay(d),
+                        text = LunarCalendar.canChiYear(l),
                         size = 13,
                         color = SoftRedText,
                         bold = true
@@ -324,7 +312,6 @@ class StripWidget : LichWidget() {
         }
     }
 }
-
 /** 5. Widget Lịch Tháng */
 class MonthWidget : LichWidget() {
     @Composable
