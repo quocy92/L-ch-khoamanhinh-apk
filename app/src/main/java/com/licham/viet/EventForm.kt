@@ -113,13 +113,7 @@ fun EventForm(initial: Event?, date: LocalDate, newType: Int, onClose: () -> Uni
                     Chips(listOf("Âm lịch", "Dương lịch"), { (it == 0) == lunar }) {
                         val asLunar = it == 0
                         if (asLunar != lunar && solar != null) setDate(solar, asLunar)
-                    }
-                    Row(Modifier.fillMaxWidth()) {
-                        Stepper("Ngày", day, 1..(if (lunar) 30 else YearMonth.of(year, month).lengthOfMonth()),
-                            Modifier.weight(1f)) { day = it }
-                        Stepper("Tháng", month, 1..12, Modifier.weight(1f)) { month = it }
-                        Stepper("Năm", year, 1900..2100, Modifier.weight(1.3f)) { year = it }
-                    }
+                    }                    
                     Card(Modifier.fillMaxWidth()) {
                         Row(Modifier.padding(start = 16.dp), verticalAlignment = Alignment.CenterVertically) {
                             val other = if (solar == null) "Ngày không hợp lệ"
@@ -145,7 +139,7 @@ fun EventForm(initial: Event?, date: LocalDate, newType: Int, onClose: () -> Uni
                         TimePickerDialog(context, { _, h, m -> hour = h; minute = m }, hour, minute, true).show()
                     }, Modifier.fillMaxWidth()) { Text("Giờ nhắc: %02d:%02d".format(hour, minute)) }
                     Title("GHI CHÚ")
-                    OutlinedTextField(note, { note = it }, Modifier.fillMaxWidth(), minLines = 3)
+                    OutlinedTextField(note, { note = it }, Modifier.fillMaxWidth(), minLines = 2)
                     if (initial != null) OutlinedButton(onDelete, Modifier.fillMaxWidth()) { Text("Xoá sự kiện") }
                 }
             }
