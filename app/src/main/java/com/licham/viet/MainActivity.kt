@@ -3,6 +3,7 @@ package com.licham.viet
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -33,9 +34,17 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContent {
-            MaterialTheme(lightColorScheme(primary = Color(0xFFB71C1C),
-                primaryContainer = Color(0xFFFFCDD2),
-                surface = Color(0xFFFFF8EE), background = Color(0xFFFFF8EE))) { App() }
+            MaterialTheme(
+                lightColorScheme(
+                    primary = Color(0xFFB91C1C),
+                    onPrimary = Color.White,
+                    primaryContainer = Color(0xFFFEE2E2),
+                    onPrimaryContainer = Color(0xFF7F1D1D),
+                    secondary = Color(0xFF15803D),
+                    surface = AppBgColor,
+                    background = AppBgColor
+                )
+            ) { App() }
         }
     }
 }
@@ -54,21 +63,40 @@ fun App() {
         }
         onPauseOrDispose { }
     }
-    Column(Modifier.fillMaxSize()) {
+    Column(Modifier.fillMaxSize().background(AppBgColor)) {
         Box(Modifier.weight(1f).consumeWindowInsets(WindowInsets.navigationBars)) {
-            when (tab) { 0 -> TodayScreen(); 1 -> EventsScreen(); else -> LockScreen() }
+            when (tab) {
+                0 -> TodayScreen()
+                1 -> EventsScreen()
+                else -> LockScreen()
+            }
         }
+        HorizontalDivider(color = CardBorder, thickness = 1.dp)
         NavigationBar(
-            modifier = Modifier.background(Color(0xFFFFFBF5)).navigationBarsPadding().height(60.dp),
-            containerColor = Color(0xFFFFFBF5),
+            modifier = Modifier.background(Color.White).navigationBarsPadding().height(62.dp),
+            containerColor = Color.White,
+            tonalElevation = 0.dp,
             windowInsets = WindowInsets(0)
         ) {
-            listOf(Triple(R.drawable.tab_day, "Lịch", 0), Triple(R.drawable.tab_event, "Sự kiện", 1),
-                Triple(R.drawable.tab_lock, "Màn Khóa", 2)).forEach { (icon, name, i) ->
-                NavigationBarItem(tab == i, { tab = i }, { Icon(painterResource(icon), null, Modifier.size(24.dp)) },
-                    label = { Text(name, fontSize = 12.sp) },
-                    colors = NavigationBarItemDefaults.colors(unselectedIconColor = Color.Black,
-                        unselectedTextColor = Color.Black))
+            listOf(
+                Triple(R.drawable.tab_day, "Lịch", 0),
+                Triple(R.drawable.tab_event, "Sự kiện", 1),
+                Triple(R.drawable.tab_lock, "Màn Khóa", 2)
+            ).forEach { (icon, name, i) ->
+                NavigationBarItem(
+                    selected = tab == i,
+                    onClick = { tab = i },
+                    icon = { Icon(painterResource(icon), null, Modifier.size(22.dp)) },
+                    label = { Text(name, fontSize = 11.sp, fontWeight = FontWeight.SemiBold) },
+                    alwaysShowLabel = false,
+                    colors = NavigationBarItemDefaults.colors(
+                        selectedIconColor = Color(0xFFB91C1C),
+                        selectedTextColor = Color(0xFFB91C1C),
+                        indicatorColor = Color(0xFFFEF2F2),
+                        unselectedIconColor = Color(0xFF6B7280),
+                        unselectedTextColor = Color(0xFF6B7280)
+                    )
+                )
             }
         }
     }
@@ -84,24 +112,26 @@ fun DayCard(d: LocalDate) {
     var showDirectionDetail by remember(d) { mutableStateOf(false) }
     var showRatingInfo by remember { mutableStateOf(false) }
 
-    val labelColor = Color(0xFF6E756E)
-    val valueColor = Color(0xFF1A1E1A)
-    val greenAccent = Color(0xFF1B6B38)
-    val highlightOrange = Color(0xFFB86B11)
+    val labelColor = Color(0xFF6B7280)
+    val valueColor = Color(0xFF111827)
+    val greenAccent = Color(0xFF15803D)
+    val highlightOrange = Color(0xFFB45309)
 
-    Card(
+    Surface(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.cardColors(containerColor = Color(0xFFF7F8F5))
+        shape = RoundedCornerShape(24.dp),
+        color = Color.White,
+        border = BorderStroke(1.dp, CardBorder),
+        shadowElevation = 0.dp
     ) {
         Column(
-            modifier = Modifier.padding(18.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+            modifier = Modifier.padding(20.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     text = "Tóm tắt ngày",
-                    fontSize = 20.sp,
+                    fontSize = 19.sp,
                     fontWeight = FontWeight.Bold,
                     color = valueColor
                 )
@@ -138,7 +168,7 @@ fun DayCard(d: LocalDate) {
                         val activeCount = (summary.ratingPercent * segments).toInt().coerceIn(1, segments)
                         for (i in 0 until segments) {
                             drawArc(
-                                color = if (i < activeCount) ratingColor else Color(0xFFE0E3DC),
+                                color = if (i < activeCount) ratingColor else Color(0xFFE5E7EB),
                                 startAngle = -90f + i * (sweep + gap),
                                 sweepAngle = sweep,
                                 useCenter = false,
@@ -153,7 +183,7 @@ fun DayCard(d: LocalDate) {
                         fontSize = 11.sp,
                         fontWeight = FontWeight.SemiBold,
                         color = labelColor,
-                        letterSpacing = 0.5.sp
+                        letterSpacing = 0.8.sp
                     )
                     Text(
                         text = summary.ratingTitle,
@@ -169,7 +199,7 @@ fun DayCard(d: LocalDate) {
                 Text(summary.adviceNote, fontSize = 14.sp, color = labelColor)
             }
 
-            HorizontalDivider(color = Color(0xFFE5E7E1))
+            HorizontalDivider(color = CardBorder)
 
             val labelWidth = 96.dp
 
@@ -228,7 +258,7 @@ fun DayCard(d: LocalDate) {
                 }
             }
 
-            HorizontalDivider(color = Color(0xFFE5E7E1))
+            HorizontalDivider(color = CardBorder)
 
             Column(Modifier.fillMaxWidth().clickable { showAllHours = !showAllHours }) {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -312,7 +342,7 @@ fun DayCard(d: LocalDate) {
             val dayEvents = Store(context).events.filter { it.on(d) }
             val holidayName = LunarCalendar.holiday(d)
             if (dayEvents.isNotEmpty() || holidayName != null) {
-                HorizontalDivider(color = Color(0xFFE5E7E1))
+                HorizontalDivider(color = CardBorder)
                 holidayName?.let {
                     Text("Ngày lễ: $it", color = greenAccent, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
                 }
