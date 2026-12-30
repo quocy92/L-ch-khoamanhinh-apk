@@ -45,9 +45,15 @@ private val Faint = Color(0xFFD1D5DB)
 
 data class WidgetEventItem(val name: String, val date: LocalDate, val daysLeft: Long)
 
+import android.location.Geocoder
+import androidx.glance.action.ActionParameters
+import androidx.glance.appwidget.action.ActionCallback
+import androidx.glance.appwidget.action.actionRunCallback
+import java.util.Locale
+
 data class DailyForecast(
     val dayLabel: String,
-    val icon: String,
+    val weatherCode: Int,
     val minTemp: Int,
     val maxTemp: Int,
     val rainProb: Int
@@ -57,32 +63,47 @@ data class WeatherInfo(
     val city: String,
     val temp: Int,
     val desc: String,
-    val icon: String,
+    val weatherCode: Int,
     val minTemp: Int,
     val maxTemp: Int,
     val rainProb: Int,
     val forecast: List<DailyForecast>
 )
 
-internal fun titleDay(d: LocalDate) = if (d.dayOfWeek.value == 7) "Chủ Nhật"
-else "Thứ " + listOf("Hai", "Ba", "Tư", "Năm", "Sáu", "Bảy")[d.dayOfWeek.value - 1]
-
 object WeatherFetcher {
-    private fun wmoInfo(code: Int): Pair<String, String> = when (code) {
-        0 -> "☀️" to "Trời quang"
-        1, 2 -> "🌤️" to "Ít mây"
-        3 -> "☁️" to "Nhiều mây"
-        45, 48 -> "🌫️" to "Sương mù"
-        51, 53, 55, 61, 63, 65, 80, 81, 82 -> "🌧️" to "Có mưa"
-        95, 96, 99 -> "⛈️" to "Dông bão"
-        else -> "⛅" to "Mây rải rác"
+    private fun descForCode(code: Int): String = when (code) {
+        0 -> "Trời quang"
+        1, 2 -> "Ít mây"
+        3 -> "Nhiều mây"
+        45, 48 -> "Sương mù"
+        51, 53, 55, 61, 63, 65, 80, 81, 82 -> "Có mưa"
+        95, 96, 99 -> "Dông bão"
+        else -> "Mây rải rác"
+    }
+
+    @Suppress("DEPRECATION")
+    private fun resolveCityName(context: Context, lat: Double, lon: Double): String {
+        return runCatching {
+            val geocoder = Geocoder(context, Locale("vi", "VN"))
+            val addresses = geocoder.getFromLocation(lat, lon, 1)
+            val addr = addresses?.firstOrNull()
+            val sub = addr?.subAdminArea ?: addr?.locality
+            val admin = addr?.adminArea
+            when {
+                !sub.isNullOrBlank() && !admin.isNullOrBlank() -> "$sub, $admin"
+                !admin.isNullOrBlank() -> admin
+                !sub.isNullOrBlank() -> sub
+                else -> "Việt Nam"
+            }
+        }.getOrDefault("Việt Nam")
     }
 
     @SuppressLint("MissingPermission")
     suspend fun fetch(context: Context): WeatherInfo = withContext(Dispatchers.IO) {
-        var lat = 21.0285
-        var lon = 105.8542
-        var cityName = "Việt Nam"
+        val prefs = context.getSharedPreferences("smart_weather_cache", Context.MODE_PRIVATE)
+        var lat = prefs.getFloat("lat", 18.3428f).toDouble()
+        var lon = prefs.getFloat("lon", 105.9057f).toDouble()
+        var cityName = prefs.getString("city", "Việt Nam") ?: "Việt Nam"
 
         val hasPerm = ContextCompat.checkSelfPermission(
             context,
@@ -92,73 +113,146 @@ object WeatherFetcher {
         if (hasPerm) {
             runCatching {
                 val lm = context.getSystemService(Context.LOCATION_SERVICE) as LocationManager
-                val loc = lm.getLastKnownLocation(LocationManager.NETWORK_PROVIDER)
-                    ?: lm.getLastKnownLocation(LocationManager.GPS_PROVIDER)
+                val providers = lm.getProviders(true)
+                val loc = providers.mapNotNull { lm.getLastKnownLocation(it) }
+                    .maxByOrNull { it.time }
                 if (loc != null) {
                     lat = loc.latitude
                     lon = loc.longitude
-                    cityName = "Vị trí hiện tại"
+                    cityName = resolveCityName(context, lat, lon)
+                    prefs.edit()
+                        .putFloat("lat", lat.toFloat())
+                        .putFloat("lon", lon.toFloat())
+                        .putString("city", cityName)
+                        .apply()
                 }
             }
         }
 
-        runCatching {
+        val rawJson = runCatching {
             val api = "https://open-meteo.com" +
                 "&current=temperature_2m,weather_code" +
                 "&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max" +
                 "&timezone=auto&forecast_days=5"
-            val json = JSONObject(URL(api).readText())
-            val current = json.getJSONObject("current")
-            val curTemp = current.getDouble("temperature_2m").toInt()
-            val (curIcon, curDesc) = wmoInfo(current.getInt("weather_code"))
+            val text = URL(api).readText()
+            prefs.edit().putString("json", text).apply()
+            text
+        }.getOrElse {
+            prefs.getString("json", null)
+        }
 
-            val daily = json.getJSONObject("daily")
-            val times = daily.getJSONArray("time")
-            val codes = daily.getJSONArray("weather_code")
-            val maxs = daily.getJSONArray("temperature_2m_max")
-            val mins = daily.getJSONArray("temperature_2m_min")
-            val rains = daily.getJSONArray("precipitation_probability_max")
+        if (rawJson != null) {
+            runCatching {
+                val json = JSONObject(rawJson)
+                val current = json.getJSONObject("current")
+                val curTemp = current.getDouble("temperature_2m").toInt()
+                val curCode = current.getInt("weather_code")
 
-            val list = (0 until minOf(5, times.length())).map { i ->
-                val d = LocalDate.parse(times.getString(i))
-                val label = if (i == 0) "Nay" else if (d.dayOfWeek.value == 7) "CN" else "T${d.dayOfWeek.value + 1}"
-                val (ic, _) = wmoInfo(codes.getInt(i))
-                DailyForecast(
-                    dayLabel = label,
-                    icon = ic,
-                    minTemp = mins.getDouble(i).toInt(),
-                    maxTemp = maxs.getDouble(i).toInt(),
-                    rainProb = rains.optInt(i, 0)
+                val daily = json.getJSONObject("daily")
+                val times = daily.getJSONArray("time")
+                val codes = daily.getJSONArray("weather_code")
+                val maxs = daily.getJSONArray("temperature_2m_max")
+                val mins = daily.getJSONArray("temperature_2m_min")
+                val rains = daily.getJSONArray("precipitation_probability_max")
+
+                val list = (0 until minOf(5, times.length())).map { i ->
+                    val d = LocalDate.parse(times.getString(i))
+                    val label = if (i == 0) "Nay" else if (d.dayOfWeek.value == 7) "CN" else "T${d.dayOfWeek.value + 1}"
+                    DailyForecast(
+                        dayLabel = label,
+                        weatherCode = codes.getInt(i),
+                        minTemp = mins.getDouble(i).toInt(),
+                        maxTemp = maxs.getDouble(i).toInt(),
+                        rainProb = rains.optInt(i, 0)
+                    )
+                }
+                val todayF = list.firstOrNull()
+                return@withContext WeatherInfo(
+                    city = cityName,
+                    temp = curTemp,
+                    desc = descForCode(curCode),
+                    weatherCode = curCode,
+                    minTemp = todayF?.minTemp ?: curTemp,
+                    maxTemp = todayF?.maxTemp ?: curTemp,
+                    rainProb = todayF?.rainProb ?: 0,
+                    forecast = list
                 )
             }
-            val todayF = list.firstOrNull()
-            WeatherInfo(
-                city = cityName,
-                temp = curTemp,
-                desc = curDesc,
-                icon = curIcon,
-                minTemp = todayF?.minTemp ?: curTemp,
-                maxTemp = todayF?.maxTemp ?: curTemp,
-                rainProb = todayF?.rainProb ?: 0,
-                forecast = list
+        }
+
+        WeatherInfo(
+            city = cityName, temp = 24, desc = "Nhiều mây", weatherCode = 3,
+            minTemp = 20, maxTemp = 27, rainProb = 15,
+            forecast = listOf(
+                DailyForecast("Nay", 3, 20, 27, 15),
+                DailyForecast("T5", 2, 21, 28, 10),
+                DailyForecast("T6", 0, 22, 29, 5),
+                DailyForecast("T7", 2, 21, 28, 20),
+                DailyForecast("CN", 61, 19, 25, 45)
             )
-        }.getOrElse {
-            WeatherInfo(
-                city = cityName,
-                temp = 26,
-                desc = "Nhiều mây",
-                icon = "⛅",
-                minTemp = 22,
-                maxTemp = 29,
-                rainProb = 10,
-                forecast = listOf(
-                    DailyForecast("Nay", "⛅", 22, 29, 10),
-                    DailyForecast("T5", "🌤️", 23, 30, 5),
-                    DailyForecast("T6", "☀️", 23, 31, 0),
-                    DailyForecast("T7", "⛅", 22, 29, 15),
-                    DailyForecast("CN", "🌧️", 21, 27, 40)
+        )
+    }
+}
+
+class RefreshSmartWidgetAction : ActionCallback {
+    override suspend fun onAction(context: Context, glanceId: GlanceId, parameters: ActionParameters) {
+        SmartWidget().refresh(context)
+    }
+}
+
+class SmartWidget : GlanceAppWidget() {
+    companion object {
+        private val SIZE_4X2 = DpSize(250.dp, 110.dp)
+        private val SIZE_4X3 = DpSize(250.dp, 190.dp)
+        private val SIZE_4X4 = DpSize(250.dp, 280.dp)
+        private val SIZE_4X5 = DpSize(250.dp, 370.dp)
+    }
+
+    override val sizeMode = SizeMode.Responsive(setOf(SIZE_4X2, SIZE_4X3, SIZE_4X4, SIZE_4X5))
+
+    override suspend fun provideGlance(context: Context, id: GlanceId) {
+        val weather = WeatherFetcher.fetch(context)
+        val events = loadUpcomingEvents(context)
+
+        provideContent {
+            currentState(TICK)
+            val now = LocalDateTime.now(LunarCalendar.zone)
+            val h = LocalSize.current.height
+            val tier = when {
+                h >= 350.dp -> 4
+                h >= 260.dp -> 3
+                h >= 175.dp -> 2
+                else -> 1
+            }
+            val bitmap = SmartWidgetPainter.render(context, now, weather, events, tier)
+            Box(
+                modifier = GlanceModifier
+                    .fillMaxSize()
+                    .cornerRadius(24.dp)
+                    .clickable(actionStartActivity<MainActivity>()),
+                contentAlignment = Alignment.TopStart
+            ) {
+                Image(
+                    provider = ImageProvider(bitmap),
+                    contentDescription = "Lịch & Thời tiết Tết",
+                    contentScale = ContentScale.FillBounds,
+                    modifier = GlanceModifier.fillMaxSize()
                 )
-            )
+                // Vùng chạm thông minh ở góc trên trái (tên thành phố + nút ↻) để cập nhật thời tiết tức thì
+                Box(
+                    modifier = GlanceModifier
+                        .width(180.dp)
+                        .height(42.dp)
+                        .clickable(actionRunCallback<RefreshSmartWidgetAction>())
+                ) {}
+            }
+        }
+    }
+
+    suspend fun refresh(context: Context) {
+        GlanceAppWidgetManager(context).getGlanceIds(javaClass).forEach { id ->
+            updateAppWidgetState(context, id) { it[TICK] = System.currentTimeMillis() }
+            update(context, id)
         }
     }
 }
