@@ -3,6 +3,7 @@ package com.licham.viet
 import android.content.Context
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.datastore.preferences.core.longPreferencesKey
@@ -102,7 +103,7 @@ abstract class LichWidget : GlanceAppWidget() {
     }
 }
 
-/** 1. Widget Lịch Ngày */
+/** 1. Widget Lịch Ngày - Hiển thị Năm Can Chi (Bính Ngọ) */
 class DayWidget : LichWidget() {
     @Composable
     override fun Content(d: LocalDate, hour: Int, minute: Int, events: List<WidgetEventItem>) {
@@ -137,13 +138,13 @@ class DayWidget : LichWidget() {
                     .padding(horizontal = 10.dp, vertical = 5.dp),
                 Alignment.Center
             ) {
-                T("${l.day}/${l.month} ÂL · ${LunarCalendar.canChiDay(d)}", 11, SoftRedText, bold = true)
+                T("${l.day}/${l.month} ÂL · ${LunarCalendar.canChiYear(l)}", 11, SoftRedText, bold = true)
             }
         }
     }
 }
 
-/** 2. Widget Sự Kiện - Hiển thị 3 sự kiện sắp tới (tối giản không tiêu đề) */
+/** 2. Widget Sự Kiện - Hiển thị 3 sự kiện sắp tới */
 class TetWidget : LichWidget() {
     @Composable
     override fun Content(d: LocalDate, hour: Int, minute: Int, events: List<WidgetEventItem>) {
@@ -193,14 +194,19 @@ class TetWidget : LichWidget() {
 
 /** 3. Widget Đồng Hồ - Thẻ lật đôi + Tự ẩn ông đồ khi thu nhỏ về 2x2 */
 class ThayWidget : LichWidget() {
-    override val sizeMode = SizeMode.Exact
+    companion object {
+        private val SIZE_2X2 = DpSize(120.dp, 110.dp)
+        private val SIZE_4X2 = DpSize(250.dp, 110.dp)
+    }
+
+    override val sizeMode = SizeMode.Responsive(setOf(SIZE_2X2, SIZE_4X2))
 
     @Composable
     override fun Content(d: LocalDate, hour: Int, minute: Int, events: List<WidgetEventItem>) {
         val l = LunarCalendar.toLunar(d)
         val isGood = LunarCalendar.isGoodDay(d)
         val isSun = d.dayOfWeek.value == 7
-        val isCompact = LocalSize.current.width < 220.dp
+        val isCompact = LocalSize.current.width < 210.dp
 
         val tileSize = if (isCompact) 54.dp else 66.dp
         val clockFont = if (isCompact) 28 else 34
@@ -262,7 +268,7 @@ class ThayWidget : LichWidget() {
                 Spacer(GlanceModifier.height(if (isCompact) 5.dp else 6.dp))
 
                 T(
-                    text = "${l.day} Tháng ${l.month} - ${LunarCalendar.canChiYear(l)}",
+                    text = "${l.day} / ${l.month} - ${LunarCalendar.canChiYear(l)}",
                     size = if (isCompact) 12 else 14,
                     color = SoftRedText,
                     bold = true
@@ -300,14 +306,19 @@ class ThayWidget : LichWidget() {
 
 /** 4. Widget Ngày & Giờ (Strip 4x1 / 2x1) */
 class StripWidget : LichWidget() {
-    override val sizeMode = SizeMode.Exact
+    companion object {
+        private val SIZE_2X1 = DpSize(120.dp, 60.dp)
+        private val SIZE_4X1 = DpSize(250.dp, 60.dp)
+    }
+
+    override val sizeMode = SizeMode.Responsive(setOf(SIZE_2X1, SIZE_4X1))
 
     @Composable
     override fun Content(d: LocalDate, hour: Int, minute: Int, events: List<WidgetEventItem>) {
         val l = LunarCalendar.toLunar(d)
         val isGood = LunarCalendar.isGoodDay(d)
         val isSun = d.dayOfWeek.value == 7
-        val isCompact = LocalSize.current.width < 220.dp
+        val isCompact = LocalSize.current.width < 210.dp
 
         val dayLabel = if (d.dayOfWeek.value == 7) "Chủ Nhật" else "Thứ ${d.dayOfWeek.value + 1}"
 
@@ -319,7 +330,7 @@ class StripWidget : LichWidget() {
                 GlanceModifier
                     .width(if (isCompact) 48.dp else 56.dp)
                     .height(if (isCompact) 48.dp else 56.dp)
-                    .background(SoftRedBg)
+                    .background(BgPorcelain)
                     .cornerRadius(16.dp),
                 Alignment.CenterVertically,
                 Alignment.CenterHorizontally
