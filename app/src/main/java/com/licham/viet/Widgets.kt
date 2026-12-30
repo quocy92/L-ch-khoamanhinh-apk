@@ -437,11 +437,10 @@ class MonthWidget : LichWidget() {
     }
 }
 
-/** 6. Widget Đồng Hồ 2x2 - Nền trong suốt + Viên thuốc Thứ | Ngày trên + 2 ô đồng hồ viền đen giữa + Âm lịch trắng dưới (Ảnh 1) */
+/** 6. Widget Đồng Hồ 2x2 - Nền trong suốt + 2 ô đồng hồ viền đen trên + Viên thuốc Thứ | Ngày dưới (Ảnh 1) */
 class ClockWidget : LichWidget() {
     @Composable
     override fun Content(d: LocalDate, hour: Int, minute: Int, events: List<WidgetEventItem>) {
-        val l = LunarCalendar.toLunar(d)
         val isSun = d.dayOfWeek.value == 7
         val pkgName = LocalContext.current.packageName
 
@@ -454,25 +453,7 @@ class ClockWidget : LichWidget() {
             verticalAlignment = Alignment.CenterVertically,
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            // Viên thuốc trắng viền đen mảnh: Thứ 4 | 30 tháng 12
-            Box(
-                GlanceModifier
-                    .width(136.dp)
-                    .background(ImageProvider(R.drawable.bg_pill_outline))
-                    .padding(vertical = 4.dp, horizontal = 10.dp),
-                Alignment.Center
-            ) {
-                T(
-                    text = "${shortDay(d)}  |  ${d.dayOfMonth} tháng ${d.monthValue}",
-                    size = 11,
-                    color = if (isSun) SoftRedText else Ink,
-                    bold = true
-                )
-            }
-
-            Spacer(GlanceModifier.height(6.dp))
-
-            // Hai ô vuông trắng viền đen mảnh chứa Giờ & Phút
+            // Hàng trên: 2 ô vuông trắng viền đen mảnh chứa Giờ & Phút (64 + 8 + 64 = 136dp)
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Box(
                     GlanceModifier
@@ -501,12 +482,44 @@ class ClockWidget : LichWidget() {
 
             Spacer(GlanceModifier.height(7.dp))
 
-            // Dòng Âm lịch & Năm Can Chi chữ trắng sáng nổi trực tiếp trên hình nền
+            // Hàng dưới: Viên thuốc trắng viền đen mảnh Thứ 4 | 30 tháng 12 thẳng mép với 2 ô trên
+            Box(
+                GlanceModifier
+                    .width(136.dp)
+                    .background(ImageProvider(R.drawable.bg_pill_outline))
+                    .padding(vertical = 4.dp, horizontal = 10.dp),
+                Alignment.Center
+            ) {
+                T(
+                    text = "${shortDay(d)}  |  ${d.dayOfMonth} tháng ${d.monthValue}",
+                    size = 11,
+                    color = if (isSun) SoftRedText else Ink,
+                    bold = true
+                )
+            }
+        }
+    }
+}
+
+/** 7. Widget Đồng Hồ 2x1 - Thẻ trắng bo tròn + Giờ 18:18 lớn + Thứ | Ngày tháng dưới (Ảnh 2) */
+class ClockMiniWidget : LichWidget() {
+    @Composable
+    override fun Content(d: LocalDate, hour: Int, minute: Int, events: List<WidgetEventItem>) {
+        val isSun = d.dayOfWeek.value == 7
+        val pkgName = LocalContext.current.packageName
+
+        Column(
+            modifier = card(0).padding(horizontal = 10.dp, vertical = 6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            AndroidRemoteViews(
+                remoteViews = RemoteViews(pkgName, R.layout.widget_clock_full)
+            )
             T(
-                text = "${l.day}/${l.month} - ${LunarCalendar.canChiYear(l)}",
-                size = 13,
-                color = Color.White,
-                bold = true
+                text = "${shortDay(d)}  |  ${d.dayOfMonth} tháng ${d.monthValue}",
+                size = 11,
+                color = if (isSun) SoftRedText else Gray
             )
         }
     }
@@ -525,6 +538,7 @@ class ReceiverThay : BaseReceiver() { override val glanceAppWidget = ThayWidget(
 class ReceiverStrip : BaseReceiver() { override val glanceAppWidget = StripWidget() }
 class ReceiverMonth : BaseReceiver() { override val glanceAppWidget = MonthWidget() }
 class ReceiverClock : BaseReceiver() { override val glanceAppWidget = ClockWidget() }
+class ReceiverClockMini : BaseReceiver() { override val glanceAppWidget = ClockMiniWidget() }
 
 suspend fun refreshAllWidgets(context: Context) =
-    listOf(DayWidget(), TetWidget(), ThayWidget(), StripWidget(), MonthWidget(), ClockWidget()).forEach { it.refresh(context) }
+    listOf(DayWidget(), TetWidget(), ThayWidget(), StripWidget(), MonthWidget(), ClockWidget(), ClockMiniWidget()).forEach { it.refresh(context) }
