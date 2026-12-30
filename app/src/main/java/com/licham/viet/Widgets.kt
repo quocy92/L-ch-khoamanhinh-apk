@@ -192,7 +192,7 @@ class TetWidget : LichWidget() {
     }
 }
 
-/** 3. Widget Đồng Hồ - Thẻ lật đôi + Tự ẩn ông đồ khi thu nhỏ về 2x2 */
+/** 3. Widget Đồng Hồ - Thẻ 3D viền đen bóng cứng + Căn giữa cân đối khi thu về 2x2 */
 class ThayWidget : LichWidget() {
     companion object {
         private val SIZE_2X2 = DpSize(120.dp, 110.dp)
@@ -207,75 +207,85 @@ class ThayWidget : LichWidget() {
         val isGood = LunarCalendar.isGoodDay(d)
         val isSun = d.dayOfWeek.value == 7
         val isCompact = LocalSize.current.width < 210.dp
+        val pkgName = LocalContext.current.packageName
 
-        val tileSize = if (isCompact) 54.dp else 66.dp
-        val clockFont = if (isCompact) 28 else 34
-        val stripWidth = if (isCompact) 114.dp else 140.dp
-        val padH = if (isCompact) 12.dp else 16.dp
+        val tileSize = if (isCompact) 60.dp else 66.dp
+        val gap = 8.dp
+        val stripWidth = if (isCompact) 128.dp else 140.dp // Bằng đúng tileSize * 2 + gap
+        val padH = if (isCompact) 10.dp else 16.dp
         val padV = if (isCompact) 10.dp else 14.dp
 
         Row(
             card(0).padding(horizontal = padH, vertical = padV),
-            verticalAlignment = Alignment.CenterVertically
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalAlignment = if (isCompact) Alignment.CenterHorizontally else Alignment.Start
         ) {
             Column(
-                GlanceModifier.defaultWeight().fillMaxHeight(),
-                verticalAlignment = Alignment.CenterVertically
+                modifier = if (isCompact) GlanceModifier.fillMaxSize() else GlanceModifier.defaultWeight().fillMaxHeight(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalAlignment = if (isCompact) Alignment.CenterHorizontally else Alignment.Start
             ) {
+                // Hàng 1: 2 ô giờ & phút 3D viền đen bóng cứng
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Box(
                         GlanceModifier
                             .width(tileSize)
                             .height(tileSize)
-                            .background(SoftRedBg)
-                            .cornerRadius(14.dp),
+                            .background(ImageProvider(R.drawable.bg_widget_3d))
+                            .padding(end = 2.dp, bottom = 2.dp),
                         Alignment.Center
                     ) {
-                        T("%02d".format(hour), clockFont, Ink, bold = true)
+                        AndroidRemoteViews(
+                            remoteViews = RemoteViews(pkgName, R.layout.widget_clock_hour)
+                        )
                     }
-                    Spacer(GlanceModifier.width(if (isCompact) 6.dp else 8.dp))
+                    Spacer(GlanceModifier.width(gap))
                     Box(
                         GlanceModifier
                             .width(tileSize)
                             .height(tileSize)
-                            .background(SoftRedBg)
-                            .cornerRadius(14.dp),
+                            .background(ImageProvider(R.drawable.bg_widget_3d))
+                            .padding(end = 2.dp, bottom = 2.dp),
                         Alignment.Center
                     ) {
-                        T("%02d".format(minute), clockFont, Ink, bold = true)
+                        AndroidRemoteViews(
+                            remoteViews = RemoteViews(pkgName, R.layout.widget_clock_minute)
+                        )
                     }
                 }
 
-                Spacer(GlanceModifier.height(if (isCompact) 5.dp else 6.dp))
+                Spacer(GlanceModifier.height(6.dp))
 
+                // Hàng 2: Thanh Thứ | Ngày - Tháng 3D thẳng mép tuyệt đối với 2 ô đồng hồ trên
                 val dayLabel = if (d.dayOfWeek.value == 7) "Chủ Nhật" else "Thứ ${d.dayOfWeek.value + 1}"
                 Box(
                     GlanceModifier
                         .width(stripWidth)
-                        .background(SoftRedBg)
-                        .cornerRadius(8.dp)
-                        .padding(vertical = 3.dp),
+                        .background(ImageProvider(R.drawable.bg_widget_3d))
+                        .padding(top = 3.dp, bottom = 5.dp, end = 2.dp),
                     Alignment.Center
                 ) {
                     T(
-                        text = "$dayLabel, %02d-%02d".format(d.dayOfMonth, d.monthValue),
+                        text = "$dayLabel  |  %02d - %02d".format(d.dayOfMonth, d.monthValue),
                         size = if (isCompact) 11 else 12,
                         color = if (isSun) SoftRedText else Ink,
                         bold = true
                     )
                 }
 
-                Spacer(GlanceModifier.height(if (isCompact) 5.dp else 6.dp))
+                Spacer(GlanceModifier.height(6.dp))
 
+                // Hàng 3: Ngày / Tháng Âm - Năm Can Chi
                 T(
                     text = "${l.day} / ${l.month} - ${LunarCalendar.canChiYear(l)}",
-                    size = if (isCompact) 12 else 14,
+                    size = if (isCompact) 13 else 14,
                     color = SoftRedText,
                     bold = true
                 )
 
                 Spacer(GlanceModifier.height(2.dp))
 
+                // Hàng 4: Can Chi ngày • Hoàng/Hắc đạo
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     T(
                         text = LunarCalendar.canChiDay(d),
@@ -304,14 +314,9 @@ class ThayWidget : LichWidget() {
     }
 }
 
-/** 4. Widget Ngày & Giờ (Strip 4x1 / 2x1) */
+/** 4. Widget Ngày & Giờ (Strip 4x1 / 2x1) - Ô vuông ngày 3D viền đen bóng cứng */
 class StripWidget : LichWidget() {
-    companion object {
-        private val SIZE_2X1 = DpSize(120.dp, 60.dp)
-        private val SIZE_4X1 = DpSize(250.dp, 60.dp)
-    }
-
-    override val sizeMode = SizeMode.Responsive(setOf(SIZE_2X1, SIZE_4X1))
+    override val sizeMode = SizeMode.Exact
 
     @Composable
     override fun Content(d: LocalDate, hour: Int, minute: Int, events: List<WidgetEventItem>) {
@@ -326,12 +331,13 @@ class StripWidget : LichWidget() {
             card(0).padding(horizontal = if (isCompact) 10.dp else 14.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
+            // Ô vuông ngày 3D nổi khối bên trái
             Column(
                 GlanceModifier
-                    .width(if (isCompact) 48.dp else 56.dp)
-                    .height(if (isCompact) 48.dp else 56.dp)
-                    .background(BgPorcelain)
-                    .cornerRadius(16.dp),
+                    .width(if (isCompact) 50.dp else 58.dp)
+                    .height(if (isCompact) 50.dp else 58.dp)
+                    .background(ImageProvider(R.drawable.bg_widget_3d))
+                    .padding(end = 2.dp, bottom = 2.dp),
                 Alignment.CenterVertically,
                 Alignment.CenterHorizontally
             ) {
