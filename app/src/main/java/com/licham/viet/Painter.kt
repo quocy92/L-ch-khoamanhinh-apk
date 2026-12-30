@@ -3,7 +3,9 @@ package com.licham.viet
 import android.content.Context
 import android.graphics.*
 import java.time.LocalDate
+import kotlin.math.cos
 import kotlin.math.max
+import kotlin.math.sin
 
 class Palette(val name: String, val head: Int, val deep: Int, val paper: Int)
 
@@ -48,15 +50,26 @@ object Painter {
         drawText(s, x, y, p)
     }
 
+    private fun drawBlossom(c: Canvas, cx: Float, cy: Float, radius: Float, petalColor: Int) {
+        val p = paint(petalColor)
+        for (i in 0 until 5) {
+            val angle = Math.toRadians((i * 72 - 90).toDouble())
+            val px = cx + (cos(angle) * radius * 0.85).toFloat()
+            val py = cy + (sin(angle) * radius * 0.85).toFloat()
+            c.drawCircle(px, py, radius * 0.55f, p)
+        }
+        c.drawCircle(cx, cy, radius * 0.32f, paint(0xCCB71C1C.toInt()))
+    }
+
     /** Một tờ lịch đơn lẻ, tỉ lệ rộng:cao = 5:6. */
-    fun sheet(context: Context, d: LocalDate, width: Int): Bitmap {
+    fun sheet(context: Context, d: LocalDate, width: Int, flatBottom: Boolean = false): Bitmap {
         val store = Store(context)
         val bmp = Bitmap.createBitmap(width, width * 6 / 5, Bitmap.Config.ARGB_8888)
-        drawSheet(Canvas(bmp), store, d, RectF(0f, 0f, width.toFloat(), bmp.height.toFloat()))
+        drawSheet(Canvas(bmp), store, d, RectF(0f, 0f, width.toFloat(), bmp.height.toFloat()), flatBottom = flatBottom)
         return bmp
     }
 
-    private fun drawSheet(c: Canvas, store: Store, d: LocalDate, r: RectF, clear: Boolean = false) {
+    private fun drawSheet(c: Canvas, store: Store, d: LocalDate, r: RectF, clear: Boolean = false, flatBottom: Boolean = false) {
         val pal = PALETTES[store.theme.coerceIn(PALETTES.indices)]
         val w = r.width()
         val h = r.height()
@@ -74,9 +87,32 @@ object Painter {
                 strokeWidth = w * 0.004f
             })
         } else {
-            c.drawRoundRect(r, round, round, paint(pal.head))
-            c.drawRoundRect(RectF(r.left, y(0.1f), r.right, r.bottom), round, round, paint(pal.paper))
-            c.drawRect(r.left, y(0.1f), r.right, y(0.14f), paint(pal.paper))
+            if (flatBottom) {
+                c.drawRect(r.left, y(0.05f), r.right, r.bottom, paint(pal.paper))
+                c.drawRoundRect(RectF(r.left, r.top, r.right, y(0.14f)), round, round, paint(pal.head))
+                c.drawRect(r.left, y(0.1f), r.right, y(0.14f), paint(pal.paper))
+            } else {
+                c.drawRoundRect(r, round, round, paint(pal.head))
+                c.drawRoundRect(RectF(r.left, y(0.1f), r.right, r.bottom), round, round, paint(pal.paper))
+                c.drawRect(r.left, y(0.1f), r.right, y(0.14f), paint(pal.paper))
+            }
+
+            // Chỉ vàng kim & hoa văn Tết chìm nhẹ trên tờ lịch
+            val goldLine = paint(0x66D4AF37).apply {
+                style = Paint.Style.STROKE
+                strokeWidth = w * 0.005f
+            }
+            c.drawLine(r.left + w * 0.03f, y(0.102f), r.right - w * 0.03f, y(0.102f), goldLine)
+
+            val watermark = paint(0x14D4AF37).apply {
+                style = Paint.Style.STROKE
+                strokeWidth = w * 0.012f
+            }
+            c.drawCircle(x, y(0.32f), w * 0.23f, watermark)
+            c.drawCircle(x, y(0.32f), w * 0.19f, watermark.apply { strokeWidth = w * 0.004f })
+
+            drawBlossom(c, r.left + w * 0.08f, y(0.155f), w * 0.018f, 0x99FBC02D.toInt())
+            drawBlossom(c, r.right - w * 0.08f, y(0.155f), w * 0.018f, 0x99FBC02D.toInt())
         }
         t("THÁNG ${d.monthValue}  •  ${d.year}", x, y(0.068f), w * 0.05f, Color.WHITE, bold = true)
 
@@ -133,9 +169,18 @@ object Painter {
             store.background == 2 -> c.drawColor(store.color)
             store.background == 1 -> gradient(pal.head, pal.deep)
             else -> {
-                gradient(0xFFB71C1C.toInt(), 0xFF4A0808.toInt())
-                val dot = paint(0x44E9C46A)
-                for (i in 0 until 40) c.drawCircle((i * 397 % w).toFloat(), (i * 911 % h).toFloat(), w * 0.006f, dot)
+                gradient(0xFFC62828.toInt(), 0xFF5A0707.toInt())
+                val glowY = if (store.center) h * 0.25f else h * 0.35f
+                c.drawCircle(w / 2f, glowY, w * 0.42f, Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                    shader = RadialGradient(w / 2f, glowY, w * 0.42f, 0x55FFD54F, 0x00FFD54F, Shader.TileMode.CLAMP)
+                })
+                val dot = paint(0x55FFE082)
+                for (i in 0 until 35) {
+                    val bx = (i * 397 % w).toFloat()
+                    val by = (i * 911 % h).toFloat()
+                    if (i % 4 == 0) drawBlossom(c, bx, by, w * 0.014f, 0x66FFD54F)
+                    else c.drawCircle(bx, by, w * 0.005f, dot)
+                }
             }
         }
 
