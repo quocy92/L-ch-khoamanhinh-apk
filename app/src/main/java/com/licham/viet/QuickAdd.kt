@@ -1,5 +1,6 @@
 package com.licham.viet
 
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.focus.focusRequester
@@ -112,7 +113,7 @@ fun QuickAdd(onClose: () -> Unit, onSave: (Event) -> Unit) {
                     Toast.makeText(context, "Máy chưa có nhận dạng giọng nói.", Toast.LENGTH_SHORT).show()
                 }
             }, Modifier.size(46.dp), shape = CircleShape, contentPadding = PaddingValues(0.dp)) {
-                Text("🎤", fontSize = 18.sp)
+                Icon(painterResource(R.drawable.ic_mic), "Nói", Modifier.size(22.dp), tint = Color.Black)
             }
         }
         if (parsed) {
