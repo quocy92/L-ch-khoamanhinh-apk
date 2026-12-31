@@ -48,7 +48,42 @@ class MainActivity : ComponentActivity() {
         }
     }
 }
+data class LaunchableApp(val label: String, val packageName: String)
 
+fun loadLaunchableApps(context: Context): List<LaunchableApp> {
+    val intent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
+    val pm = context.packageManager
+    return pm.queryIntentActivities(intent, 0)
+        .mapNotNull { info ->
+            val pkg = info.activityInfo?.packageName ?: return@mapNotNull null
+            if (pkg == context.packageName) return@mapNotNull null
+            LaunchableApp(
+                label = info.loadLabel(pm).toString(),
+                packageName = pkg
+            )
+        }
+        .distinctBy { it.packageName }
+        .sortedBy { it.label.lowercase() }
+}
+
+fun showWeatherTargetAppDialog(context: Context, appWidgetId: Int, onChanged: (String?) -> Unit = {}) {
+    val apps = loadLaunchableApps(context)
+    val items = arrayOf("Mặc định (Lịch Việt)") + apps.map { "${it.label} (${it.packageName})" }.toTypedArray()
+    val currentPkg = ReceiverWeather.getTargetAppPackage(context, appWidgetId)
+    val checkedIndex = if (currentPkg == null) 0 else (apps.indexOfFirst { it.packageName == currentPkg } + 1).coerceAtLeast(0)
+
+    android.app.AlertDialog.Builder(context)
+        .setTitle("Chọn app khi chạm widget thời tiết")
+        .setSingleChoiceItems(items, checkedIndex) { dialog, which ->
+            val chosenPkg = if (which == 0) null else apps[which - 1].packageName
+            ReceiverWeather.setTargetAppPackage(context, appWidgetId, chosenPkg)
+            ReceiverWeather.updateAppWidget(context, AppWidgetManager.getInstance(context), appWidgetId)
+            onChanged(chosenPkg)
+            dialog.dismiss()
+        }
+        .setNegativeButton("Đóng", null)
+        .show()
+}
 @Composable
 fun App() {
     val context = LocalContext.current
