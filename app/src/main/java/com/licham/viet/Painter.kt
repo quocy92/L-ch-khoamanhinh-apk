@@ -19,13 +19,17 @@ val PALETTES = listOf(
 )
 val TEMPLATES = listOf("Cổ điển", "Âm lịch lớn")
 val ZODIAC = "Tý Sửu Dần Mão Thìn Tỵ Ngọ Mùi Thân Dậu Tuất Hợi".split(" ")
-val ZODIAC_ART = intArrayOf(R.drawable.giap_0, R.drawable.giap_1, R.drawable.giap_2, R.drawable.giap_3,
-    R.drawable.giap_4, R.drawable.giap_5, R.drawable.giap_6, R.drawable.giap_7, R.drawable.giap_8,
-    R.drawable.giap_9, R.drawable.giap_10, R.drawable.giap_11)
+val ZODIAC_ART = intArrayOf(
+    R.drawable.giap_0, R.drawable.giap_1, R.drawable.giap_2, R.drawable.giap_3,
+    R.drawable.giap_4, R.drawable.giap_5, R.drawable.giap_6, R.drawable.giap_7,
+    R.drawable.giap_8, R.drawable.giap_9, R.drawable.giap_10, R.drawable.giap_11
+)
 
-private val QUOTES = listOf("Thất bại là mẹ thành công.", "Chị ngã em nâng.", "Có công mài sắt, có ngày nên kim.",
+private val QUOTES = listOf(
+    "Thất bại là mẹ thành công.", "Chị ngã em nâng.", "Có công mài sắt, có ngày nên kim.",
     "Ăn quả nhớ kẻ trồng cây.", "Một cây làm chẳng nên non.", "Đi một ngày đàng, học một sàng khôn.",
-    "Lá lành đùm lá rách.", "Uống nước nhớ nguồn.", "Kiến tha lâu cũng đầy tổ.", "Học thầy không tày học bạn.")
+    "Lá lành đùm lá rách.", "Uống nước nhớ nguồn.", "Kiến tha lâu cũng đầy tổ.", "Học thầy không tày học bạn."
+)
 private const val GOLD = 0xFFE9C46A.toInt()
 private const val INK = 0xFF111827.toInt()
 private const val MUTED = 0xFF6B7280.toInt()
@@ -74,7 +78,10 @@ object Painter {
         val rect = RectF(cx - radius, bodyTop, cx + radius, bodyBottom)
 
         c.drawOval(rect, Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            shader = RadialGradient(cx, rect.centerY(), radius * 1.2f, 0xFFFF5252.toInt(), 0xFF8E0000.toInt(), Shader.TileMode.CLAMP)
+            shader = RadialGradient(
+                cx, rect.centerY(), radius * 1.2f,
+                0xFFFF5252.toInt(), 0xFF8E0000.toInt(), Shader.TileMode.CLAMP
+            )
         })
         val ribPaint = paint(0x88FFD54F.toInt()).apply {
             style = Paint.Style.STROKE
@@ -177,7 +184,7 @@ object Painter {
             c.drawRoundRect(fullRect, round, round, paint(pal.paper))
             c.drawRoundRect(fullRect, round, round, paint(BORDER_GRAY).apply {
                 style = Paint.Style.STROKE
-                strokeWidth = w * 0.003f         
+                strokeWidth = w * 0.003f
             })
         }
 
@@ -206,11 +213,13 @@ object Painter {
             c.drawLine(r.left + w * 0.07f, y(0.578f), r.right - w * 0.07f, y(0.578f), paint(BORDER_GRAY).apply {
                 strokeWidth = w * 0.0025f
             })
-            val pillW = w * 0.25f
-            val pillH = h * 0.17f
-            val pillRect = RectF(x - pillW / 2, y(0.602f), x + pillW / 2, y(0.602f) + pillH)
-            val tintBg = (pal.head and 0x00FFFFFF) or 0x12000000
-            c.drawRoundRect(pillRect, pillW * 0.22f, pillW * 0.22f, paint(tintBg))
+            if (!lunarBig) {
+                val pillW = w * 0.25f
+                val pillH = h * 0.17f
+                val pillRect = RectF(x - pillW / 2, y(0.602f), x + pillW / 2, y(0.602f) + pillH)
+                val tintBg = (pal.head and 0x00FFFFFF) or 0x12000000
+                c.drawRoundRect(pillRect, pillW * 0.22f, pillW * 0.22f, paint(tintBg))
+            }
         }
 
         val left = r.left + w * 0.18f
@@ -224,11 +233,13 @@ object Painter {
         t(if (full) "Tháng đủ" else "Tháng thiếu", left, y(0.696f), small, valColor, colW, true)
         t("Năm ${LunarCalendar.canChiYear(l)}", left, y(0.744f), small, subColor, colW)
 
-        t(if (lunarBig) "DƯƠNG" else "ÂM LỊCH", x, y(0.644f), w * 0.030f, pal.head, bold = true, spacing = 0.08f)
-        t(
-            if (lunarBig) "${d.dayOfMonth}/${d.monthValue}" else "${l.day}",
-            x, y(0.736f), w * 0.095f, pal.head, colW, true
-        )
+        if (lunarBig) {
+            t("DƯƠNG LỊCH", x, y(0.644f), w * 0.028f, MUTED, colW, bold = true, spacing = 0.06f)
+            t("${d.dayOfMonth}/${d.monthValue}", x, y(0.736f), w * 0.072f, pal.head, colW, bold = true)
+        } else {
+            t("ÂM LỊCH", x, y(0.644f), w * 0.030f, pal.head, colW, bold = true, spacing = 0.08f)
+            t("${l.day}", x, y(0.736f), w * 0.095f, pal.head, colW, true)
+        }
 
         t("Ngày ${LunarCalendar.canChiDay(d)}", right, y(0.648f), small, subColor, colW)
         t("Tháng ${LunarCalendar.canChiMonth(l)}", right, y(0.696f), small, subColor, colW)
@@ -344,12 +355,22 @@ object Painter {
             }
             listOf(rect.left + sheetW * 0.26f, rect.right - sheetW * 0.26f).forEachIndexed { i, cx ->
                 val color = if (i == 0) Color.WHITE else GOLD
-                c.text(if (i == 0) "DƯƠNG LỊCH" else "ÂM LỊCH", cx, top + sheetH * 0.2f, w * 0.028f, color, shadow = true, spacing = 0.08f)
-                c.text("${if (i == 0) d.dayOfMonth else l.day}", cx, top + sheetH * 0.55f, w * 0.14f, color, bold = true, shadow = true)
-                c.text("Tháng ${if (i == 0) "${d.monthValue}" else l.text.substringAfter('/')}",
-                    cx, top + sheetH * 0.72f, w * 0.035f, color, bold = true, shadow = true)
-                c.text(if (i == 0) weekday(d) else "Năm ${LunarCalendar.canChiYear(l)}",
-                    cx, top + sheetH * 0.87f, w * 0.03f, color, sheetW * 0.45f, shadow = true)
+                c.text(
+                    if (i == 0) "DƯƠNG LỊCH" else "ÂM LỊCH",
+                    cx, top + sheetH * 0.2f, w * 0.028f, color, shadow = true, spacing = 0.08f
+                )
+                c.text(
+                    "${if (i == 0) d.dayOfMonth else l.day}",
+                    cx, top + sheetH * 0.55f, w * 0.14f, color, bold = true, shadow = true
+                )
+                c.text(
+                    "Tháng ${if (i == 0) "${d.monthValue}" else l.text.substringAfter('/')}",
+                    cx, top + sheetH * 0.72f, w * 0.035f, color, bold = true, shadow = true
+                )
+                c.text(
+                    if (i == 0) weekday(d) else "Năm ${LunarCalendar.canChiYear(l)}",
+                    cx, top + sheetH * 0.87f, w * 0.03f, color, sheetW * 0.45f, shadow = true
+                )
             }
             c.drawRect(x - 1, top + sheetH * 0.15f, x + 1, top + sheetH * 0.85f, paint(0x66FFFFFF))
         }
