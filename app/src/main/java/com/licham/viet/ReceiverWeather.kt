@@ -2,14 +2,15 @@ package com.licham.viet
 
 import android.Manifest
 import android.app.PendingIntent
-import android.content.BroadcastReceiver
-import android.content.pm.PackageManager
-import android.location.Geocoder
-import android.location.LocationManager
 import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProvider
+import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
+import android.graphics.Color
+import android.location.Geocoder
+import android.location.LocationManager
 import android.os.Bundle
 import android.view.View
 import android.widget.RemoteViews
@@ -17,7 +18,9 @@ import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URL
 import java.text.SimpleDateFormat
+import java.util.Calendar
 import java.util.Locale
+import java.util.TimeZone
 import java.util.concurrent.Executors
 
 data class DailyForecastItem(
@@ -39,7 +42,6 @@ data class WeatherSnapshot(
 class ReceiverWeather : AppWidgetProvider() {
 
     override fun onUpdate(context: Context, appWidgetManager: AppWidgetManager, appWidgetIds: IntArray) {
-        // Chỉ gọi goAsync một lần, trả kết quả khi widget cuối cùng tải xong
         val pending = goAsync()
         if (appWidgetIds.isEmpty()) pending?.finish()
         appWidgetIds.forEachIndexed { i, id ->
@@ -56,9 +58,43 @@ class ReceiverWeather : AppWidgetProvider() {
     companion object {
         private val executor = Executors.newSingleThreadExecutor()
         private const val PREFS_NAME = "lich_viet_weather_prefs"
+        private const val PREFS_TARGET_APP = "lich_viet_weather_target_app"
 
-        fun updateAppWidget(context: Context, appWidgetManager: AppWidgetManager, appWidgetId: Int,
-                            pending: BroadcastReceiver.PendingResult? = null) {
+        fun setTargetAppPackage(context: Context, appWidgetId: Int, packageName: String?) {
+            context.getSharedPreferences(PREFS_TARGET_APP, Context.MODE_PRIVATE).edit().apply {
+                if (packageName.isNullOrBlank()) remove("pkg_$appWidgetId")
+                else putString("pkg_$appWidgetId", packageName)
+                apply()
+            }
+        }
+
+        fun getTargetAppPackage(context: Context, appWidgetId: Int): String? =
+            context.getSharedPreferences(PREFS_TARGET_APP, Context.MODE_PRIVATE)
+                .getString("pkg_$appWidgetId", null)
+
+        private fun buildWeatherClickPendingIntent(context: Context, appWidgetId: Int): PendingIntent {
+            val targetPkg = getTargetAppPackage(context, appWidgetId)
+            val launchIntent = targetPkg?.let { context.packageManager.getLaunchIntentForPackage(it) }
+            val finalIntent = launchIntent?.apply {
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            } ?: Intent(context, MainActivity::class.java).apply {
+                flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+                putExtra("open_tab", 2)
+            }
+            return PendingIntent.getActivity(
+                context,
+                appWidgetId,
+                finalIntent,
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            )
+        }
+
+        fun updateAppWidget(
+            context: Context,
+            appWidgetManager: AppWidgetManager,
+            appWidgetId: Int,
+            pending: BroadcastReceiver.PendingResult? = null
+        ) {
             val options = appWidgetManager.getAppWidgetOptions(appWidgetId)
             val minWidth = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 180)
             val isWide = minWidth >= 220
@@ -71,19 +107,21 @@ class ReceiverWeather : AppWidgetProvider() {
                     saveLocation(context)
                     val fresh = fetchWeatherOpenMeteo(context) ?: return@execute
                     saveCachedWeather(context, fresh)
-                    appWidgetManager.updateAppWidget(appWidgetId,
-                        buildRemoteViews(context, appWidgetId, fresh, isWide))
+                    appWidgetManager.updateAppWidget(
+                        appWidgetId,
+                        buildRemoteViews(context, appWidgetId, fresh, isWide)
+                    )
                 } finally {
                     pending?.finish()
                 }
             }
         }
 
-        /** Lưu vị trí gần nhất nếu đã được cấp quyền; không có thì giữ vị trí cũ (mặc định Hà Tĩnh). */
         @Suppress("DEPRECATION")
         private fun saveLocation(context: Context) {
             if (context.checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) !=
-                PackageManager.PERMISSION_GRANTED) return
+                PackageManager.PERMISSION_GRANTED
+            ) return
             runCatching {
                 val manager = context.getSystemService(LocationManager::class.java)
                 val loc = manager.getProviders(true).mapNotNull { manager.getLastKnownLocation(it) }
@@ -109,7 +147,6 @@ class ReceiverWeather : AppWidgetProvider() {
             views.setTextViewText(R.id.tv_weather_desc, data.condition)
             views.setTextViewText(R.id.tv_weather_minmax, "C:${data.maxTemp} T:${data.minTemp}")
 
-            // Widget hẹp hiện 3 ngày, widget rộng hiện đủ 6 ngày
             val count = minOf(data.dailyForecast.size, if (isWide) 6 else 3)
             views.setViewVisibility(R.id.weather_forecast_row, if (count > 0) View.VISIBLE else View.GONE)
             val slots = listOf(
@@ -124,21 +161,23 @@ class ReceiverWeather : AppWidgetProvider() {
                 views.setViewVisibility(column, if (i < count) View.VISIBLE else View.GONE)
                 if (i < count) {
                     val item = data.dailyForecast[i]
-                    views.setTextViewText(label, item.dayLabel)
+                    val labelText = if (i == 0) "Hôm nay" else item.dayLabel
+                    views.setTextViewText(label, labelText)
                     views.setImageViewResource(icon, item.iconRes)
                     views.setTextViewText(temp, item.temp)
+                    if (i == 0) {
+                        views.setTextColor(label, Color.parseColor("#B91C1C"))
+                        views.setTextColor(temp, Color.parseColor("#111827"))
+                        views.setInt(column, "setBackgroundResource", R.drawable.bg_pill_outline)
+                    } else {
+                        views.setTextColor(label, Color.parseColor("#6B7280"))
+                        views.setTextColor(temp, Color.parseColor("#111827"))
+                        views.setInt(column, "setBackgroundResource", 0)
+                    }
                 }
             }
 
-            val intent = Intent(context, MainActivity::class.java).apply {
-                flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
-                putExtra("open_tab", 2)
-            }
-            val pi = PendingIntent.getActivity(
-                context, appWidgetId, intent,
-                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-            )
-            views.setOnClickPendingIntent(R.id.weather_widget_root, pi)
+            views.setOnClickPendingIntent(R.id.weather_widget_root, buildWeatherClickPendingIntent(context, appWidgetId))
             return views
         }
 
@@ -173,19 +212,20 @@ class ReceiverWeather : AppWidgetProvider() {
                 val maxArr = daily.getJSONArray("temperature_2m_max")
                 val minArr = daily.getJSONArray("temperature_2m_min")
 
-                val parser = SimpleDateFormat("yyyy-MM-dd", Locale.US)
-                val cal = java.util.Calendar.getInstance()
+                val tz = TimeZone.getTimeZone("Asia/Bangkok")
+                val parser = SimpleDateFormat("yyyy-MM-dd", Locale.US).apply { timeZone = tz }
+                val cal = Calendar.getInstance(tz)
                 val items = mutableListOf<DailyForecastItem>()
                 for (i in 0 until minOf(6, dates.length())) {
                     val d = parser.parse(dates.getString(i))
                     if (d != null) cal.time = d
-                    val dayLabel = when (cal.get(java.util.Calendar.DAY_OF_WEEK)) {
-                        java.util.Calendar.MONDAY -> "T2"
-                        java.util.Calendar.TUESDAY -> "T3"
-                        java.util.Calendar.WEDNESDAY -> "T4"
-                        java.util.Calendar.THURSDAY -> "T5"
-                        java.util.Calendar.FRIDAY -> "T6"
-                        java.util.Calendar.SATURDAY -> "T7"
+                    val dayLabel = if (i == 0) "Hôm nay" else when (cal.get(Calendar.DAY_OF_WEEK)) {
+                        Calendar.MONDAY -> "T2"
+                        Calendar.TUESDAY -> "T3"
+                        Calendar.WEDNESDAY -> "T4"
+                        Calendar.THURSDAY -> "T5"
+                        Calendar.FRIDAY -> "T6"
+                        Calendar.SATURDAY -> "T7"
                         else -> "CN"
                     }
                     items.add(
@@ -247,6 +287,7 @@ class ReceiverWeather : AppWidgetProvider() {
 
         private fun loadCachedWeather(context: Context): WeatherSnapshot {
             val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            val rawDays = prefs.getString("cached_days", "").orEmpty()
             return WeatherSnapshot(
                 city = prefs.getString("cached_city", prefs.getString("city", "Hà Tĩnh") ?: "Hà Tĩnh") ?: "Hà Tĩnh",
                 temp = prefs.getString("cached_temp", "--") ?: "--",
@@ -254,7 +295,7 @@ class ReceiverWeather : AppWidgetProvider() {
                 iconRes = prefs.getInt("cached_icon", R.drawable.ic_weather_cloud_sun),
                 maxTemp = prefs.getString("cached_max", "--") ?: "--",
                 minTemp = prefs.getString("cached_min", "--") ?: "--",
-                dailyForecast = prefs.getString("cached_days", "")!!.split(";").mapNotNull {
+                dailyForecast = if (rawDays.isBlank()) emptyList() else rawDays.split(";").mapNotNull {
                     val p = it.split(",")
                     if (p.size == 3) DailyForecastItem(p[0], p[1].toIntOrNull() ?: R.drawable.ic_weather_cloud, p[2])
                     else null
