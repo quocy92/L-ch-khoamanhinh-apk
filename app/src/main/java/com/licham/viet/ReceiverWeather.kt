@@ -96,6 +96,25 @@ class ReceiverWeather : AppWidgetProvider() {
             )
             ids.forEach { updateAppWidget(context, manager, it) }
         }
+        fun buildWeatherClickPendingIntent(
+            context: Context, appWidgetId: Int): PendingIntent {
+            val targetPkg = ReceiverWeather.getTargetAppPackage(context, appWidgetId)
+            val launchIntent = targetPkg
+                ?.let { context.packageManager.getLaunchIntentForPackage(it) }
+                ?.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+                ?: Intent(context, MainActivity::class.java).apply {
+                    putExtra("open_tab", 2)
+                    putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, appWidgetId)
+                    flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+                }
+        
+            return PendingIntent.getActivity(
+                context,
+                appWidgetId,
+                launchIntent,
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            )
+        }
 
         fun updateAppWidget(
             context: Context,
