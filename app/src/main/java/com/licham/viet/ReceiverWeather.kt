@@ -297,6 +297,7 @@ class ReceiverWeather : AppWidgetProvider() {
             views.setTextViewText(R.id.tv_weather_city, cleanCityName(data.city))
             views.setTextViewText(R.id.tv_weather_temp, data.temp)
             views.setTextViewText(R.id.tv_weather_desc, data.condition)
+            views.setTextColor(R.id.tv_weather_desc, Color.parseColor("#000000"))
             views.setTextViewText(R.id.tv_weather_minmax, "C:${data.maxTemp} T:${data.minTemp}")
 
             val count = minOf(data.dailyForecast.size, if (isWide) 6 else 3)
