@@ -42,7 +42,6 @@ class ReceiverBankQr : AppWidgetProvider() {
         private const val PREFS_NAME = "lich_viet_bank_qr_prefs"
         private const val QR_FRAME_FILE = "bank_qr_framed.png"
 
-        /** Đọc ảnh từ album, thu nhỏ ảnh quá lớn để không tràn bộ nhớ. */
         fun decodeBitmapFromUri(context: Context, uri: Uri): Bitmap? = try {
             val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
             context.contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, bounds) }
@@ -55,16 +54,12 @@ class ReceiverBankQr : AppWidgetProvider() {
             null
         }
 
-        /** Lưu mã QR đã dựng lại, nét và vừa khít khung. */
         fun saveQrBitmap(context: Context, bitmap: Bitmap) {
             FileOutputStream(File(context.filesDir, QR_FRAME_FILE)).use {
                 bitmap.compress(Bitmap.CompressFormat.PNG, 100, it)
             }
         }
 
-        /**
-         * Tự cắt vùng trung tâm vuông và dựng lại ảnh QR vừa khít khung (không giữ nguyên ảnh album).
-         */
         fun buildFramedQrBitmap(source: Bitmap, targetSize: Int = 320): Bitmap {
             val side = minOf(source.width, source.height)
             val left = (source.width - side) / 2
@@ -107,10 +102,23 @@ class ReceiverBankQr : AppWidgetProvider() {
         }
 
         fun saveConfig(context: Context, config: BankQrConfig) {
+            val cleanBank = config.bankCode.trim()
+            val cleanAcc = config.accountNumber.trim()
+            val parsedHolder = config.rawQrValue.takeIf { it.isNotBlank() }
+                ?.let { VietQr.parse(it)?.holder }
+                .orEmpty()
+            val resolvedHolder = config.accountHolder.trim().uppercase()
+                .ifBlank { parsedHolder }
+                .ifBlank { VietQr.HolderStore.lookup(context, cleanBank, cleanAcc) }
+
+            if (cleanAcc.isNotBlank() && resolvedHolder.isNotBlank()) {
+                VietQr.HolderStore.save(context, cleanBank, cleanAcc, resolvedHolder)
+            }
+
             context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).edit().apply {
-                putString("bank_code", config.bankCode.trim())
-                putString("account_number", config.accountNumber.trim())
-                putString("account_holder", config.accountHolder.trim().uppercase())
+                putString("bank_code", cleanBank)
+                putString("account_number", cleanAcc)
+                putString("account_holder", resolvedHolder)
                 putString("raw_qr", config.rawQrValue.trim())
                 apply()
             }
@@ -129,7 +137,6 @@ class ReceiverBankQr : AppWidgetProvider() {
             )
         }
 
-        /** Chưa có ảnh: hiện khung chữ, không vẽ mã giả dễ bị hiểu là mã thật. */
         private fun placeholder(size: Int = 320): Bitmap {
             val bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
             bitmap.eraseColor(Color.WHITE)
