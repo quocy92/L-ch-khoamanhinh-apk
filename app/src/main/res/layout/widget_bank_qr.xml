@@ -3,25 +3,23 @@
     android:id="@+id/qr_widget_root"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@drawable/bg_widget_flat_card"
+    android:background="@drawable/bg_widget_card_flat"
     android:gravity="center_vertical"
     android:orientation="horizontal"
-    android:padding="12dp">
+    android:padding="10dp">
 
     <ImageView
         android:id="@+id/iv_qr_code"
-        android:layout_width="112dp"
-        android:layout_height="112dp"
-        android:background="@drawable/bg_widget_flat_subcard"
+        android:layout_width="84dp"
+        android:layout_height="84dp"
         android:contentDescription="Mã QR ngân hàng"
-        android:padding="6dp"
         android:scaleType="fitCenter" />
 
     <LinearLayout
         android:id="@+id/qr_info_panel"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
-        android:layout_marginStart="12dp"
+        android:layout_marginStart="10dp"
         android:layout_weight="1"
         android:orientation="vertical">
 
@@ -29,21 +27,21 @@
             android:id="@+id/tv_qr_bank"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:ellipsize="end"
             android:maxLines="1"
-            android:text="QR Ngân hàng"
+            android:singleLine="true"
+            android:text="VCB"
             android:textColor="#B91C1C"
-            android:textSize="14sp"
+            android:textSize="13sp"
             android:textStyle="bold" />
 
         <TextView
             android:id="@+id/tv_qr_account"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginTop="3dp"
-            android:ellipsize="end"
+            android:layout_marginTop="2dp"
             android:maxLines="1"
-            android:text="Chưa cấu hình STK"
+            android:singleLine="true"
+            android:text="Chưa nhập STK"
             android:textColor="#111827"
             android:textSize="13sp"
             android:textStyle="bold" />
@@ -55,7 +53,8 @@
             android:layout_marginTop="2dp"
             android:ellipsize="end"
             android:maxLines="1"
-            android:text="Nhấn để thiết lập"
+            android:singleLine="true"
+            android:text="Chưa có tên chủ TK"
             android:textColor="#6B7280"
             android:textSize="11sp" />
     </LinearLayout>

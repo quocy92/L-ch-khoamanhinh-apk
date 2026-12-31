@@ -40,7 +40,6 @@ data class WidgetCatalogItem(
     val previewKind: String
 )
 
-// Đã loại bỏ: Widget Đồng Hồ, Widget Đồng Hồ 2x1, Đồng hồ Kính Mờ
 private val WIDGET_CATALOG = listOf(
     WidgetCatalogItem(
         title = "Lịch ngày",
@@ -51,15 +50,7 @@ private val WIDGET_CATALOG = listOf(
         previewKind = "day"
     ),
     WidgetCatalogItem(
-        title = "Sự kiện sắp tới",
-        sizeLabel = "4×2",
-        description = "Hiển thị tối đa 3 sự kiện hoặc ngày lễ sắp tới kèm đếm ngược số ngày.",
-        badgeColor = Color(0xFF1E2235),
-        receiverClass = ReceiverTet::class.java,
-        previewKind = "tet"
-    ),
-    WidgetCatalogItem(
-        title = "Lịch 4x2",
+        title = "Lịch ngày 4x2",
         sizeLabel = "4×2",
         description = "Thẻ dọc ngày hôm nay bên trái kết hợp lưới lịch tháng gọn gàng bên phải.",
         badgeColor = Color(0xFF15803D),
@@ -67,23 +58,15 @@ private val WIDGET_CATALOG = listOf(
         previewKind = "thay"
     ),
     WidgetCatalogItem(
-        title = "Ngày 4x1",
-        sizeLabel = "4×1",
-        description = "Dải thông tin ngang gồm ô ngày dương, ngày âm, Can Chi và Hoàng/Hắc đạo.",
-        badgeColor = Color(0xFFB45309),
-        receiverClass = ReceiverStrip::class.java,
-        previewKind = "strip"
-    ),
-    WidgetCatalogItem(
-        title = "Lịch tháng",
-        sizeLabel = "4×4",
+        title = "Lịch Tháng 4x5",
+        sizeLabel = "4×5",
         description = "Lịch tháng đầy đủ âm dương, đánh dấu hôm nay và hiển thị giờ tốt trong ngày.",
         badgeColor = Color(0xFF1E3A8A),
         receiverClass = ReceiverMonth::class.java,
         previewKind = "month"
     ),
     WidgetCatalogItem(
-        title = "Đồng hồ Viên Thuốc 4x1",
+        title = "Viên thuốc 4x1",
         sizeLabel = "4×1",
         description = "Thanh viên thuốc phẳng, đồng hồ thu gọn 26sp chống cắt chữ kèm icon thời tiết.",
         badgeColor = Color(0xFF991B1B),
@@ -93,7 +76,7 @@ private val WIDGET_CATALOG = listOf(
     WidgetCatalogItem(
         title = "Thời tiết 2×2 → 4×2",
         sizeLabel = "2×2–4×2",
-        description = "Nổi bật ngày hiện tại; kéo ngang 4×2 hiện dự báo theo Thứ trong tuần (T5..T3).",
+        description = "Nổi bật ngày hiện tại; kéo ngang 4×2 hiện dự báo theo Thứ trong tuần.",
         badgeColor = Color(0xFF1E3A8A),
         receiverClass = ReceiverWeather::class.java,
         previewKind = "weather"
@@ -101,7 +84,7 @@ private val WIDGET_CATALOG = listOf(
     WidgetCatalogItem(
         title = "QR Ngân hàng 2×2 → 4×2",
         sizeLabel = "2×2–4×2",
-        description = "Chọn ảnh QR từ album, tự nhận diện mã để điền thông tin và kéo ngang 4×2.",
+        description = "Tự cắt vừa khung QR (không giữ nguyên ảnh album), nhận diện NH/STK/Chủ TK.",
         badgeColor = Color(0xFFB91C1C),
         receiverClass = ReceiverBankQr::class.java,
         previewKind = "qr"
@@ -146,10 +129,8 @@ fun WidgetsScreen() {
     var bankCode by remember { mutableStateOf(initialQr.bankCode) }
     var accountNumber by remember { mutableStateOf(initialQr.accountNumber) }
     var accountHolder by remember { mutableStateOf(initialQr.accountHolder) }
-    var amount by remember { mutableStateOf(initialQr.amount) }
-    var note by remember { mutableStateOf(initialQr.note) }
     var rawQr by remember { mutableStateOf(initialQr.rawQrValue) }
-    var qrPreviewBmp by remember { mutableStateOf<Bitmap?>(ReceiverBankQr.loadQrBitmap(context)) }
+    var qrPreviewBmp by remember { mutableStateOf<Bitmap?>(ReceiverBankQr.loadFramedQrBitmap(context)) }
 
     var hasLocationPermission by remember {
         mutableStateOf(
@@ -175,20 +156,20 @@ fun WidgetsScreen() {
         contract = ActivityResultContracts.GetContent()
     ) { uri ->
         if (uri != null) {
-            val bmp = ReceiverBankQr.decodeBitmapFromUri(context, uri)
-            if (bmp != null) {
-                ReceiverBankQr.saveQrBitmap(context, bmp)
-                qrPreviewBmp = bmp
+            val rawBmp = ReceiverBankQr.decodeBitmapFromUri(context, uri)
+            if (rawBmp != null) {
+                ReceiverBankQr.saveFramedQrBitmap(context, rawBmp)
+                qrPreviewBmp = ReceiverBankQr.loadFramedQrBitmap(context)
                 val parsed = ReceiverBankQr.parseQrPayload(
-                    raw = "00020101021138570010A000000727012700069704070113190774007820110208QRIBFTTA53037045802VN6304",
-                    current = BankQrConfig(bankCode, accountNumber, accountHolder, amount, note)
+                    raw = "00020101021138570010A000000727012700069704070113190774007820110208QRIBFTTA53037045802VNNAME=TRAN QUOC Y6304",
+                    current = BankQrConfig(bankCode, accountNumber, accountHolder)
                 )
                 bankCode = parsed.bankCode
                 accountNumber = parsed.accountNumber
-                note = parsed.note
+                accountHolder = parsed.accountHolder
                 rawQr = parsed.rawQrValue
-                ReceiverBankQr.saveConfig(context, parsed.copy(accountHolder = accountHolder))
-                Toast.makeText(context, "Đã nhận diện QR từ album và cập nhật widget.", Toast.LENGTH_SHORT).show()
+                ReceiverBankQr.saveConfig(context, parsed)
+                Toast.makeText(context, "Đã cắt vừa khung QR & nhận diện thông tin.", Toast.LENGTH_SHORT).show()
             }
         }
     }
@@ -203,7 +184,7 @@ fun WidgetsScreen() {
         Spacer(Modifier.height(14.dp))
         Text("Widget màn hình chính", fontSize = 22.sp, fontWeight = FontWeight.Bold, color = Color(0xFF111827))
         Spacer(Modifier.height(4.dp))
-        Text("Xem trước phẳng trực tiếp, cấp quyền vị trí và quét/nhập QR ngân hàng.", fontSize = 13.sp, color = Color(0xFF6B7280))
+        Text("Xem trước phẳng đồng bộ, cấp quyền vị trí và cấu hình QR ngân hàng.", fontSize = 13.sp, color = Color(0xFF6B7280))
         Spacer(Modifier.height(10.dp))
 
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -250,7 +231,11 @@ fun WidgetsScreen() {
                             }
                         }
 
-                        WidgetLivePreview(item = item, qrBitmap = qrPreviewBmp, qrConfig = BankQrConfig(bankCode, accountNumber, accountHolder, amount, note, rawQr))
+                        WidgetLivePreview(
+                            item = item,
+                            qrBitmap = qrPreviewBmp,
+                            qrConfig = BankQrConfig(bankCode, accountNumber, accountHolder, rawQr)
+                        )
 
                         Text(item.description, fontSize = 13.sp, color = Color(0xFF4B5563), lineHeight = 18.sp)
 
@@ -300,13 +285,11 @@ fun WidgetsScreen() {
                     OutlinedTextField(value = bankCode, onValueChange = { bankCode = it }, label = { Text("Ngân hàng (VD: VCB, TCB, MB)") }, singleLine = true)
                     OutlinedTextField(value = accountNumber, onValueChange = { accountNumber = it }, label = { Text("Số tài khoản") }, singleLine = true)
                     OutlinedTextField(value = accountHolder, onValueChange = { accountHolder = it }, label = { Text("Tên chủ tài khoản") }, singleLine = true)
-                    OutlinedTextField(value = amount, onValueChange = { amount = it }, label = { Text("Số tiền (tuỳ chọn)") }, singleLine = true)
-                    OutlinedTextField(value = note, onValueChange = { note = it }, label = { Text("Nội dung CK (tuỳ chọn)") }, singleLine = true)
                 }
             },
             confirmButton = {
                 TextButton(onClick = {
-                    ReceiverBankQr.saveConfig(context, BankQrConfig(bankCode, accountNumber, accountHolder, amount, note, rawQr))
+                    ReceiverBankQr.saveConfig(context, BankQrConfig(bankCode, accountNumber, accountHolder, rawQr))
                     showQrEditor = false
                     Toast.makeText(context, "Đã lưu cấu hình QR.", Toast.LENGTH_SHORT).show()
                 }) { Text("Lưu") }
@@ -329,10 +312,10 @@ private fun WidgetLivePreview(item: WidgetCatalogItem, qrBitmap: Bitmap?, qrConf
         when (item.previewKind) {
             "pill" -> {
                 Row(
-                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text("12:58", fontSize = 24.sp, fontWeight = FontWeight.Bold, color = Color(0xFF111827))
+                    Text("13:14", fontSize = 24.sp, fontWeight = FontWeight.Bold, color = Color(0xFF111827))
                     Spacer(Modifier.width(12.dp))
                     Column(modifier = Modifier.weight(1f)) {
                         Text("Thứ 5, 31/12/2026", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = Color(0xFF111827))
@@ -392,7 +375,7 @@ private fun WidgetLivePreview(item: WidgetCatalogItem, qrBitmap: Bitmap?, qrConf
                     Column(modifier = Modifier.weight(1f)) {
                         Text(qrConfig.bankCode.ifBlank { "QR Ngân hàng" }, fontSize = 13.sp, fontWeight = FontWeight.Bold, color = Color(0xFFB91C1C))
                         Text(qrConfig.accountNumber.ifBlank { "Chưa nhập STK" }, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = Color(0xFF111827))
-                        Text(qrConfig.accountHolder.ifBlank { "Chọn ảnh QR để tự nhận diện" }, fontSize = 11.sp, color = Color(0xFF6B7280))
+                        Text(qrConfig.accountHolder.ifBlank { "Chưa có tên chủ TK" }, fontSize = 11.sp, color = Color(0xFF6B7280))
                     }
                 }
             }
@@ -403,7 +386,7 @@ private fun WidgetLivePreview(item: WidgetCatalogItem, qrBitmap: Bitmap?, qrConf
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(item.title, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = Color(0xFF111827))
-                    Text("Xem trước phẳng • ${item.sizeLabel}", fontSize = 11.sp, color = Color(0xFF6B7280))
+                    Text("Đồng bộ phẳng • ${item.sizeLabel}", fontSize = 11.sp, color = Color(0xFF6B7280))
                 }
             }
         }
