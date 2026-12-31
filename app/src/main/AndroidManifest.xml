@@ -4,7 +4,7 @@
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
     <uses-permission android:name="android.permission.SET_WALLPAPER" />
-    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />   
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
@@ -56,22 +56,27 @@
             <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_tet" />
         </receiver>
-                        
+
+        <receiver android:name=".ReceiverClock" android:exported="true" android:label="Widget Đồng Hồ">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_dongho" />
+        </receiver>
+
         <receiver android:name=".ReceiverThay" android:exported="true" android:label="Lịch 4x2">
             <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_thay" />
         </receiver>
-        
+
         <receiver android:name=".ReceiverMonth" android:exported="true" android:label="Lịch tháng">
             <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_thang" />
-        </receiver>   
-          
+        </receiver>
+
         <receiver android:name=".ReceiverClockPill" android:exported="true" android:label="Đồng hồ Viên Thuốc 4x1">
             <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_clock_pill" />
         </receiver>
-        
+
         <receiver
             android:name=".ReceiverWeather"
             android:exported="true">
@@ -82,7 +87,7 @@
                 android:name="android.appwidget.provider"
                 android:resource="@xml/widget_weather_info" />
         </receiver>
-        
+
         <receiver
             android:name=".ReceiverBankQr"
             android:exported="true">
@@ -96,3 +101,320 @@
 
     </application>
 </manifest>
+```[cite: 8]
+
+---
+
+### 2. `app/src/main/res/layout/widget_weather.xml`
+```xml
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/weather_widget_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/bg_widget_card_flat"
+    android:orientation="vertical"
+    android:padding="12dp">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:baselineAligned="false"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:gravity="start|center_vertical"
+            android:orientation="vertical">
+
+            <TextView
+                android:id="@+id/tv_weather_city"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:textColor="#6B7280"
+                android:textSize="12sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/tv_weather_temp"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:includeFontPadding="false"
+                android:maxLines="1"
+                android:textColor="#111827"
+                android:textSize="36sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/tv_weather_minmax"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:maxLines="1"
+                android:textColor="#374151"
+                android:textSize="11sp" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:gravity="end|center_vertical"
+            android:orientation="vertical">
+
+            <ImageView
+                android:id="@+id/iv_weather_current"
+                android:layout_width="42dp"
+                android:layout_height="42dp"
+                android:contentDescription="@null" />
+
+            <TextView
+                android:id="@+id/tv_weather_desc"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:textColor="#B91C1C"
+                android:textSize="13sp"
+                android:textStyle="bold" />
+        </LinearLayout>
+    </LinearLayout>
+
+    <LinearLayout
+        android:id="@+id/weather_forecast_row"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="10dp"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <LinearLayout
+            android:id="@+id/col_d0"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:background="@drawable/bg_pill_outline"
+            android:gravity="center"
+            android:orientation="vertical"
+            android:paddingVertical="4dp">
+
+            <TextView
+                android:id="@+id/tv_d0_label"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:maxLines="1"
+                android:textColor="#B91C1C"
+                android:textSize="11sp"
+                android:textStyle="bold" />
+
+            <ImageView
+                android:id="@+id/iv_d0_icon"
+                android:layout_width="22dp"
+                android:layout_height="22dp"
+                android:contentDescription="@null" />
+
+            <TextView
+                android:id="@+id/tv_d0_temp"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:maxLines="1"
+                android:textColor="#111827"
+                android:textSize="12sp"
+                android:textStyle="bold" />
+        </LinearLayout>
+
+        <LinearLayout android:id="@+id/col_d1" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:gravity="center" android:orientation="vertical" android:paddingVertical="4dp">
+            <TextView android:id="@+id/tv_d1_label" android:layout_width="wrap_content" android:layout_height="wrap_content" android:maxLines="1" android:textColor="#6B7280" android:textSize="11sp" />
+            <ImageView android:id="@+id/iv_d1_icon" android:layout_width="20dp" android:layout_height="20dp" android:contentDescription="@null" />
+            <TextView android:id="@+id/tv_d1_temp" android:layout_width="wrap_content" android:layout_height="wrap_content" android:maxLines="1" android:textColor="#111827" android:textSize="12sp" android:textStyle="bold" />
+        </LinearLayout>
+
+        <LinearLayout android:id="@+id/col_d2" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:gravity="center" android:orientation="vertical" android:paddingVertical="4dp">
+            <TextView android:id="@+id/tv_d2_label" android:layout_width="wrap_content" android:layout_height="wrap_content" android:maxLines="1" android:textColor="#6B7280" android:textSize="11sp" />
+            <ImageView android:id="@+id/iv_d2_icon" android:layout_width="20dp" android:layout_height="20dp" android:contentDescription="@null" />
+            <TextView android:id="@+id/tv_d2_temp" android:layout_width="wrap_content" android:layout_height="wrap_content" android:maxLines="1" android:textColor="#111827" android:textSize="12sp" android:textStyle="bold" />
+        </LinearLayout>
+
+        <LinearLayout android:id="@+id/col_d3" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:gravity="center" android:orientation="vertical" android:paddingVertical="4dp">
+            <TextView android:id="@+id/tv_d3_label" android:layout_width="wrap_content" android:layout_height="wrap_content" android:maxLines="1" android:textColor="#6B7280" android:textSize="11sp" />
+            <ImageView android:id="@+id/iv_d3_icon" android:layout_width="20dp" android:layout_height="20dp" android:contentDescription="@null" />
+            <TextView android:id="@+id/tv_d3_temp" android:layout_width="wrap_content" android:layout_height="wrap_content" android:maxLines="1" android:textColor="#111827" android:textSize="12sp" android:textStyle="bold" />
+        </LinearLayout>
+
+        <LinearLayout android:id="@+id/col_d4" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:gravity="center" android:orientation="vertical" android:paddingVertical="4dp">
+            <TextView android:id="@+id/tv_d4_label" android:layout_width="wrap_content" android:layout_height="wrap_content" android:maxLines="1" android:textColor="#6B7280" android:textSize="11sp" />
+            <ImageView android:id="@+id/iv_d4_icon" android:layout_width="20dp" android:layout_height="20dp" android:contentDescription="@null" />
+            <TextView android:id="@+id/tv_d4_temp" android:layout_width="wrap_content" android:layout_height="wrap_content" android:maxLines="1" android:textColor="#111827" android:textSize="12sp" android:textStyle="bold" />
+        </LinearLayout>
+
+        <LinearLayout android:id="@+id/col_d5" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:gravity="center" android:orientation="vertical" android:paddingVertical="4dp">
+            <TextView android:id="@+id/tv_d5_label" android:layout_width="wrap_content" android:layout_height="wrap_content" android:maxLines="1" android:textColor="#6B7280" android:textSize="11sp" />
+            <ImageView android:id="@+id/iv_d5_icon" android:layout_width="20dp" android:layout_height="20dp" android:contentDescription="@null" />
+            <TextView android:id="@+id/tv_d5_temp" android:layout_width="wrap_content" android:layout_height="wrap_content" android:maxLines="1" android:textColor="#111827" android:textSize="12sp" android:textStyle="bold" />
+        </LinearLayout>
+    </LinearLayout>
+</LinearLayout>
+```[cite: 7]
+
+---
+
+### 3. `app/src/main/java/com/licham/viet/ReceiverWeather.kt`
+```kotlin
+package com.licham.viet
+
+import android.Manifest
+import android.app.PendingIntent
+import android.appwidget.AppWidgetManager
+import android.appwidget.AppWidgetProvider
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.graphics.Color
+import android.location.Geocoder
+import android.location.LocationManager
+import android.os.Bundle
+import android.view.View
+import android.widget.RemoteViews
+import org.json.JSONObject
+import java.net.HttpURLConnection
+import java.net.URL
+import java.text.SimpleDateFormat
+import java.util.Calendar
+import java.util.Locale
+import java.util.TimeZone
+import java.util.concurrent.Executors
+
+data class DailyForecastItem(
+    val dayLabel: String,
+    val iconRes: Int,
+    val temp: String
+)
+
+data class WeatherSnapshot(
+    val city: String,
+    val temp: String,
+    val condition: String,
+    val iconRes: Int,
+    val maxTemp: String,
+    val minTemp: String,
+    val dailyForecast: List<DailyForecastItem>
+)
+
+class ReceiverWeather : AppWidgetProvider() {
+
+    override fun onUpdate(context: Context, appWidgetManager: AppWidgetManager, appWidgetIds: IntArray) {
+        val pending = goAsync()
+        if (appWidgetIds.isEmpty()) pending?.finish()
+        appWidgetIds.forEachIndexed { i, id ->
+            updateAppWidget(context, appWidgetManager, id, if (i == appWidgetIds.lastIndex) pending else null)
+        }
+    }
+
+    override fun onAppWidgetOptionsChanged(
+        context: Context, appWidgetManager: AppWidgetManager, appWidgetId: Int, newOptions: Bundle
+    ) {
+        updateAppWidget(context, appWidgetManager, appWidgetId)
+    }
+
+    companion object {
+        private val executor = Executors.newSingleThreadExecutor()
+        private const val PREFS_NAME = "lich_viet_weather_prefs"
+        private const val PREFS_TARGET_APP = "lich_viet_weather_target_app"
+
+        fun setTargetAppPackage(context: Context, appWidgetId: Int, packageName: String?) {
+            context.getSharedPreferences(PREFS_TARGET_APP, Context.MODE_PRIVATE).edit().apply {
+                if (packageName.isNullOrBlank()) remove("pkg_$appWidgetId")
+                else putString("pkg_$appWidgetId", packageName)
+                apply()
+            }
+        }
+
+        fun getTargetAppPackage(context: Context, appWidgetId: Int): String? =
+            context.getSharedPreferences(PREFS_TARGET_APP, Context.MODE_PRIVATE)
+                .getString("pkg_$appWidgetId", null)
+
+        private fun buildWeatherClickPendingIntent(context: Context, appWidgetId: Int): PendingIntent {
+            val targetPkg = getTargetAppPackage(context, appWidgetId)
+            val launchIntent = targetPkg?.let { context.packageManager.getLaunchIntentForPackage(it) }
+            val finalIntent = launchIntent?.apply {
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            } ?: Intent(context, MainActivity::class.java).apply {
+                flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+                putExtra("open_tab", 2)
+            }
+            return PendingIntent.getActivity(
+                context,
+                appWidgetId,
+                finalIntent,
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            )
+        }
+
+        fun updateAppWidget(
+            context: Context,
+            appWidgetManager: AppWidgetManager,
+            appWidgetId: Int,
+            pending: BroadcastReceiver.PendingResult? = null
+        ) {
+            val options = appWidgetManager.getAppWidgetOptions(appWidgetId)
+            val minWidth = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 180)
+            val isWide = minWidth >= 220
+
+            val cached = loadCachedWeather(context)
+            appWidgetManager.updateAppWidget(appWidgetId, buildRemoteViews(context, appWidgetId, cached, isWide))
+
+            executor.execute {
+                try {
+                    saveLocation(context)
+                    val fresh = fetchWeatherOpenMeteo(context) ?: return@execute
+                    saveCachedWeather(context, fresh)
+                    appWidgetManager.updateAppWidget(
+                        appWidgetId,
+                        buildRemoteViews(context, appWidgetId, fresh, isWide)
+                    )
+                } finally {
+                    pending?.finish()
+                }
+            }
+        }
+
+        @Suppress("DEPRECATION")
+        private fun saveLocation(context: Context) {
+            if (context.checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) !=
+                PackageManager.PERMISSION_GRANTED
+            ) return
+            runCatching {
+                val manager = context.getSystemService(LocationManager::class.java)
+                val loc = manager.getProviders(true).mapNotNull { manager.getLastKnownLocation(it) }
+                    .maxByOrNull { it.time } ?: return
+                val address = runCatching {
+                    Geocoder(context, Locale("vi", "VN")).getFromLocation(loc.latitude, loc.longitude, 1)
+                        ?.firstOrNull()
+                }.getOrNull()
+                val edit = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).edit()
+                    .putFloat("lat", loc.latitude.toFloat()).putFloat("lon", loc.longitude.toFloat())
+                (address?.adminArea ?: address?.locality)?.let { edit.putString("city", it) }
+                edit.apply()
+            }
+        }
+
+        private fun buildRemoteViews(
+            context: Context, appWidgetId: Int, data: WeatherSnapshot, isWide: Boolean
+        ): RemoteViews {
+            val views = RemoteViews(context.packageName, R.layout.widget_weather)
+            views.setImageViewResource(R.id.iv_weather_current, data.iconRes)
+            views.setTextViewText(R.id.tv_weather_city, data.city)
+            views.setTextViewText(R.id.tv_weather_temp, data.temp)
+            views.setTextViewText(R.id.tv_weather_desc, data.condition)
+            views.setTextViewText(R.id.tv_weather_minmax, "C:${data.maxTemp} T:${data.minTemp}")
+
+            val count = minOf(data.dailyForecast.size, if (isWide) 6 else 3)
+            views.setViewVisibility(R.id.weather_forecast_row, if (count > 0) View.VISIBLE else View.GONE)
+            val slots = listOf(
+                listOf(R.id.col_d0, R.id.tv_d0_label, R.id.iv_d0_icon, R.id.tv_d0_temp),
+                listOf(R.id.col_d1, R.id.tv_d1_label, R.id.iv_d1_icon
