@@ -11,6 +11,8 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Color
 import android.location.Geocoder
+import android.location.Location
+import android.location.LocationListener
 import android.location.LocationManager
 import android.os.Bundle
 import android.os.Handler
@@ -25,7 +27,9 @@ import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Locale
 import java.util.TimeZone
+import java.util.concurrent.CountDownLatch
 import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
 
 data class DailyForecastItem(
     val dayLabel: String,
@@ -89,16 +93,19 @@ class ReceiverWeather : AppWidgetProvider() {
                 .getBoolean("use_manual_location", false)
 
         fun getSavedCity(context: Context): String =
-            context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-                .getString("city", "Hà Tĩnh") ?: "Hà Tĩnh"
+            cleanCityName(
+                context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+                    .getString("city", "Hà Tĩnh")
+            )
 
         fun setManualLocation(context: Context, city: String, lat: Double, lon: Double) {
+            val clean = cleanCityName(city)
             context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).edit()
                 .putBoolean("use_manual_location", true)
-                .putString("city", city)
+                .putString("city", clean)
                 .putFloat("lat", lat.toFloat())
                 .putFloat("lon", lon.toFloat())
-                .putString("cached_city", city)
+                .putString("cached_city", clean)
                 .apply()
             updateAllWidgets(context)
         }
@@ -141,7 +148,7 @@ class ReceiverWeather : AppWidgetProvider() {
                                 ).filter { it.isNotBlank() }.joinToString(", ")
                                 add(
                                     LocationOption(
-                                        name = item.optString("name"),
+                                        name = cleanCityName(item.optString("name")),
                                         admin = admin,
                                         lat = item.getDouble("latitude"),
                                         lon = item.getDouble("longitude")
@@ -210,24 +217,75 @@ class ReceiverWeather : AppWidgetProvider() {
             }
         }
 
+        private fun cleanCityName(raw: String?): String {
+            val s = raw?.trim().orEmpty()
+            if (s.isBlank()) return "Hà Tĩnh"
+            return s
+                .replaceFirst(Regex("(?i)^(thành phố|tp\\.?|tỉnh|tx\\.?|thị xã)\\s+"), "")
+                .trim()
+                .ifBlank { "Hà Tĩnh" }
+        }
+
         @Suppress("DEPRECATION")
         private fun saveLocation(context: Context) {
             if (isManualLocation(context)) return
-            if (context.checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) !=
-                PackageManager.PERMISSION_GRANTED
-            ) return
+            val hasPerm =
+                context.checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED ||
+                    context.checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
+            if (!hasPerm) return
+
             runCatching {
-                val manager = context.getSystemService(LocationManager::class.java)
-                val loc = manager.getProviders(true).mapNotNull { manager.getLastKnownLocation(it) }
-                    .maxByOrNull { it.time } ?: return
+                val manager = context.getSystemService(LocationManager::class.java) ?: return
+                var loc: Location? = manager.getProviders(true)
+                    .mapNotNull { runCatching { manager.getLastKnownLocation(it) }.getOrNull() }
+                    .maxByOrNull { it.time }
+
+                if (loc == null) {
+                    val latch = CountDownLatch(1)
+                    val provider = when {
+                        manager.isProviderEnabled(LocationManager.NETWORK_PROVIDER) -> LocationManager.NETWORK_PROVIDER
+                        manager.isProviderEnabled(LocationManager.GPS_PROVIDER) -> LocationManager.GPS_PROVIDER
+                        else -> null
+                    } ?: return
+
+                    val listener = object : LocationListener {
+                        override fun onLocationChanged(location: Location) {
+                            loc = location
+                            latch.countDown()
+                        }
+
+                        override fun onStatusChanged(p: String?, s: Int, e: Bundle?) {}
+                        override fun onProviderEnabled(p: String) {}
+                        override fun onProviderDisabled(p: String) {
+                            latch.countDown()
+                        }
+                    }
+
+                    mainHandler.post {
+                        runCatching {
+                            manager.requestSingleUpdate(provider, listener, Looper.getMainLooper())
+                        }.onFailure { latch.countDown() }
+                    }
+                    latch.await(5, TimeUnit.SECONDS)
+                    mainHandler.post { runCatching { manager.removeUpdates(listener) } }
+                }
+
+                val finalLoc = loc ?: return
                 val address = runCatching {
-                    Geocoder(context, Locale("vi", "VN")).getFromLocation(loc.latitude, loc.longitude, 1)
+                    Geocoder(context, Locale("vi", "VN"))
+                        .getFromLocation(finalLoc.latitude, finalLoc.longitude, 1)
                         ?.firstOrNull()
                 }.getOrNull()
-                val edit = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).edit()
-                    .putFloat("lat", loc.latitude.toFloat()).putFloat("lon", loc.longitude.toFloat())
-                (address?.adminArea ?: address?.locality)?.let { edit.putString("city", it) }
-                edit.apply()
+
+                val city = cleanCityName(
+                    address?.adminArea ?: address?.locality ?: address?.subAdminArea
+                )
+                context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).edit()
+                    .putFloat("lat", finalLoc.latitude.toFloat())
+                    .putFloat("lon", finalLoc.longitude.toFloat())
+                    .putString("city", city)
+                    .putString("cached_city", city)
+                    .apply()
             }
         }
 
@@ -236,7 +294,7 @@ class ReceiverWeather : AppWidgetProvider() {
         ): RemoteViews {
             val views = RemoteViews(context.packageName, R.layout.widget_weather)
             views.setImageViewResource(R.id.iv_weather_current, data.iconRes)
-            views.setTextViewText(R.id.tv_weather_city, data.city)
+            views.setTextViewText(R.id.tv_weather_city, cleanCityName(data.city))
             views.setTextViewText(R.id.tv_weather_temp, data.temp)
             views.setTextViewText(R.id.tv_weather_desc, data.condition)
             views.setTextViewText(R.id.tv_weather_minmax, "C:${data.maxTemp} T:${data.minTemp}")
@@ -280,7 +338,7 @@ class ReceiverWeather : AppWidgetProvider() {
                 val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
                 val lat = prefs.getFloat("lat", 18.3428f)
                 val lon = prefs.getFloat("lon", 105.9057f)
-                val city = prefs.getString("city", "Hà Tĩnh") ?: "Hà Tĩnh"
+                val city = cleanCityName(prefs.getString("city", "Hà Tĩnh"))
 
                 val urlStr =
                     "https://api.open-meteo.com/v1/forecast?latitude=$lat&longitude=$lon" +
@@ -366,7 +424,7 @@ class ReceiverWeather : AppWidgetProvider() {
 
         private fun saveCachedWeather(context: Context, data: WeatherSnapshot) {
             context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).edit().apply {
-                putString("cached_city", data.city)
+                putString("cached_city", cleanCityName(data.city))
                 putString("cached_temp", data.temp)
                 putString("cached_cond", data.condition)
                 putInt("cached_icon", data.iconRes)
@@ -382,8 +440,9 @@ class ReceiverWeather : AppWidgetProvider() {
         private fun loadCachedWeather(context: Context): WeatherSnapshot {
             val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
             val rawDays = prefs.getString("cached_days", "").orEmpty()
+            val fallbackCity = cleanCityName(prefs.getString("city", "Hà Tĩnh"))
             return WeatherSnapshot(
-                city = prefs.getString("cached_city", prefs.getString("city", "Hà Tĩnh") ?: "Hà Tĩnh") ?: "Hà Tĩnh",
+                city = cleanCityName(prefs.getString("cached_city", fallbackCity)),
                 temp = prefs.getString("cached_temp", "--") ?: "--",
                 condition = prefs.getString("cached_cond", "Đang tải…") ?: "Đang tải…",
                 iconRes = prefs.getInt("cached_icon", R.drawable.ic_weather_cloud_sun),
