@@ -7,7 +7,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
@@ -42,6 +42,48 @@ private val EventGlassRimIdle = Brush.verticalGradient(
 private val EventGlassRimActive = Brush.verticalGradient(
     listOf(Color(0xE6FFFFFF), EventGlassRed.copy(alpha = 0.65f), Color(0x33FFFFFF))
 )
+
+private fun resolveDisplayDate(ev: Event, today: LocalDate): LocalDate {
+    fun solarForYear(year: Int): LocalDate? =
+        if (ev.lunar) {
+            LunarCalendar.toSolar(ev.day, ev.month, year, false)
+                ?: LunarCalendar.toSolar(29, ev.month, year, false)
+        } else {
+            runCatching {
+                val base = LocalDate.of(year, ev.month.coerceIn(1, 12), 1)
+                base.withDayOfMonth(ev.day.coerceIn(1, base.lengthOfMonth()))
+            }.getOrNull()
+        }
+
+    val baseDate = solarForYear(ev.year) ?: today
+    if (!ev.repeat) return baseDate
+
+    return when (ev.every) {
+        1 -> today
+        2 -> {
+            val diff = today.toEpochDay() - baseDate.toEpochDay()
+            if (diff <= 0) baseDate
+            else {
+                val rem = diff % 7
+                if (rem == 0L) today else today.plusDays(7 - rem)
+            }
+        }
+        3 -> {
+            var candidate = LocalDate.of(today.year, today.month, 1)
+                .let { it.withDayOfMonth(ev.day.coerceIn(1, it.lengthOfMonth())) }
+            if (candidate.isBefore(today)) {
+                val nextMonth = today.plusMonths(1)
+                candidate = LocalDate.of(nextMonth.year, nextMonth.month, 1)
+                    .let { it.withDayOfMonth(ev.day.coerceIn(1, it.lengthOfMonth())) }
+            }
+            candidate
+        }
+        else -> {
+            val thisYear = solarForYear(today.year) ?: baseDate
+            if (thisYear.isBefore(today)) solarForYear(today.year + 1) ?: thisYear else thisYear
+        }
+    }
+}
 
 @Composable
 private fun GlassFilterChip(
@@ -86,22 +128,18 @@ fun EventsScreen() {
     var showQuickAdd by remember { mutableStateOf(false) }
 
     val today = remember { LunarCalendar.today() }
-    val events = remember(version) { store.events }
+    val events = remember(version) { runCatching { store.events }.getOrDefault(emptyList()) }
     val filteredEvents = remember(events, filter, today) {
         events
-            .mapNotNull { ev ->
-                val date = runCatching { LocalDate.of(ev.year, ev.month, ev.day) }.getOrNull()
-                    ?: return@mapNotNull null
-                ev to date
-            }
-            .filter { (_, date) ->
+            .mapIndexed { index, ev -> Triple(index, ev, resolveDisplayDate(ev, today)) }
+            .filter { (_, ev, date) ->
                 when (filter) {
-                    1 -> !date.isBefore(today)
-                    2 -> date.isBefore(today)
+                    1 -> !date.isBefore(today) || ev.repeat
+                    2 -> date.isBefore(today) && !ev.repeat
                     else -> true
                 }
             }
-            .sortedBy { it.second }
+            .sortedBy { it.third }
     }
 
     BronzeDrumBackground {
@@ -195,8 +233,13 @@ fun EventsScreen() {
                     verticalArrangement = Arrangement.spacedBy(10.dp),
                     contentPadding = PaddingValues(bottom = 24.dp)
                 ) {
-                    items(filteredEvents, key = { "${it.first.name}_${it.second}" }) { (ev, date) ->
-                        val isToday = date == today
+                    itemsIndexed(
+                        items = filteredEvents,
+                        key = { _, (idx, ev, date) ->
+                            if (ev.id != 0L) "${ev.id}_${date.toEpochDay()}" else "${idx}_${ev.name}_${date.toEpochDay()}"
+                        }
+                    ) { _, (origIndex, ev, date) ->
+                        val isToday = date == today || ev.on(today)
                         val cardShape = RoundedCornerShape(20.dp)
                         Box(
                             modifier = Modifier
@@ -243,7 +286,7 @@ fun EventsScreen() {
                                     )
                                     val lunar = remember(date) { LunarCalendar.toLunar(date) }
                                     Text(
-                                        text = "${lunar.day}/${lunar.month} Âm lịch",
+                                        text = if (ev.lunar) "${ev.day}/${ev.month} Âm lịch" else "${lunar.day}/${lunar.month} Âm lịch",
                                         fontSize = 12.sp,
                                         color = EventGlassSub
                                     )
@@ -256,7 +299,15 @@ fun EventsScreen() {
                                     modifier = Modifier
                                         .clip(RoundedCornerShape(8.dp))
                                         .clickable {
-                                            store.events = store.events.filterNot { it === ev }
+                                            val current = store.events.toMutableList()
+                                            if (origIndex in current.indices) {
+                                                current.removeAt(origIndex)
+                                                store.events = current
+                                            } else {
+                                                store.events = current.filterNot {
+                                                    if (ev.id != 0L) it.id == ev.id else it == ev
+                                                }
+                                            }
                                             version++
                                             scope.launch(Dispatchers.Default) {
                                                 Reminders.sync(context.applicationContext)
@@ -276,7 +327,8 @@ fun EventsScreen() {
         QuickAdd(
             onClose = { showQuickAdd = false },
             onSave = { event ->
-                store.events = store.events + event
+                val newEvent = if (event.id == 0L) event.copy(id = System.currentTimeMillis()) else event
+                store.events = store.events + newEvent
                 showQuickAdd = false
                 version++
                 scope.launch(Dispatchers.Default) { Reminders.sync(context.applicationContext) }
