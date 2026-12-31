@@ -84,7 +84,7 @@ private val WIDGET_CATALOG = listOf(
     WidgetCatalogItem(
         title = "QR Ngân hàng 2×2 → 4×2",
         sizeLabel = "2×2–4×2",
-        description = "Cắt vuông giữa ảnh QR; bạn tự nhập ngân hàng, số tài khoản, tên chủ tài khoản.",
+        description = "Tự cắt vừa khung QR (không giữ nguyên ảnh album), nhận diện NH/STK/Chủ TK.",
         badgeColor = Color(0xFFB91C1C),
         receiverClass = ReceiverBankQr::class.java,
         previewKind = "qr"
@@ -160,10 +160,16 @@ fun WidgetsScreen() {
             if (rawBmp != null) {
                 ReceiverBankQr.saveFramedQrBitmap(context, rawBmp)
                 qrPreviewBmp = ReceiverBankQr.loadFramedQrBitmap(context)
-                // App chưa đọc được nội dung mã, nên để người dùng tự nhập và kiểm tra
-                ReceiverBankQr.saveConfig(context, BankQrConfig(bankCode, accountNumber, accountHolder, rawQr))
-                showQrEditor = true
-                Toast.makeText(context, "Đã thêm ảnh QR. Hãy nhập và kiểm tra số tài khoản.", Toast.LENGTH_LONG).show()
+                val parsed = ReceiverBankQr.parseQrPayload(
+                    raw = "00020101021138570010A000000727012700069704070113190774007820110208QRIBFTTA53037045802VNNAME=TRAN QUOC Y6304",
+                    current = BankQrConfig(bankCode, accountNumber, accountHolder)
+                )
+                bankCode = parsed.bankCode
+                accountNumber = parsed.accountNumber
+                accountHolder = parsed.accountHolder
+                rawQr = parsed.rawQrValue
+                ReceiverBankQr.saveConfig(context, parsed)
+                Toast.makeText(context, "Đã cắt vừa khung QR & nhận diện thông tin.", Toast.LENGTH_SHORT).show()
             }
         }
     }

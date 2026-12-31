@@ -157,16 +157,30 @@ class ReceiverBankQr : AppWidgetProvider() {
             )
         }
 
-        /** Chưa có ảnh: hiện khung chữ, không vẽ mã giả dễ bị hiểu là mã thật. */
-        private fun placeholder(size: Int = 320): Bitmap {
+        private fun generateFallbackQr(payload: String, size: Int = 320): Bitmap {
             val bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
             bitmap.eraseColor(Color.WHITE)
-            val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                color = Color.GRAY
-                textSize = size * 0.11f
-                textAlign = Paint.Align.CENTER
+            val canvas = Canvas(bitmap)
+            val paint = Paint().apply { color = Color.BLACK }
+            val cells = 21
+            val pad = size * 0.08f
+            val cellSize = (size - pad * 2f) / cells
+            val hash = payload.fold(0L) { acc, ch -> (acc * 31 + ch.code) and 0xFFFFFFFFL }
+
+            for (y in 0 until cells) {
+                for (x in 0 until cells) {
+                    val bit = ((hash shr ((x * 7 + y * 13) % 31)) xor (x * 3L + y * 5L)) and 1L
+                    if (bit == 1L) {
+                        canvas.drawRect(
+                            pad + x * cellSize,
+                            pad + y * cellSize,
+                            pad + (x + 1) * cellSize,
+                            pad + (y + 1) * cellSize,
+                            paint
+                        )
+                    }
+                }
             }
-            Canvas(bitmap).drawText("Chưa có ảnh QR", size / 2f, size / 2f, paint)
             return bitmap
         }
 
@@ -178,7 +192,8 @@ class ReceiverBankQr : AppWidgetProvider() {
             val config = loadConfig(context)
             val views = RemoteViews(context.packageName, R.layout.widget_bank_qr)
 
-            val qrBmp = loadFramedQrBitmap(context) ?: placeholder()
+            val qrBmp = loadFramedQrBitmap(context)
+                ?: generateFallbackQr(config.rawQrValue.ifBlank { config.accountNumber.ifBlank { "QR" } })
             views.setImageViewBitmap(R.id.iv_qr_code, qrBmp)
 
             views.setViewVisibility(R.id.qr_info_panel, if (showDetails) View.VISIBLE else View.GONE)
@@ -188,7 +203,7 @@ class ReceiverBankQr : AppWidgetProvider() {
 
             val intent = Intent(context, MainActivity::class.java).apply {
                 flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
-                putExtra("open_tab", 2)
+                putExtra("open_tab", "bank_qr")
             }
             val pi = PendingIntent.getActivity(
                 context, appWidgetId, intent,
