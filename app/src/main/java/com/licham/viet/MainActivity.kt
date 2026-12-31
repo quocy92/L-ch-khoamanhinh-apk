@@ -69,6 +69,7 @@ fun App() {
             when (tab) {
                 0 -> TodayScreen()
                 1 -> EventsScreen()
+                2 -> WidgetsScreen()
                 else -> LockScreen()
             }
         }        
@@ -82,7 +83,8 @@ fun App() {
             listOf(
                 Triple(R.drawable.tab_day, "Lịch", 0),
                 Triple(R.drawable.tab_event, "Sự kiện", 1),
-                Triple(R.drawable.tab_lock, "Màn Khóa", 2)
+                Triple(R.drawable.tab_widget, "Widget", 2),
+                Triple(R.drawable.tab_lock, "Màn Khóa", 3)
             ).forEach { (icon, name, i) ->
                 NavigationBarItem(
                     selected = tab == i,

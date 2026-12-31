@@ -671,9 +671,9 @@ class ReceiverMonth : BaseReceiver() { override val glanceAppWidget = MonthWidge
 class ReceiverClock : BaseReceiver() { override val glanceAppWidget = ClockWidget() }
 class ReceiverClockMini : BaseReceiver() { override val glanceAppWidget = ClockMiniWidget() }
 class ReceiverClockGlass : BaseReceiver() { override val glanceAppWidget = ClockGlassWidget() }
+class ReceiverClockPill : BaseReceiver() { override val glanceAppWidget = ClockPillWidget() }
 
 suspend fun refreshAllWidgets(context: Context) = listOf(
     DayWidget(), TetWidget(), ThayWidget(), StripWidget(), MonthWidget(),
-    ClockWidget(), ClockMiniWidget(), ClockGlassWidget(),
-    
+    ClockWidget(), ClockMiniWidget(), ClockGlassWidget(), ClockPillWidget()
 ).forEach { it.refresh(context) }
