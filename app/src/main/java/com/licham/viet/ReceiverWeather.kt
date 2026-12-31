@@ -484,3 +484,21 @@ class ReceiverWeather : AppWidgetProvider() {
                 putInt("cached_icon", data.iconRes)
                 putString("cached_max", data.maxTemp)
                 putString("cached_min", data.minTemp)
+                putString("cached_days", data.dailyForecast.joinToString(";") {
+                    "${it.dayLabel},${it.iconRes},${it.temp}"
+                })
+                apply()
+            }
+        }
+
+        private fun loadCachedWeather(context: Context): WeatherSnapshot {
+            val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            val rawDays = prefs.getString("cached_days", "").orEmpty()
+            val fallbackCity = getSavedCity(context)
+            val cachedCity = cleanPlaceName(prefs.getString("cached_city", fallbackCity), fallbackCity)
+            return WeatherSnapshot(
+                city = cachedCity,
+                temp = prefs.getString("cached_temp", "--") ?: "--",
+                condition = prefs.getString("cached_cond", "Đang tải…") ?: "Đang tải…",
+                iconRes = prefs.getInt("cached_icon", R.drawable.ic_weather_cloud_sun),
+                maxTemp =
