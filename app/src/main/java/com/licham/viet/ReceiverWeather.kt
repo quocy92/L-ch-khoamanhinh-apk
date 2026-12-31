@@ -88,6 +88,14 @@ class ReceiverWeather : AppWidgetProvider() {
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
             )
         }
+        fun updateAllWidgets(
+            context: Context) {
+            val manager = AppWidgetManager.getInstance(context)
+            val ids = manager.getAppWidgetIds(
+                android.content.ComponentName(context, ReceiverWeather::class.java)
+            )
+            ids.forEach { updateAppWidget(context, manager, it) }
+        }
 
         fun updateAppWidget(
             context: Context,
