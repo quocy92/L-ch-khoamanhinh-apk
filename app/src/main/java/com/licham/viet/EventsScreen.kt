@@ -274,8 +274,8 @@ fun EventsScreen() {
 
     if (showQuickAdd) {
         QuickAdd(
-            onDismiss = { showQuickAdd = false },
-            onAdd = { event ->
+            onClose = { showQuickAdd = false },
+            onSave = { event ->
                 store.events = store.events + event
                 showQuickAdd = false
                 version++
