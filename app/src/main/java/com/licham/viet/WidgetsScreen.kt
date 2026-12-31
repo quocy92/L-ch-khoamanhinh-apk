@@ -308,7 +308,11 @@ fun WidgetsScreen() {
                                         onClick = {
                                             ReceiverWeather.setAutoLocation(context)
                                             isManualWeatherLocation = false
-                                            currentWeatherCity = ReceiverWeather.getSavedCity(context)
+                                            currentWeatherCity = "Đang định vị..."
+                                            scope.launch {
+                                                kotlinx.coroutines.delay(1500)
+                                                currentWeatherCity = ReceiverWeather.getSavedCity(context)
+                                            }
                                             Toast.makeText(context, "Đã bật tự động theo GPS.", Toast.LENGTH_SHORT).show()
                                         }
                                     ) {
