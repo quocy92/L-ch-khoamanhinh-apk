@@ -41,8 +41,8 @@ class MainActivity : ComponentActivity() {
                 lightColorScheme(
                     primary = Color(0xFFB91C1C),
                     onPrimary = Color.White,
-                    primaryContainer = Color(0xFFFEE2E2),
-                    onPrimaryContainer = Color(0xFF7F1D1D),
+                    primaryContainer = Color(0x14FFFFFF),
+                    onPrimaryContainer = Color(0xFFB91C1C),
                     secondary = Color(0xFF15803D),
                     surface = AppBgColor,
                     background = AppBgColor
