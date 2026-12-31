@@ -1,10 +1,8 @@
 package com.licham.viet
 
-import android.content.Intent
-import android.net.Uri
-import android.os.Build
-import android.provider.Settings
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
@@ -17,200 +15,255 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
-import java.text.Normalizer
 import java.time.LocalDate
 
-/** Bỏ dấu để gõ "tet" vẫn tìm được "Tết". */
-private fun plain(s: String) = Normalizer.normalize(s.lowercase(), Normalizer.Form.NFD)
-    .replace(Regex("\\p{Mn}+"), "").replace('đ', 'd')
+private val EventGlassRed = Color(0xFFB91C1C)
+private val EventGlassInk = Color(0xFF111827)
+private val EventGlassSub = Color(0xFF6B7280)
 
-private data class Upcoming(val event: Event, val date: LocalDate, val own: Boolean)
+private val EventGlassFillIdle = Brush.linearGradient(
+    listOf(Color(0x18FFFFFF), Color(0x05FFFFFF))
+)
+private val EventGlassFillActive = Brush.linearGradient(
+    listOf(Color(0x30FFFFFF), Color(0x0DFFFFFF))
+)
+private val EventGlassRimIdle = Brush.verticalGradient(
+    listOf(Color(0xB3FFFFFF), Color(0x26000000))
+)
+private val EventGlassRimActive = Brush.verticalGradient(
+    listOf(Color(0xE6FFFFFF), EventGlassRed.copy(alpha = 0.65f), Color(0x33FFFFFF))
+)
+
+@Composable
+private fun GlassFilterChip(
+    label: String,
+    selected: Boolean,
+    onClick: () -> Unit
+) {
+    val shape = RoundedCornerShape(14.dp)
+    Box(
+        modifier = Modifier
+            .clip(shape)
+            .background(if (selected) EventGlassFillActive else EventGlassFillIdle)
+            .border(
+                width = if (selected) 1.3.dp else 1.dp,
+                brush = if (selected) EventGlassRimActive else EventGlassRimIdle,
+                shape = shape
+            )
+            .clickable(onClick = onClick)
+            .padding(horizontal = 14.dp, vertical = 8.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        Text(
+            text = label,
+            fontSize = 13.sp,
+            fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+            color = if (selected) EventGlassRed else Color(0xFF374151),
+            maxLines = 1,
+            softWrap = false,
+            overflow = TextOverflow.Ellipsis
+        )
+    }
+}
 
 @Composable
 fun EventsScreen() {
     val context = LocalContext.current
-    val scope = rememberCoroutineScope()
     val store = remember { Store(context) }
-    var events by remember { mutableStateOf(store.events) }
-    var category by remember { mutableStateOf(-1) }
-    var query by remember { mutableStateOf<String?>(null) }
-    var adding by remember { mutableStateOf(false) }
-    var editing by remember { mutableStateOf<Event?>(null) }
-    val today = LunarCalendar.today()
+    val scope = rememberCoroutineScope()
 
-    val all by produceState<List<Upcoming>?>(null, events, today) {
-        value = withContext(Dispatchers.Default) {
-            (events.map { it to true } + HOLIDAYS.map { it to false }).mapNotNull { (e, own) ->
-                (0L..420L).asSequence().map { today.plusDays(it) }.firstOrNull { e.on(it) }
-                    ?.let { Upcoming(e, it, own) }
-            }.sortedBy { it.date }
-        }
-    }
-    val shown = all?.filter {
-        (category < 0 || it.event.type == category) && plain(it.event.name).contains(plain(query ?: ""))
-    }
+    var version by remember { mutableIntStateOf(0) }
+    var filter by remember { mutableIntStateOf(0) } // 0: Tất cả, 1: Sắp tới, 2: Đã qua
+    var showQuickAdd by remember { mutableStateOf(false) }
 
-    fun save(list: List<Event>) {
-        store.events = list
-        events = list
-        adding = false
-        editing = null
-        scope.launch(Dispatchers.Default) { Reminders.sync(context.applicationContext) }
+    val today = remember { LunarCalendar.today() }
+    val events = remember(version) { store.events }
+    val filteredEvents = remember(events, filter, today) {
+        events
+            .mapNotNull { ev ->
+                val date = runCatching { LocalDate.of(ev.year, ev.month, ev.day) }.getOrNull()
+                    ?: return@mapNotNull null
+                ev to date
+            }
+            .filter { (_, date) ->
+                when (filter) {
+                    1 -> !date.isBefore(today)
+                    2 -> date.isBefore(today)
+                    else -> true
+                }
+            }
+            .sortedBy { it.second }
     }
 
     BronzeDrumBackground {
         Column(
-            Modifier
+            modifier = Modifier
                 .fillMaxSize()
                 .statusBarsPadding()
                 .padding(horizontal = 16.dp)
         ) {
+            Spacer(Modifier.height(14.dp))
+
             Row(
-                modifier = Modifier.padding(top = 6.dp),
-                verticalAlignment = Alignment.CenterVertically
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                Text(
-                    "SỰ KIỆN",
-                    Modifier.weight(1f),
-                    style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.Bold,
-                    letterSpacing = 1.sp,
-                    color = Color(0xFF111827)
-                )
-                TextButton({ adding = true }) {
-                    Text("＋", fontSize = 24.sp, color = Color(0xFF991B1B))
-                }
-                TextButton({ query = if (query == null) "" else null }) {
+                Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        if (query == null) "Tìm" else "Huỷ",
-                        color = Color(0xFF374151),
-                        fontWeight = FontWeight.Medium
+                        text = "Sự kiện",
+                        fontSize = 22.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = EventGlassInk
+                    )
+                    Text(
+                        text = "${filteredEvents.size} mục · Kính lỏng trong suốt",
+                        fontSize = 13.sp,
+                        color = EventGlassSub
+                    )
+                }
+                Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(14.dp))
+                        .background(EventGlassFillActive)
+                        .border(1.2.dp, EventGlassRimActive, RoundedCornerShape(14.dp))
+                        .clickable { showQuickAdd = true }
+                        .padding(horizontal = 14.dp, vertical = 9.dp)
+                ) {
+                    Text(
+                        text = "+ Thêm",
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = EventGlassRed
                     )
                 }
             }
 
-            query?.let { q ->
-                OutlinedTextField(
-                    value = q,
-                    onValueChange = { query = it },
-                    modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
-                    singleLine = true,
-                    shape = RoundedCornerShape(16.dp),
-                    colors = OutlinedTextFieldDefaults.colors(
-                        focusedContainerColor = Color.White,
-                        unfocusedContainerColor = Color.White,
-                        unfocusedBorderColor = CardBorder
-                    ),
-                    placeholder = { Text("Tìm sự kiện...", color = Color(0xFF9CA3AF)) }
-                )
-            }
+            Spacer(Modifier.height(12.dp))
 
             Row(
                 modifier = Modifier.horizontalScroll(rememberScrollState()),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                (listOf(-1) + TYPE_ORDER).forEach { t ->
-                    val selected = category == t
-                    FilterChip(
-                        selected = selected,
-                        onClick = { category = t },
-                        shape = RoundedCornerShape(14.dp),
-                        colors = FilterChipDefaults.filterChipColors(
-                            containerColor = Color.White,
-                            labelColor = Color(0xFF374151),
-                            selectedContainerColor = Color(0xFFFEF2F2),
-                            selectedLabelColor = Color(0xFF991B1B)
-                        ),
-                        border = FilterChipDefaults.filterChipBorder(
-                            enabled = true,
-                            selected = selected,
-                            borderColor = CardBorder,
-                            selectedBorderColor = Color(0xFFFCA5A5)
-                        ),
-                        label = { Text(if (t < 0) "Tất cả" else EVENT_TYPES[t]) }
+                listOf("Tất cả", "Sắp tới", "Đã qua").forEachIndexed { idx, label ->
+                    GlassFilterChip(
+                        label = label,
+                        selected = filter == idx,
+                        onClick = { filter = idx }
                     )
                 }
             }
 
-            if (Build.VERSION.SDK_INT >= 31 && !Scheduler.canExact(context)) {
-                TextButton({
-                    context.startActivity(
-                        Intent(
-                            Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM,
-                            Uri.parse("package:${context.packageName}")
+            Spacer(Modifier.height(12.dp))
+
+            if (filteredEvents.isEmpty()) {
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(20.dp),
+                    color = Color.Transparent,
+                    border = BorderStroke(1.dp, CardBorder)
+                ) {
+                    Column(
+                        modifier = Modifier.padding(20.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        Text(
+                            text = "Chưa có sự kiện nào",
+                            fontSize = 15.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = EventGlassInk
                         )
-                    )
-                }) { Text("Cho phép nhắc đúng giờ", color = Color(0xFF991B1B)) }
-            }
-
-            if (shown == null) {
-                Box(Modifier.weight(1f).fillMaxWidth(), Alignment.Center) {
-                    CircularProgressIndicator(color = Color(0xFF991B1B))
-                }
-            } else if (shown.isEmpty()) {
-                Box(Modifier.weight(1f).fillMaxWidth(), Alignment.Center) {
-                    Text("Không có sự kiện nào.", color = Color(0xFF6B7280))
+                        Text(
+                            text = "Bấm “+ Thêm” để tạo nhắc lịch âm dương nhanh.",
+                            fontSize = 13.sp,
+                            color = EventGlassSub
+                        )
+                    }
                 }
             } else {
                 LazyColumn(
-                    modifier = Modifier.weight(1f),
-                    contentPadding = PaddingValues(top = 8.dp, bottom = 16.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                    contentPadding = PaddingValues(bottom = 24.dp)
                 ) {
-                    items(shown) { item ->
-                        val l = LunarCalendar.toLunar(item.date)
-                        val left = item.date.toEpochDay() - today.toEpochDay()
-                        Surface(
+                    items(filteredEvents, key = { "${it.first.name}_${it.second}" }) { (ev, date) ->
+                        val isToday = date == today
+                        val cardShape = RoundedCornerShape(20.dp)
+                        Box(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .clip(RoundedCornerShape(24.dp))
-                                .clickable(enabled = item.own) { editing = item.event; adding = true },
-                            shape = RoundedCornerShape(24.dp),
-                            color = Color.White,
-                            border = BorderStroke(1.dp, CardBorder),
-                            shadowElevation = 0.dp
+                                .clip(cardShape)
+                                .background(if (isToday) EventGlassFillActive else EventGlassFillIdle)
+                                .border(
+                                    width = if (isToday) 1.3.dp else 1.dp,
+                                    brush = if (isToday) EventGlassRimActive else EventGlassRimIdle,
+                                    shape = cardShape
+                                )
+                                .padding(horizontal = 16.dp, vertical = 14.dp)
                         ) {
                             Row(
-                                modifier = Modifier.padding(horizontal = 18.dp, vertical = 14.dp),
-                                verticalAlignment = Alignment.CenterVertically
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(12.dp)
                             ) {
-                                Column(Modifier.weight(1f)) {
+                                Column(
+                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                    modifier = Modifier.width(52.dp)
+                                ) {
                                     Text(
-                                        item.event.name,
-                                        fontWeight = FontWeight.SemiBold,
+                                        text = "${date.dayOfMonth}/${date.monthValue}",
                                         fontSize = 15.sp,
-                                        color = Color(0xFF111827)
+                                        fontWeight = FontWeight.Bold,
+                                        color = if (isToday) EventGlassRed else EventGlassInk
                                     )
                                     Text(
-                                        text = if (left == 0L) "Hôm nay" else "$left ngày nữa",
-                                        color = if (left == 0L) Color(0xFF991B1B) else Color(0xFF6B7280),
-                                        fontWeight = if (left == 0L) FontWeight.SemiBold else FontWeight.Normal,
-                                        fontSize = 13.sp,
-                                        modifier = Modifier.padding(top = 2.dp)
+                                        text = if (isToday) "Hôm nay" else "${date.year}",
+                                        fontSize = 11.sp,
+                                        fontWeight = if (isToday) FontWeight.Bold else FontWeight.Normal,
+                                        color = if (isToday) EventGlassRed else EventGlassSub
                                     )
                                 }
-                                Column(horizontalAlignment = Alignment.End) {
+                                Column(modifier = Modifier.weight(1f)) {
                                     Text(
-                                        "%02d-%02d-%d".format(item.date.dayOfMonth, item.date.monthValue, item.date.year),
-                                        fontWeight = FontWeight.Medium,
-                                        fontSize = 14.sp,
-                                        color = Color(0xFF111827)
+                                        text = ev.name,
+                                        fontSize = 15.sp,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = EventGlassInk,
+                                        maxLines = 2,
+                                        overflow = TextOverflow.Ellipsis
                                     )
+                                    val lunar = remember(date) { LunarCalendar.toLunar(date) }
                                     Text(
-                                        "${l.text.replace('/', '-')} âm lịch",
-                                        color = Color(0xFF15803D),
+                                        text = "${lunar.day}/${lunar.month} Âm lịch",
                                         fontSize = 12.sp,
-                                        modifier = Modifier.padding(top = 2.dp)
+                                        color = EventGlassSub
                                     )
                                 }
+                                Text(
+                                    text = "Xoá",
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = EventGlassSub,
+                                    modifier = Modifier
+                                        .clip(RoundedCornerShape(8.dp))
+                                        .clickable {
+                                            store.events = store.events.filterNot { it === ev }
+                                            version++
+                                            scope.launch(Dispatchers.Default) {
+                                                Reminders.sync(context.applicationContext)
+                                            }
+                                        }
+                                        .padding(horizontal = 8.dp, vertical = 4.dp)
+                                )
                             }
                         }
                     }
@@ -219,14 +272,15 @@ fun EventsScreen() {
         }
     }
 
-    if (adding) {
-        val old = editing
-        EventForm(
-            old, today, if (category < 0) 0 else category,
-            { adding = false; editing = null },
-            { save(events - listOfNotNull(old).toSet()) }
-        ) { e ->
-            save(if (old == null) events + e else events.map { if (it == old) e else it })
-        }
+    if (showQuickAdd) {
+        QuickAdd(
+            onDismiss = { showQuickAdd = false },
+            onAdd = { event ->
+                store.events = store.events + event
+                showQuickAdd = false
+                version++
+                scope.launch(Dispatchers.Default) { Reminders.sync(context.applicationContext) }
+            }
+        )
     }
 }
