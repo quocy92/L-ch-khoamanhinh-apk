@@ -110,10 +110,10 @@ fun App() {
                 2 -> WidgetsScreen()
                 else -> LockScreen()
             }
-        }        
+        }
         HorizontalDivider(color = CardBorder, thickness = 1.dp)
         NavigationBar(
-            modifier = Modifier.background(Color.White).navigationBarsPadding().height(62.dp),
+            modifier = Modifier.background(Color.White).navigationBarsPadding().height(64.dp),
             containerColor = Color.White,
             tonalElevation = 0.dp,
             windowInsets = WindowInsets(0)
@@ -121,19 +121,29 @@ fun App() {
             listOf(
                 Triple(R.drawable.tab_day, "Lịch", 0),
                 Triple(R.drawable.tab_event, "Sự kiện", 1),
-                Triple(R.drawable.tab_widget, "Widget", 2),
-                Triple(R.drawable.tab_lock, "Màn Khóa", 3)
+                Triple(R.drawable.tab_widget, "Tiện ích", 2),
+                Triple(R.drawable.tab_lock, "Màn khóa", 3)
             ).forEach { (icon, name, i) ->
+                val selected = tab == i
                 NavigationBarItem(
-                    selected = tab == i,
+                    selected = selected,
                     onClick = { tab = i },
-                    icon = { Icon(painterResource(icon), null, Modifier.size(22.dp)) },
-                    label = { Text(name, fontSize = 11.sp, fontWeight = FontWeight.SemiBold) },
-                    alwaysShowLabel = false,
+                    icon = { Icon(painterResource(icon), null, Modifier.size(21.dp)) },
+                    label = {
+                        Text(
+                            text = name,
+                            fontSize = 10.sp,
+                            fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
+                            maxLines = 1,
+                            softWrap = false,
+                            overflow = androidx.compose.ui.text.style.TextOverflow.Clip
+                        )
+                    },
+                    alwaysShowLabel = true,
                     colors = NavigationBarItemDefaults.colors(
                         selectedIconColor = Color(0xFFB91C1C),
                         selectedTextColor = Color(0xFFB91C1C),
-                        indicatorColor = Color(0xFFFEF2F2),
+                        indicatorColor = Color.Transparent,
                         unselectedIconColor = Color(0xFF6B7280),
                         unselectedTextColor = Color(0xFF6B7280)
                     )
