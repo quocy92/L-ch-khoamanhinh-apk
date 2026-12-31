@@ -161,14 +161,14 @@ class ReceiverWeather : AppWidgetProvider() {
                 views.setViewVisibility(column, if (i < count) View.VISIBLE else View.GONE)
                 if (i < count) {
                     val item = data.dailyForecast[i]
-                    val labelText = if (i == 0) "Hôm nay" else item.dayLabel
+                    val labelText = if (i == 0) "Hnay" else item.dayLabel
                     views.setTextViewText(label, labelText)
                     views.setImageViewResource(icon, item.iconRes)
                     views.setTextViewText(temp, item.temp)
                     if (i == 0) {
                         views.setTextColor(label, Color.parseColor("#B91C1C"))
                         views.setTextColor(temp, Color.parseColor("#111827"))
-                        views.setInt(column, "setBackgroundResource", R.drawable.bg_pill_outline)
+                        views.setInt(column, "setBackgroundResource", 0)
                     } else {
                         views.setTextColor(label, Color.parseColor("#6B7280"))
                         views.setTextColor(temp, Color.parseColor("#111827"))
