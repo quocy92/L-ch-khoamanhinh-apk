@@ -8,10 +8,6 @@ import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.os.Build
 import android.widget.Toast
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
@@ -35,6 +31,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 data class WidgetCatalogItem(
     val title: String,
@@ -125,6 +125,10 @@ private fun requestPinWidget(context: Context, receiverClass: Class<*>, title: S
     }
 }
 
+private fun hasWeatherLocationPermission(context: Context): Boolean =
+    ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED ||
+        ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
+
 @Composable
 fun WidgetsScreen() {
     val context = LocalContext.current
@@ -145,6 +149,46 @@ fun WidgetsScreen() {
     var isManualWeatherLocation by remember { mutableStateOf(ReceiverWeather.isManualLocation(context)) }
     var currentWeatherCity by remember { mutableStateOf(ReceiverWeather.getSavedCity(context)) }
 
+    fun activateAutoWeatherLocation() {
+        ReceiverWeather.setAutoLocation(context)
+        isManualWeatherLocation = false
+        currentWeatherCity = "Đang định vị..."
+        scope.launch {
+            delay(1500)
+            currentWeatherCity = ReceiverWeather.getSavedCity(context)
+        }
+        Toast.makeText(context, "Đã bật tự động theo GPS.", Toast.LENGTH_SHORT).show()
+    }
+
+    val locationPermissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestMultiplePermissions()
+    ) { grants ->
+        val granted = grants[Manifest.permission.ACCESS_FINE_LOCATION] == true ||
+            grants[Manifest.permission.ACCESS_COARSE_LOCATION] == true
+        if (granted) {
+            activateAutoWeatherLocation()
+        } else {
+            Toast.makeText(
+                context,
+                "Chưa cấp quyền vị trí. Vẫn giữ vị trí hiện tại.",
+                Toast.LENGTH_SHORT
+            ).show()
+        }
+    }
+
+    fun requestGpsWeatherLocation() {
+        if (hasWeatherLocationPermission(context)) {
+            activateAutoWeatherLocation()
+        } else {
+            locationPermissionLauncher.launch(
+                arrayOf(
+                    Manifest.permission.ACCESS_FINE_LOCATION,
+                    Manifest.permission.ACCESS_COARSE_LOCATION
+                )
+            )
+        }
+    }
+
     LaunchedEffect(weatherQuery, showWeatherLocationPicker) {
         if (!showWeatherLocationPicker) {
             weatherResults = emptyList()
@@ -163,26 +207,6 @@ fun WidgetsScreen() {
             weatherResults = list
             isSearchingWeatherLocation = false
         }
-    }
-
-    var hasLocationPermission by remember {
-        mutableStateOf(
-            ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED ||
-                ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
-        )
-    }
-
-    val locationPermissionLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.RequestMultiplePermissions()
-    ) { grants ->
-        val granted = grants[Manifest.permission.ACCESS_FINE_LOCATION] == true ||
-            grants[Manifest.permission.ACCESS_COARSE_LOCATION] == true
-        hasLocationPermission = granted
-        Toast.makeText(
-            context,
-            if (granted) "Đã cấp quyền vị trí cho widget Thời tiết." else "Dùng vị trí mặc định Hà Tĩnh.",
-            Toast.LENGTH_SHORT
-        ).show()
     }
 
     val pickQrImageLauncher = rememberLauncherForActivityResult(
@@ -210,11 +234,10 @@ fun WidgetsScreen() {
                 fun finish() {
                     ReceiverBankQr.saveConfig(context, BankQrConfig(bankCode, accountNumber, accountHolder, rawQr))
                     qrPreviewBmp = ReceiverBankQr.loadFramedQrBitmap(context)
-                    showQrEditor = true
                     val message = when {
                         payload == null -> "Không đọc được mã QR. Hãy chọn ảnh rõ hơn hoặc cắt sát mã."
-                        info == null -> "Đã đọc mã, nhưng không phải VietQR. Hãy tự nhập thông tin."
-                        else -> "Đã nhận diện. Hãy kiểm tra lại trước khi dùng."
+                        info == null -> "Đã cập nhật QR từ ảnh. Kiểm tra lại thông tin nếu cần."
+                        else -> "Đã nhận diện QR và cập nhật widget."
                     }
                     Toast.makeText(context, message, Toast.LENGTH_LONG).show()
                 }
@@ -234,30 +257,7 @@ fun WidgetsScreen() {
         Spacer(Modifier.height(14.dp))
         Text("Widget màn hình chính", fontSize = 22.sp, fontWeight = FontWeight.Bold, color = Color(0xFF111827))
         Spacer(Modifier.height(4.dp))
-        Text("Xem trước phẳng đồng bộ, cấp quyền vị trí và cấu hình QR ngân hàng.", fontSize = 13.sp, color = Color(0xFF6B7280))
-        Spacer(Modifier.height(10.dp))
-
-        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            OutlinedButton(
-                onClick = {
-                    locationPermissionLauncher.launch(
-                        arrayOf(Manifest.permission.ACCESS_COARSE_LOCATION, Manifest.permission.ACCESS_FINE_LOCATION)
-                    )
-                },
-                modifier = Modifier.weight(1f),
-                shape = RoundedCornerShape(12.dp)
-            ) {
-                Text(if (hasLocationPermission) "Vị trí: Đã bật" else "Cấp quyền vị trí", fontSize = 12.sp, maxLines = 1)
-            }
-            OutlinedButton(
-                onClick = { showQrEditor = true },
-                modifier = Modifier.weight(1f),
-                shape = RoundedCornerShape(12.dp)
-            ) {
-                Text("QR Ngân hàng", fontSize = 12.sp, maxLines = 1)
-            }
-        }
-
+        Text("Xem trước phẳng đồng bộ và thêm nhanh lên màn hình chính.", fontSize = 13.sp, color = Color(0xFF6B7280))
         Spacer(Modifier.height(12.dp))
 
         LazyColumn(verticalArrangement = Arrangement.spacedBy(12.dp), contentPadding = PaddingValues(bottom = 20.dp)) {
@@ -303,21 +303,8 @@ fun WidgetsScreen() {
                                     color = Color(0xFF374151),
                                     modifier = Modifier.weight(1f)
                                 )
-                                if (isManualWeatherLocation) {
-                                    TextButton(
-                                        onClick = {
-                                            ReceiverWeather.setAutoLocation(context)
-                                            isManualWeatherLocation = false
-                                            currentWeatherCity = "Đang định vị..."
-                                            scope.launch {
-                                                kotlinx.coroutines.delay(1500)
-                                                currentWeatherCity = ReceiverWeather.getSavedCity(context)
-                                            }
-                                            Toast.makeText(context, "Đã bật tự động theo GPS.", Toast.LENGTH_SHORT).show()
-                                        }
-                                    ) {
-                                        Text("GPS", fontSize = 12.sp)
-                                    }
+                                TextButton(onClick = { requestGpsWeatherLocation() }) {
+                                    Text("GPS", fontSize = 12.sp)
                                 }
                             }
 
