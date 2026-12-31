@@ -501,4 +501,12 @@ class ReceiverWeather : AppWidgetProvider() {
                 temp = prefs.getString("cached_temp", "--") ?: "--",
                 condition = prefs.getString("cached_cond", "Đang tải…") ?: "Đang tải…",
                 iconRes = prefs.getInt("cached_icon", R.drawable.ic_weather_cloud_sun),
-                maxTemp =
+                maxTemp = prefs.getString("cached_max", "--") ?: "--",
+                minTemp = prefs.getString("cached_min", "--") ?: "--",
+                dailyForecast = if (rawDays.isBlank()) emptyList() else rawDays.split(";").mapNotNull {
+                    val p = it.split(",")
+                    if (p.size == 3) DailyForecastItem(p[0], p[1].toIntOrNull() ?: R.drawable.ic_weather_cloud, p[2])
+                    else null
+                }
+            )
+        }
