@@ -57,11 +57,6 @@
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_tet" />
         </receiver>
 
-        <receiver android:name=".ReceiverClock" android:exported="true" android:label="Widget Đồng Hồ">
-            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
-            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_dongho" />
-        </receiver>
-
         <receiver android:name=".ReceiverThay" android:exported="true" android:label="Lịch 4x2">
             <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_thay" />
