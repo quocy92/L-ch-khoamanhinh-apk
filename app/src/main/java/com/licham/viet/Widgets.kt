@@ -104,28 +104,63 @@ class DayWidget : LichWidget() {
         val isSun = d.dayOfWeek.value == 7
 
         Column(
-            card(0).padding(horizontal = 12.dp, vertical = 12.dp),
+            modifier = card(0)
+                .background(ColorProvider(Color(0xFFFFFFFF)))
+                .padding(horizontal = 16.dp, vertical = 14.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            T(text = "T h á n g   ${d.monthValue}", size = 12, color = Ink, bold = false)
+            // Hàng trên: "Tháng 12" bên trái, "T4" / "CN" bên phải
+            Row(
+                modifier = GlanceModifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                T(
+                    text = "Tháng ${d.monthValue}",
+                    size = 12,
+                    color = Ink,
+                    bold = false
+                )
+                Spacer(GlanceModifier.defaultWeight())
+                T(
+                    text = shortDay(d),
+                    size = 12,
+                    color = if (isSun) SoftRedText else Color(0xFF7F1D1D),
+                    bold = false
+                )
+            }
 
+            // Số ngày dương lịch lớn ở giữa
             Column(
                 modifier = GlanceModifier.fillMaxWidth().defaultWeight(),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                T(text = "${d.dayOfMonth}", size = 68, color = if (isSun) SoftRedText else Ink, bold = true)
-                T(text = shortDay(d), size = 12, color = if (isSun) SoftRedText else Gray, bold = false)
+                T(
+                    text = "${d.dayOfMonth}",
+                    size = 76,
+                    color = if (isSun) SoftRedText else Ink,
+                    bold = true
+                )
             }
 
+            // Dòng dưới: chấm + ngày âm lịch
             Row(
-                GlanceModifier.fillMaxWidth(),
+                modifier = GlanceModifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                T(text = "●", size = 11, color = if (isGood) SoftGreenText else Gray)
-                Spacer(GlanceModifier.width(10.dp))
-                T(text = "${l.day} tháng ${l.month} - ÂL", size = 12, color = SoftRedText, bold = true)
+                T(
+                    text = "●",
+                    size = 11,
+                    color = if (isGood) SoftGreenText else Gray
+                )
+                Spacer(GlanceModifier.width(8.dp))
+                T(
+                    text = "${l.day} tháng ${l.month} - ÂL",
+                    size = 13,
+                    color = Color(0xFF7F1D1D),
+                    bold = true
+                )
             }
         }
     }
