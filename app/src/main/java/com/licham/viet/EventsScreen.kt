@@ -124,7 +124,7 @@ fun EventsScreen() {
     val scope = rememberCoroutineScope()
 
     var version by remember { mutableIntStateOf(0) }
-    var filter by remember { mutableIntStateOf(0) } // 0: Tất cả, 1: Sắp tới, 2: Đã qua
+    var filter by remember { mutableIntStateOf(0) }
     var showQuickAdd by remember { mutableStateOf(false) }
 
     val today = remember { LunarCalendar.today() }
@@ -164,7 +164,7 @@ fun EventsScreen() {
                         color = EventGlassInk
                     )
                     Text(
-                        text = "${filteredEvents.size} mục · Kính lỏng trong suốt",
+                        text = "${events.size} thô / ${filteredEvents.size} lọc · Kính lỏng trong suốt",
                         fontSize = 13.sp,
                         color = EventGlassSub
                     )
