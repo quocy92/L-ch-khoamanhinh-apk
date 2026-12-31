@@ -75,6 +75,25 @@ class ReceiverWeather : AppWidgetProvider() {
         private val mainHandler = Handler(Looper.getMainLooper())
         private const val PREFS_NAME = "lich_viet_weather_prefs"
         private const val PREFS_TARGET_APP = "lich_viet_weather_target_app"
+        private fun cleanWardName(raw: String?): String {
+            val s = raw?.trim().orEmpty()
+            if (s.isBlank()) return ""
+            return s
+                .replaceFirst(Regex("(?i)^(phường|xã|thị trấn|p\\.?|x\\.?|tt\\.?)\\s+"), "")
+                .trim()
+        }
+        
+        private fun formatDetailedCity(wardRaw: String?, provinceRaw: String?): String {
+            val ward = cleanWardName(wardRaw)
+            val province = cleanCityName(provinceRaw)
+            return when {
+                ward.isNotBlank() && province.isNotBlank() && !ward.equals(province, ignoreCase = true) ->
+                    "phường ${ward.lowercase(Locale("vi", "VN"))}, ${province.lowercase(Locale("vi", "VN"))}"
+                province.isNotBlank() -> province
+                ward.isNotBlank() -> "phường ${ward.lowercase(Locale("vi", "VN"))}"
+                else -> "Hà Tĩnh"
+            }
+        }
 
         fun setTargetAppPackage(context: Context, appWidgetId: Int, packageName: String?) {
             context.getSharedPreferences(PREFS_TARGET_APP, Context.MODE_PRIVATE).edit().apply {
