@@ -12,9 +12,10 @@ import android.content.pm.PackageManager
 import android.graphics.Color
 import android.location.Geocoder
 import android.location.Location
-import android.location.LocationListener
 import android.location.LocationManager
+import android.os.Build
 import android.os.Bundle
+import android.os.CancellationSignal
 import android.os.Handler
 import android.os.Looper
 import android.view.View
@@ -75,25 +76,6 @@ class ReceiverWeather : AppWidgetProvider() {
         private val mainHandler = Handler(Looper.getMainLooper())
         private const val PREFS_NAME = "lich_viet_weather_prefs"
         private const val PREFS_TARGET_APP = "lich_viet_weather_target_app"
-        private fun cleanWardName(raw: String?): String {
-            val s = raw?.trim().orEmpty()
-            if (s.isBlank()) return ""
-            return s
-                .replaceFirst(Regex("(?i)^(phường|xã|thị trấn|p\\.?|x\\.?|tt\\.?)\\s+"), "")
-                .trim()
-        }
-        
-        private fun formatDetailedCity(wardRaw: String?, provinceRaw: String?): String {
-            val ward = cleanWardName(wardRaw)
-            val province = cleanCityName(provinceRaw)
-            return when {
-                ward.isNotBlank() && province.isNotBlank() && !ward.equals(province, ignoreCase = true) ->
-                    "phường ${ward.lowercase(Locale("vi", "VN"))}, ${province.lowercase(Locale("vi", "VN"))}"
-                province.isNotBlank() -> province
-                ward.isNotBlank() -> "phường ${ward.lowercase(Locale("vi", "VN"))}"
-                else -> "Hà Tĩnh"
-            }
-        }
 
         fun setTargetAppPackage(context: Context, appWidgetId: Int, packageName: String?) {
             context.getSharedPreferences(PREFS_TARGET_APP, Context.MODE_PRIVATE).edit().apply {
@@ -111,14 +93,15 @@ class ReceiverWeather : AppWidgetProvider() {
             context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
                 .getBoolean("use_manual_location", false)
 
-        fun getSavedCity(context: Context): String =
-            cleanCityName(
-                context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-                    .getString("city", "Hà Tĩnh")
-            )
+        fun getSavedCity(context: Context): String {
+            val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            val raw = prefs.getString("city", "P. Thành Sen") ?: "P. Thành Sen"
+            return if (isManualLocation(context)) raw.trim().ifBlank { "P. Thành Sen" }
+            else formatWardOnly(raw, null)
+        }
 
         fun setManualLocation(context: Context, city: String, lat: Double, lon: Double) {
-            val clean = cleanCityName(city)
+            val clean = city.trim().ifBlank { "P. Thành Sen" }
             context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).edit()
                 .putBoolean("use_manual_location", true)
                 .putString("city", clean)
@@ -245,13 +228,83 @@ class ReceiverWeather : AppWidgetProvider() {
                 .ifBlank { "Hà Tĩnh" }
         }
 
+        private fun formatWardOnly(wardRaw: String?, fallbackCityRaw: String?): String {
+            val ward = wardRaw?.trim().orEmpty()
+            if (ward.isNotBlank()) {
+                val isCommune = Regex("(?i)^(xã|x\\.?)\\s+").containsMatchIn(ward)
+                val clean = ward
+                    .replaceFirst(Regex("(?i)^(phường|p\\.?|xã|x\\.?|thị trấn|tt\\.?)\\s+"), "")
+                    .trim()
+                if (clean.isNotBlank()) {
+                    val prefix = if (isCommune) "X. " else "P. "
+                    return "$prefix$clean"
+                }
+            }
+            return cleanCityName(fallbackCityRaw)
+        }
+
+        private fun requestFreshLocation(
+            manager: LocationManager,
+            fineGranted: Boolean
+        ): Location? {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                val provider = when {
+                    fineGranted && manager.isProviderEnabled(LocationManager.GPS_PROVIDER) ->
+                        LocationManager.GPS_PROVIDER
+                    manager.isProviderEnabled(LocationManager.NETWORK_PROVIDER) ->
+                        LocationManager.NETWORK_PROVIDER
+                    else -> null
+                } ?: return null
+
+                val latch = CountDownLatch(1)
+                var result: Location? = null
+                val cancellation = CancellationSignal()
+
+                mainHandler.post {
+                    runCatching {
+                        manager.getCurrentLocation(
+                            provider,
+                            cancellation,
+                            executor
+                        ) { loc ->
+                            result = loc
+                            latch.countDown()
+                        }
+                    }.onFailure { latch.countDown() }
+                }
+                latch.await(7, TimeUnit.SECONDS)
+                runCatching { cancellation.cancel() }
+                return result
+            }
+            return null
+        }
+
+        private fun reverseGeocodeOpenMeteo(lat: Double, lon: Double): String? {
+            return try {
+                val urlStr =
+                    "https://geocoding-api.open-meteo.com/v1/reverse?latitude=$lat&longitude=$lon&count=1&language=vi&format=json"
+                val conn = (URL(urlStr).openConnection() as HttpURLConnection).apply {
+                    connectTimeout = 5000
+                    readTimeout = 5000
+                }
+                val body = conn.inputStream.bufferedReader().use { it.readText() }
+                conn.disconnect()
+                val first = JSONObject(body).optJSONArray("results")?.optJSONObject(0) ?: return null
+                first.optString("name").takeIf { it.isNotBlank() }
+            } catch (_: Exception) {
+                null
+            }
+        }
+
         @Suppress("DEPRECATION")
         private fun saveLocation(context: Context) {
             if (isManualLocation(context)) return
-            val hasPerm =
-                context.checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED ||
-                    context.checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
-            if (!hasPerm) return
+
+            val fineGranted = context.checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) ==
+                PackageManager.PERMISSION_GRANTED
+            val coarseGranted = context.checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) ==
+                PackageManager.PERMISSION_GRANTED
+            if (!fineGranted && !coarseGranted) return
 
             runCatching {
                 val manager = context.getSystemService(LocationManager::class.java) ?: return
@@ -259,34 +312,10 @@ class ReceiverWeather : AppWidgetProvider() {
                     .mapNotNull { runCatching { manager.getLastKnownLocation(it) }.getOrNull() }
                     .maxByOrNull { it.time }
 
-                if (loc == null) {
-                    val latch = CountDownLatch(1)
-                    val provider = when {
-                        manager.isProviderEnabled(LocationManager.NETWORK_PROVIDER) -> LocationManager.NETWORK_PROVIDER
-                        manager.isProviderEnabled(LocationManager.GPS_PROVIDER) -> LocationManager.GPS_PROVIDER
-                        else -> null
-                    } ?: return
-
-                    val listener = object : LocationListener {
-                        override fun onLocationChanged(location: Location) {
-                            loc = location
-                            latch.countDown()
-                        }
-
-                        override fun onStatusChanged(p: String?, s: Int, e: Bundle?) {}
-                        override fun onProviderEnabled(p: String) {}
-                        override fun onProviderDisabled(p: String) {
-                            latch.countDown()
-                        }
-                    }
-
-                    mainHandler.post {
-                        runCatching {
-                            manager.requestSingleUpdate(provider, listener, Looper.getMainLooper())
-                        }.onFailure { latch.countDown() }
-                    }
-                    latch.await(5, TimeUnit.SECONDS)
-                    mainHandler.post { runCatching { manager.removeUpdates(listener) } }
+                val isStale = loc == null || (System.currentTimeMillis() - loc.time) > 15 * 60 * 1000L
+                if (isStale) {
+                    val fresh = requestFreshLocation(manager, fineGranted)
+                    if (fresh != null) loc = fresh
                 }
 
                 val finalLoc = loc ?: return
@@ -296,27 +325,40 @@ class ReceiverWeather : AppWidgetProvider() {
                         ?.firstOrNull()
                 }.getOrNull()
 
-                val city = cleanCityName(
-                    address?.adminArea ?: address?.locality ?: address?.subAdminArea
-                )
+                val resolvedCity = address?.let {
+                    formatWardOnly(
+                        wardRaw = it.subLocality ?: it.thoroughfare,
+                        fallbackCityRaw = it.locality ?: it.adminArea
+                    )
+                } ?: cleanCityName(reverseGeocodeOpenMeteo(finalLoc.latitude, finalLoc.longitude))
+
                 context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).edit()
                     .putFloat("lat", finalLoc.latitude.toFloat())
                     .putFloat("lon", finalLoc.longitude.toFloat())
-                    .putString("city", city)
-                    .putString("cached_city", city)
+                    .putString("city", resolvedCity)
+                    .putString("cached_city", resolvedCity)
                     .apply()
             }
+        }
+
+        private fun conditionColor(condition: String): Int = when (condition) {
+            "Trời quang" -> Color.parseColor("#D97706")
+            "Ít mây" -> Color.parseColor("#2563EB")
+            "Nhiều mây", "Sương mù" -> Color.parseColor("#4B5563")
+            "Có mưa", "Dông" -> Color.parseColor("#1D4ED8")
+            else -> Color.parseColor("#374151")
         }
 
         private fun buildRemoteViews(
             context: Context, appWidgetId: Int, data: WeatherSnapshot, isWide: Boolean
         ): RemoteViews {
             val views = RemoteViews(context.packageName, R.layout.widget_weather)
+            val displayCity = data.city.trim().ifBlank { "P. Thành Sen" }
             views.setImageViewResource(R.id.iv_weather_current, data.iconRes)
-            views.setTextViewText(R.id.tv_weather_city, cleanCityName(data.city))
+            views.setTextViewText(R.id.tv_weather_city, displayCity)
             views.setTextViewText(R.id.tv_weather_temp, data.temp)
             views.setTextViewText(R.id.tv_weather_desc, data.condition)
-            views.setTextColor(R.id.tv_weather_desc, Color.parseColor("#000000"))
+            views.setTextColor(R.id.tv_weather_desc, conditionColor(data.condition))
             views.setTextViewText(R.id.tv_weather_minmax, "C:${data.maxTemp} T:${data.minTemp}")
 
             val count = minOf(data.dailyForecast.size, if (isWide) 6 else 3)
@@ -358,7 +400,7 @@ class ReceiverWeather : AppWidgetProvider() {
                 val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
                 val lat = prefs.getFloat("lat", 18.3428f)
                 val lon = prefs.getFloat("lon", 105.9057f)
-                val city = cleanCityName(prefs.getString("city", "Hà Tĩnh"))
+                val city = getSavedCity(context)
 
                 val urlStr =
                     "https://api.open-meteo.com/v1/forecast?latitude=$lat&longitude=$lon" +
@@ -391,89 +433,4 @@ class ReceiverWeather : AppWidgetProvider() {
                 for (i in 0 until minOf(6, dates.length())) {
                     val d = parser.parse(dates.getString(i))
                     if (d != null) cal.time = d
-                    val dayLabel = if (i == 0) "Hôm nay" else when (cal.get(Calendar.DAY_OF_WEEK)) {
-                        Calendar.MONDAY -> "T2"
-                        Calendar.TUESDAY -> "T3"
-                        Calendar.WEDNESDAY -> "T4"
-                        Calendar.THURSDAY -> "T5"
-                        Calendar.FRIDAY -> "T6"
-                        Calendar.SATURDAY -> "T7"
-                        else -> "CN"
-                    }
-                    items.add(
-                        DailyForecastItem(
-                            dayLabel = dayLabel,
-                            iconRes = weatherCodeToDrawable(codes.getInt(i)),
-                            temp = "${Math.round(maxArr.getDouble(i))}°"
-                        )
-                    )
-                }
-
-                WeatherSnapshot(
-                    city = city,
-                    temp = "${tempVal}°",
-                    condition = weatherCodeToLabel(code),
-                    iconRes = weatherCodeToDrawable(code),
-                    maxTemp = "${Math.round(maxArr.getDouble(0))}°",
-                    minTemp = "${Math.round(minArr.getDouble(0))}°",
-                    dailyForecast = items
-                )
-            } catch (_: Exception) {
-                null
-            }
-        }
-
-        private fun weatherCodeToLabel(code: Int): String = when (code) {
-            0 -> "Trời quang"
-            1, 2 -> "Ít mây"
-            3 -> "Nhiều mây"
-            45, 48 -> "Sương mù"
-            51, 53, 55, 61, 63, 65, 80, 81, 82 -> "Có mưa"
-            95, 96, 99 -> "Dông"
-            else -> "Ổn định"
-        }
-
-        private fun weatherCodeToDrawable(code: Int): Int = when (code) {
-            0 -> R.drawable.ic_weather_sun
-            1, 2 -> R.drawable.ic_weather_cloud_sun
-            3, 45, 48 -> R.drawable.ic_weather_cloud
-            51, 53, 55, 61, 63, 65, 80, 81, 82 -> R.drawable.ic_weather_rain
-            95, 96, 99 -> R.drawable.ic_weather_storm
-            else -> R.drawable.ic_weather_cloud_sun
-        }
-
-        private fun saveCachedWeather(context: Context, data: WeatherSnapshot) {
-            context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).edit().apply {
-                putString("cached_city", cleanCityName(data.city))
-                putString("cached_temp", data.temp)
-                putString("cached_cond", data.condition)
-                putInt("cached_icon", data.iconRes)
-                putString("cached_max", data.maxTemp)
-                putString("cached_min", data.minTemp)
-                putString("cached_days", data.dailyForecast.joinToString(";") {
-                    "${it.dayLabel},${it.iconRes},${it.temp}"
-                })
-                apply()
-            }
-        }
-
-        private fun loadCachedWeather(context: Context): WeatherSnapshot {
-            val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-            val rawDays = prefs.getString("cached_days", "").orEmpty()
-            val fallbackCity = cleanCityName(prefs.getString("city", "Hà Tĩnh"))
-            return WeatherSnapshot(
-                city = cleanCityName(prefs.getString("cached_city", fallbackCity)),
-                temp = prefs.getString("cached_temp", "--") ?: "--",
-                condition = prefs.getString("cached_cond", "Đang tải…") ?: "Đang tải…",
-                iconRes = prefs.getInt("cached_icon", R.drawable.ic_weather_cloud_sun),
-                maxTemp = prefs.getString("cached_max", "--") ?: "--",
-                minTemp = prefs.getString("cached_min", "--") ?: "--",
-                dailyForecast = if (rawDays.isBlank()) emptyList() else rawDays.split(";").mapNotNull {
-                    val p = it.split(",")
-                    if (p.size == 3) DailyForecastItem(p[0], p[1].toIntOrNull() ?: R.drawable.ic_weather_cloud, p[2])
-                    else null
-                }
-            )
-        }
-    }
-}
+                    val dayLabel = if (i == 0) "Hôm nay" else when (cal.
