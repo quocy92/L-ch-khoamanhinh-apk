@@ -13,49 +13,20 @@ import android.graphics.Color
 import android.location.Geocoder
 import android.location.LocationManager
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.view.View
 import android.widget.RemoteViews
 import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URL
+import java.net.URLEncoder
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Locale
 import java.util.TimeZone
 import java.util.concurrent.Executors
 
-data class LocationOption(val name: String, val admin: String, val lat: Double, val lon: Double)
-
-fun searchLocationOpenMeteo(query: String): List<LocationOption> {
-    return try {
-        val encoded = java.net.URLEncoder.encode(query.trim(), "UTF-8")
-        val urlStr = "https://geocoding-api.open-meteo.com/v1/search?name=$encoded&count=5&language=vi&format=json"
-        val conn = (URL(urlStr).openConnection() as HttpURLConnection).apply {
-            connectTimeout = 6000
-            readTimeout = 6000
-        }
-        val body = conn.inputStream.bufferedReader().use { it.readText() }
-        conn.disconnect()
-
-        val results = JSONObject(body).optJSONArray("results") ?: return emptyList()
-        buildList {
-            for (i in 0 until results.length()) {
-                val item = results.getJSONObject(i)
-                add(
-                    LocationOption(
-                        name = item.optString("name"),
-                        admin = listOf(item.optString("admin1"), item.optString("country"))
-                            .filter { it.isNotBlank() }.joinToString(", "),
-                        lat = item.getDouble("latitude"),
-                        lon = item.getDouble("longitude")
-                    )
-                )
-            }
-        }
-    } catch (_: Exception) {
-        emptyList()
-    }
-}
 data class DailyForecastItem(
     val dayLabel: String,
     val iconRes: Int,
@@ -70,6 +41,13 @@ data class WeatherSnapshot(
     val maxTemp: String,
     val minTemp: String,
     val dailyForecast: List<DailyForecastItem>
+)
+
+data class LocationOption(
+    val name: String,
+    val admin: String,
+    val lat: Double,
+    val lon: Double
 )
 
 class ReceiverWeather : AppWidgetProvider() {
@@ -90,6 +68,7 @@ class ReceiverWeather : AppWidgetProvider() {
 
     companion object {
         private val executor = Executors.newSingleThreadExecutor()
+        private val mainHandler = Handler(Looper.getMainLooper())
         private const val PREFS_NAME = "lich_viet_weather_prefs"
         private const val PREFS_TARGET_APP = "lich_viet_weather_target_app"
 
@@ -100,26 +79,83 @@ class ReceiverWeather : AppWidgetProvider() {
                 apply()
             }
         }
+
+        fun getTargetAppPackage(context: Context, appWidgetId: Int): String? =
+            context.getSharedPreferences(PREFS_TARGET_APP, Context.MODE_PRIVATE)
+                .getString("pkg_$appWidgetId", null)
+
+        fun isManualLocation(context: Context): Boolean =
+            context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+                .getBoolean("use_manual_location", false)
+
+        fun getSavedCity(context: Context): String =
+            context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+                .getString("city", "Hà Tĩnh") ?: "Hà Tĩnh"
+
         fun setManualLocation(context: Context, city: String, lat: Double, lon: Double) {
             context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).edit()
                 .putBoolean("use_manual_location", true)
                 .putString("city", city)
                 .putFloat("lat", lat.toFloat())
                 .putFloat("lon", lon.toFloat())
+                .putString("cached_city", city)
                 .apply()
             updateAllWidgets(context)
         }
 
-fun setAutoLocation(context: Context) {
-    context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).edit()
-        .putBoolean("use_manual_location", false)
-        .apply()
-    updateAllWidgets(context)
-}
+        fun setAutoLocation(context: Context) {
+            context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).edit()
+                .putBoolean("use_manual_location", false)
+                .apply()
+            updateAllWidgets(context)
+        }
 
-        fun getTargetAppPackage(context: Context, appWidgetId: Int): String? =
-            context.getSharedPreferences(PREFS_TARGET_APP, Context.MODE_PRIVATE)
-                .getString("pkg_$appWidgetId", null)
+        fun searchLocationOpenMeteo(query: String, onResult: (List<LocationOption>) -> Unit) {
+            val trimmed = query.trim()
+            if (trimmed.length < 2) {
+                onResult(emptyList())
+                return
+            }
+            executor.execute {
+                val list = try {
+                    val encoded = URLEncoder.encode(trimmed, "UTF-8")
+                    val urlStr =
+                        "https://geocoding-api.open-meteo.com/v1/search?name=$encoded&count=6&language=vi&format=json"
+                    val conn = (URL(urlStr).openConnection() as HttpURLConnection).apply {
+                        connectTimeout = 6000
+                        readTimeout = 6000
+                    }
+                    val body = conn.inputStream.bufferedReader().use { it.readText() }
+                    conn.disconnect()
+
+                    val results = JSONObject(body).optJSONArray("results")
+                    if (results == null) {
+                        emptyList()
+                    } else {
+                        buildList {
+                            for (i in 0 until results.length()) {
+                                val item = results.getJSONObject(i)
+                                val admin = listOf(
+                                    item.optString("admin1"),
+                                    item.optString("country")
+                                ).filter { it.isNotBlank() }.joinToString(", ")
+                                add(
+                                    LocationOption(
+                                        name = item.optString("name"),
+                                        admin = admin,
+                                        lat = item.getDouble("latitude"),
+                                        lon = item.getDouble("longitude")
+                                    )
+                                )
+                            }
+                        }
+                    }
+                } catch (_: Exception) {
+                    emptyList()
+                }
+                mainHandler.post { onResult(list) }
+            }
+        }
 
         fun updateAllWidgets(context: Context) {
             val manager = AppWidgetManager.getInstance(context)
@@ -162,8 +198,6 @@ fun setAutoLocation(context: Context) {
             executor.execute {
                 try {
                     saveLocation(context)
-                    val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-                        if (prefs.getBoolean("use_manual_location", false)) return
                     val fresh = fetchWeatherOpenMeteo(context) ?: return@execute
                     saveCachedWeather(context, fresh)
                     appWidgetManager.updateAppWidget(
@@ -178,6 +212,7 @@ fun setAutoLocation(context: Context) {
 
         @Suppress("DEPRECATION")
         private fun saveLocation(context: Context) {
+            if (isManualLocation(context)) return
             if (context.checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) !=
                 PackageManager.PERMISSION_GRANTED
             ) return
