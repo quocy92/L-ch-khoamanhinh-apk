@@ -1,6 +1,11 @@
 package com.licham.viet
 
+import android.Manifest
 import android.app.PendingIntent
+import android.content.BroadcastReceiver
+import android.content.pm.PackageManager
+import android.location.Geocoder
+import android.location.LocationManager
 import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProvider
 import android.content.Context
@@ -34,7 +39,12 @@ data class WeatherSnapshot(
 class ReceiverWeather : AppWidgetProvider() {
 
     override fun onUpdate(context: Context, appWidgetManager: AppWidgetManager, appWidgetIds: IntArray) {
-        appWidgetIds.forEach { updateAppWidget(context, appWidgetManager, it) }
+        // Chỉ gọi goAsync một lần, trả kết quả khi widget cuối cùng tải xong
+        val pending = goAsync()
+        if (appWidgetIds.isEmpty()) pending?.finish()
+        appWidgetIds.forEachIndexed { i, id ->
+            updateAppWidget(context, appWidgetManager, id, if (i == appWidgetIds.lastIndex) pending else null)
+        }
     }
 
     override fun onAppWidgetOptionsChanged(
@@ -47,7 +57,8 @@ class ReceiverWeather : AppWidgetProvider() {
         private val executor = Executors.newSingleThreadExecutor()
         private const val PREFS_NAME = "lich_viet_weather_prefs"
 
-        fun updateAppWidget(context: Context, appWidgetManager: AppWidgetManager, appWidgetId: Int) {
+        fun updateAppWidget(context: Context, appWidgetManager: AppWidgetManager, appWidgetId: Int,
+                            pending: BroadcastReceiver.PendingResult? = null) {
             val options = appWidgetManager.getAppWidgetOptions(appWidgetId)
             val minWidth = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 180)
             val isWide = minWidth >= 220
@@ -56,9 +67,35 @@ class ReceiverWeather : AppWidgetProvider() {
             appWidgetManager.updateAppWidget(appWidgetId, buildRemoteViews(context, appWidgetId, cached, isWide))
 
             executor.execute {
-                val fresh = fetchWeatherOpenMeteo(context) ?: return@execute
-                saveCachedWeather(context, fresh)
-                appWidgetManager.updateAppWidget(appWidgetId, buildRemoteViews(context, appWidgetId, fresh, isWide))
+                try {
+                    saveLocation(context)
+                    val fresh = fetchWeatherOpenMeteo(context) ?: return@execute
+                    saveCachedWeather(context, fresh)
+                    appWidgetManager.updateAppWidget(appWidgetId,
+                        buildRemoteViews(context, appWidgetId, fresh, isWide))
+                } finally {
+                    pending?.finish()
+                }
+            }
+        }
+
+        /** Lưu vị trí gần nhất nếu đã được cấp quyền; không có thì giữ vị trí cũ (mặc định Hà Tĩnh). */
+        @Suppress("DEPRECATION")
+        private fun saveLocation(context: Context) {
+            if (context.checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) !=
+                PackageManager.PERMISSION_GRANTED) return
+            runCatching {
+                val manager = context.getSystemService(LocationManager::class.java)
+                val loc = manager.getProviders(true).mapNotNull { manager.getLastKnownLocation(it) }
+                    .maxByOrNull { it.time } ?: return
+                val address = runCatching {
+                    Geocoder(context, Locale("vi", "VN")).getFromLocation(loc.latitude, loc.longitude, 1)
+                        ?.firstOrNull()
+                }.getOrNull()
+                val edit = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).edit()
+                    .putFloat("lat", loc.latitude.toFloat()).putFloat("lon", loc.longitude.toFloat())
+                (address?.adminArea ?: address?.locality)?.let { edit.putString("city", it) }
+                edit.apply()
             }
         }
 
@@ -66,23 +103,23 @@ class ReceiverWeather : AppWidgetProvider() {
             context: Context, appWidgetId: Int, data: WeatherSnapshot, isWide: Boolean
         ): RemoteViews {
             val views = RemoteViews(context.packageName, R.layout.widget_weather)
-            views.setImageViewResource(R.id.iv_weather_main, data.iconRes)
+            views.setImageViewResource(R.id.iv_weather_current, data.iconRes)
             views.setTextViewText(R.id.tv_weather_city, data.city)
             views.setTextViewText(R.id.tv_weather_temp, data.temp)
-            views.setTextViewText(R.id.tv_weather_cond, data.condition)
+            views.setTextViewText(R.id.tv_weather_desc, data.condition)
             views.setTextViewText(R.id.tv_weather_minmax, "C:${data.maxTemp} T:${data.minTemp}")
 
             val showDays = isWide && data.dailyForecast.size >= 6
-            views.setViewVisibility(R.id.weather_days_row, if (showDays) View.VISIBLE else View.GONE)
+            views.setViewVisibility(R.id.weather_forecast_row, if (showDays) View.VISIBLE else View.GONE)
 
             if (data.dailyForecast.size >= 6) {
                 val slots = listOf(
-                    Triple(R.id.tv_d1_name, R.id.iv_d1_icon, R.id.tv_d1_temp),
-                    Triple(R.id.tv_d2_name, R.id.iv_d2_icon, R.id.tv_d2_temp),
-                    Triple(R.id.tv_d3_name, R.id.iv_d3_icon, R.id.tv_d3_temp),
-                    Triple(R.id.tv_d4_name, R.id.iv_d4_icon, R.id.tv_d4_temp),
-                    Triple(R.id.tv_d5_name, R.id.iv_d5_icon, R.id.tv_d5_temp),
-                    Triple(R.id.tv_d6_name, R.id.iv_d6_icon, R.id.tv_d6_temp)
+                    Triple(R.id.tv_d0_label, R.id.iv_d0_icon, R.id.tv_d0_temp),
+                    Triple(R.id.tv_d1_label, R.id.iv_d1_icon, R.id.tv_d1_temp),
+                    Triple(R.id.tv_d2_label, R.id.iv_d2_icon, R.id.tv_d2_temp),
+                    Triple(R.id.tv_d3_label, R.id.iv_d3_icon, R.id.tv_d3_temp),
+                    Triple(R.id.tv_d4_label, R.id.iv_d4_icon, R.id.tv_d4_temp),
+                    Triple(R.id.tv_d5_label, R.id.iv_d5_icon, R.id.tv_d5_temp)
                 )
                 slots.forEachIndexed { i, (nId, iId, tId) ->
                     val item = data.dailyForecast[i]
@@ -94,13 +131,13 @@ class ReceiverWeather : AppWidgetProvider() {
 
             val intent = Intent(context, MainActivity::class.java).apply {
                 flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
-                putExtra("open_tab", "weather")
+                putExtra("open_tab", 2)
             }
             val pi = PendingIntent.getActivity(
                 context, appWidgetId, intent,
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
             )
-            views.setOnClickPendingIntent(R.id.weather_root, pi)
+            views.setOnClickPendingIntent(R.id.weather_widget_root, pi)
             return views
         }
 
@@ -208,11 +245,11 @@ class ReceiverWeather : AppWidgetProvider() {
             val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
             return WeatherSnapshot(
                 city = prefs.getString("cached_city", prefs.getString("city", "Hà Tĩnh") ?: "Hà Tĩnh") ?: "Hà Tĩnh",
-                temp = prefs.getString("cached_temp", "25°") ?: "25°",
-                condition = prefs.getString("cached_cond", "Ít mây") ?: "Ít mây",
+                temp = prefs.getString("cached_temp", "--") ?: "--",
+                condition = prefs.getString("cached_cond", "Đang tải…") ?: "Đang tải…",
                 iconRes = prefs.getInt("cached_icon", R.drawable.ic_weather_cloud_sun),
-                maxTemp = prefs.getString("cached_max", "26°") ?: "26°",
-                minTemp = prefs.getString("cached_min", "19°") ?: "19°",
+                maxTemp = prefs.getString("cached_max", "--") ?: "--",
+                minTemp = prefs.getString("cached_min", "--") ?: "--",
                 dailyForecast = emptyList()
             )
         }

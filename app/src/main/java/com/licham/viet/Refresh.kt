@@ -31,12 +31,9 @@ object Scheduler {
             Intent(context, MidnightAlarmReceiver::class.java),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
-        val showIntent = PendingIntent.getActivity(
-            context, 0,
-            Intent(context, MainActivity::class.java),
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-        )
-        am.setAlarmClock(AlarmManager.AlarmClockInfo(midnightMillis, showIntent), midnightPi)
+        // Không dùng setAlarmClock: nó hiện biểu tượng báo thức và gây văng khi chưa có quyền
+        if (canExact(context)) am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, midnightMillis, midnightPi)
+        else am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, midnightMillis, midnightPi)
 
         // 2. Dự phòng mỗi 1 tiếng bằng WorkManager
         WorkManager.getInstance(context).enqueueUniquePeriodicWork(

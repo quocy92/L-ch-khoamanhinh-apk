@@ -22,7 +22,7 @@
         android:textSize="22sp"
         android:textStyle="bold" />
 
-    <View
+    <FrameLayout
         android:layout_width="1dp"
         android:layout_height="28dp"
         android:layout_marginHorizontal="10dp"
