@@ -9,6 +9,7 @@ import android.graphics.Bitmap
 import android.os.Build
 import android.widget.Toast
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -16,6 +17,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -136,6 +138,33 @@ fun WidgetsScreen() {
     var rawQr by remember { mutableStateOf(initialQr.rawQrValue) }
     var qrPreviewBmp by remember { mutableStateOf<Bitmap?>(ReceiverBankQr.loadFramedQrBitmap(context)) }
 
+    var showWeatherLocationPicker by remember { mutableStateOf(false) }
+    var weatherQuery by remember { mutableStateOf("") }
+    var weatherResults by remember { mutableStateOf<List<LocationOption>>(emptyList()) }
+    var isSearchingWeatherLocation by remember { mutableStateOf(false) }
+    var isManualWeatherLocation by remember { mutableStateOf(ReceiverWeather.isManualLocation(context)) }
+    var currentWeatherCity by remember { mutableStateOf(ReceiverWeather.getSavedCity(context)) }
+
+    LaunchedEffect(weatherQuery, showWeatherLocationPicker) {
+        if (!showWeatherLocationPicker) {
+            weatherResults = emptyList()
+            isSearchingWeatherLocation = false
+            return@LaunchedEffect
+        }
+        val q = weatherQuery.trim()
+        if (q.length < 2) {
+            weatherResults = emptyList()
+            isSearchingWeatherLocation = false
+            return@LaunchedEffect
+        }
+        delay(400)
+        isSearchingWeatherLocation = true
+        ReceiverWeather.searchLocationOpenMeteo(q) { list ->
+            weatherResults = list
+            isSearchingWeatherLocation = false
+        }
+    }
+
     var hasLocationPermission by remember {
         mutableStateOf(
             ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED ||
@@ -174,7 +203,6 @@ fun WidgetsScreen() {
                 }
                 val (bmp, payload) = found
                 val info = payload?.let { VietQr.parse(it) }
-                // Ảnh mới thì bỏ thông tin của ảnh cũ để không ghép nhầm
                 bankCode = info?.bank ?: ""
                 accountNumber = info?.account ?: ""
                 accountHolder = info?.holder ?: ""
@@ -255,11 +283,99 @@ fun WidgetsScreen() {
 
                         WidgetLivePreview(
                             item = item,
+                            weatherCity = currentWeatherCity,
                             qrBitmap = qrPreviewBmp,
                             qrConfig = BankQrConfig(bankCode, accountNumber, accountHolder, rawQr)
                         )
 
                         Text(item.description, fontSize = 13.sp, color = Color(0xFF4B5563), lineHeight = 18.sp)
+
+                        if (item.previewKind == "weather") {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    text = "Vị trí: $currentWeatherCity (${if (isManualWeatherLocation) "Thủ công" else "GPS"})",
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = Color(0xFF374151),
+                                    modifier = Modifier.weight(1f)
+                                )
+                                if (isManualWeatherLocation) {
+                                    TextButton(
+                                        onClick = {
+                                            ReceiverWeather.setAutoLocation(context)
+                                            isManualWeatherLocation = false
+                                            currentWeatherCity = ReceiverWeather.getSavedCity(context)
+                                            Toast.makeText(context, "Đã bật tự động theo GPS.", Toast.LENGTH_SHORT).show()
+                                        }
+                                    ) {
+                                        Text("GPS", fontSize = 12.sp)
+                                    }
+                                }
+                            }
+
+                            OutlinedButton(
+                                onClick = { showWeatherLocationPicker = !showWeatherLocationPicker },
+                                modifier = Modifier.fillMaxWidth(),
+                                shape = RoundedCornerShape(12.dp)
+                            ) {
+                                Text(
+                                    if (showWeatherLocationPicker) "Ẩn ô tìm vị trí" else "Chọn vị trí thời tiết",
+                                    fontSize = 13.sp
+                                )
+                            }
+
+                            if (showWeatherLocationPicker) {
+                                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    OutlinedTextField(
+                                        value = weatherQuery,
+                                        onValueChange = { weatherQuery = it },
+                                        modifier = Modifier.fillMaxWidth(),
+                                        singleLine = true,
+                                        label = { Text("Nhập tỉnh / thành phố") },
+                                        placeholder = { Text("VD: Hà Nội, Đà Nẵng, Hà Tĩnh...") }
+                                    )
+
+                                    if (isSearchingWeatherLocation) {
+                                        LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+                                    }
+
+                                    weatherResults.forEach { option ->
+                                        Surface(
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .clip(RoundedCornerShape(12.dp))
+                                                .clickable {
+                                                    ReceiverWeather.setManualLocation(
+                                                        context = context,
+                                                        city = option.name,
+                                                        lat = option.lat,
+                                                        lon = option.lon
+                                                    )
+                                                    isManualWeatherLocation = true
+                                                    currentWeatherCity = option.name
+                                                    weatherQuery = ""
+                                                    weatherResults = emptyList()
+                                                    showWeatherLocationPicker = false
+                                                    Toast.makeText(context, "Đã chọn vị trí: ${option.name}", Toast.LENGTH_SHORT).show()
+                                                },
+                                            shape = RoundedCornerShape(12.dp),
+                                            color = Color(0xFFF3F4F6)
+                                        ) {
+                                            Column(modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp)) {
+                                                Text(option.name, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = Color(0xFF111827))
+                                                if (option.admin.isNotBlank()) {
+                                                    Text(option.admin, fontSize = 12.sp, color = Color(0xFF6B7280))
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
 
                         if (item.previewKind == "qr") {
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
@@ -324,7 +440,12 @@ fun WidgetsScreen() {
 }
 
 @Composable
-private fun WidgetLivePreview(item: WidgetCatalogItem, qrBitmap: Bitmap?, qrConfig: BankQrConfig) {
+private fun WidgetLivePreview(
+    item: WidgetCatalogItem,
+    weatherCity: String,
+    qrBitmap: Bitmap?,
+    qrConfig: BankQrConfig
+) {
     Surface(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(16.dp),
@@ -359,7 +480,7 @@ private fun WidgetLivePreview(item: WidgetCatalogItem, qrBitmap: Bitmap?, qrConf
                         Image(painter = painterResource(id = R.drawable.ic_weather_cloud_sun), contentDescription = null, modifier = Modifier.size(36.dp))
                         Spacer(Modifier.width(10.dp))
                         Column(modifier = Modifier.weight(1f)) {
-                            Text("Hà Tĩnh", fontSize = 11.sp, color = Color(0xFF6B7280), fontWeight = FontWeight.Bold)
+                            Text(weatherCity, fontSize = 11.sp, color = Color(0xFF6B7280), fontWeight = FontWeight.Bold)
                             Text("25°", fontSize = 26.sp, fontWeight = FontWeight.Bold, color = Color(0xFF111827))
                         }
                         Column(horizontalAlignment = Alignment.End) {
