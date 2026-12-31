@@ -12,6 +12,20 @@ android {
         targetSdk = 35
         versionCode = 12
         versionName = "7.3"
+        ndk {
+            // Chỉ giữ kiến trúc ARM cho điện thoại; thêm "armeabi-v7a" nếu còn máy 32-bit
+            abiFilters += listOf("arm64-v8a")
+        }
+    }
+    buildTypes {
+        release {
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(
+                getDefaultProguardFile("proguard-android-optimize.txt"),
+                "proguard-rules.pro"
+            )
+        }
     }
     buildFeatures { compose = true }
     compileOptions {
@@ -26,7 +40,6 @@ dependencies {
     implementation("androidx.activity:activity-compose:1.9.3")
     implementation("androidx.core:core-ktx:1.15.0")
     implementation("com.google.zxing:core:3.5.3")
-    implementation("com.google.mlkit:text-recognition:16.0.1")
     implementation("androidx.glance:glance-appwidget:1.1.1")
     implementation("androidx.work:work-runtime-ktx:2.10.0")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.9.0")
