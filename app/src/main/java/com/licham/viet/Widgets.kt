@@ -96,7 +96,6 @@ abstract class LichWidget : GlanceAppWidget() {
     }
 }
 
-/** 1. Widget Lịch Ngày 2x2 - Căn giữa tối giản: Tháng trên + Số ngày lớn & Thứ giữa + Chấm Hoàng/Hắc đạo & Âm lịch dưới */
 class DayWidget : LichWidget() {
     @Composable
     override fun Content(d: LocalDate, hour: Int, minute: Int, events: List<WidgetEventItem>) {
@@ -108,58 +107,30 @@ class DayWidget : LichWidget() {
             card(0).padding(horizontal = 14.dp, vertical = 12.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            // Dòng trên cùng: Tháng căn giữa giãn chữ nhẹ
-            T(
-                text = "T h á n g   ${d.monthValue}",
-                size = 13,
-                color = Ink,
-                bold = false
-            )
+            T(text = "T h á n g   ${d.monthValue}", size = 13, color = Ink, bold = false)
 
-            // Phần giữa: Số ngày cực lớn & Thứ căn giữa
             Column(
                 modifier = GlanceModifier.fillMaxWidth().defaultWeight(),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                T(
-                    text = "${d.dayOfMonth}",
-                    size = 62,
-                    color = if (isSun) SoftRedText else Ink,
-                    bold = true
-                )
-                T(
-                    text = shortDay(d),
-                    size = 14,
-                    color = if (isSun) SoftRedText else Gray,
-                    bold = false
-                )
+                T(text = "${d.dayOfMonth}", size = 62, color = if (isSun) SoftRedText else Ink, bold = true)
+                T(text = shortDay(d), size = 14, color = if (isSun) SoftRedText else Gray, bold = false)
             }
 
-            // Dòng dưới cùng: Chấm tròn (Xanh lá = Hoàng đạo, Xám = Hắc đạo) + Ngày tháng Âm lịch
             Row(
                 GlanceModifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                T(
-                    text = "●",
-                    size = 11,
-                    color = if (isGood) SoftGreenText else Gray
-                )
+                T(text = "●", size = 11, color = if (isGood) SoftGreenText else Gray)
                 Spacer(GlanceModifier.width(10.dp))
-                T(
-                    text = "${l.day} tháng ${l.month} - ÂL",
-                    size = 12,
-                    color = SoftRedText,
-                    bold = true
-                )
+                T(text = "${l.day} tháng ${l.month} - ÂL", size = 12, color = SoftRedText, bold = true)
             }
         }
     }
 }
 
-/** 2. Widget Sự Kiện - 3 thẻ sự kiện sắp tới */
 class TetWidget : LichWidget() {
     @Composable
     override fun Content(d: LocalDate, hour: Int, minute: Int, events: List<WidgetEventItem>) {
@@ -208,7 +179,6 @@ class TetWidget : LichWidget() {
     }
 }
 
-/** 3. Widget Lịch 4x2 - Thẻ dọc viền đen bên trái + Lưới lịch tháng có gạch ngang đen bên phải (Ảnh 2 giữa) */
 class ThayWidget : LichWidget() {
     @Composable
     override fun Content(d: LocalDate, hour: Int, minute: Int, events: List<WidgetEventItem>) {
@@ -226,7 +196,6 @@ class ThayWidget : LichWidget() {
             card(0).padding(horizontal = 16.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            // Cột trái: Thẻ dọc trắng viền đen mảnh
             Column(
                 GlanceModifier
                     .width(96.dp)
@@ -250,15 +219,12 @@ class ThayWidget : LichWidget() {
 
             Spacer(GlanceModifier.width(16.dp))
 
-            // Cột phải: Tiêu đề Tháng + Lưới lịch tuần & ngày
             Column(
                 GlanceModifier.defaultWeight().fillMaxHeight(),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 T("Tháng ${d.monthValue}", 14, Ink, bold = true)
-
                 Spacer(GlanceModifier.height(6.dp))
-
                 Row(GlanceModifier.fillMaxWidth()) {
                     listOf("2", "3", "4", "5", "6", "7", "CN").forEachIndexed { idx, label ->
                         Box(GlanceModifier.defaultWeight(), Alignment.Center) {
@@ -266,11 +232,9 @@ class ThayWidget : LichWidget() {
                         }
                     }
                 }
-
                 Spacer(GlanceModifier.height(2.dp))
                 Box(GlanceModifier.fillMaxWidth().height(1.5.dp).background(Ink)) {}
                 Spacer(GlanceModifier.height(3.dp))
-
                 Column(GlanceModifier.fillMaxWidth().defaultWeight()) {
                     repeat(weekRows) { w ->
                         Row(GlanceModifier.fillMaxWidth().defaultWeight(), verticalAlignment = Alignment.CenterVertically) {
@@ -312,7 +276,6 @@ class ThayWidget : LichWidget() {
     }
 }
 
-/** 5. Widget Lịch Tháng - Nền trắng + Ô ngày hôm nay tím than */
 class MonthWidget : LichWidget() {
     @Composable
     override fun Content(d: LocalDate, hour: Int, minute: Int, events: List<WidgetEventItem>) {
@@ -325,7 +288,7 @@ class MonthWidget : LichWidget() {
         Column(card(0).padding(14.dp)) {
             Row(GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Column(GlanceModifier.defaultWeight()) {
-                    T("Tháng ${d.monthValue}, ${d.year}", 20, Ink, bold = true)
+                    T("Tháng ${d.monthValue},${d.year}", 20, Ink, bold = true)
                     T("Tháng ${a.month} – ${b.month} âm · ${LunarCalendar.canChiYear(l)}", 12, Gray)
                 }
                 T(
@@ -389,7 +352,67 @@ class MonthWidget : LichWidget() {
     }
 }
 
-/** 11. Mẫu 4: Đồng Hồ Viên Thuốc Ngang (Pill Bar 4x1) */
+class ClockWidget : LichWidget() {
+    @Composable
+    override fun Content(d: LocalDate, hour: Int, minute: Int, events: List<WidgetEventItem>) {
+        val isSun = d.dayOfWeek.value == 7
+        val pkgName = LocalContext.current.packageName
+        val compactDay = if (isSun) "CN" else "T${d.dayOfWeek.value + 1}"
+
+        Column(
+            modifier = GlanceModifier
+                .fillMaxSize()
+                .background(Color.Transparent)
+                .clickable(actionStartActivity<MainActivity>(actionParametersOf(OPEN_TAB_KEY to 0)))
+                .padding(horizontal = 6.dp, vertical = 6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(
+                    GlanceModifier.width(66.dp).height(66.dp).background(ImageProvider(R.drawable.bg_box_outline)),
+                    Alignment.Center
+                ) {
+                    AndroidRemoteViews(remoteViews = RemoteViews(pkgName, R.layout.widget_clock_hour))
+                }
+                Spacer(GlanceModifier.width(8.dp))
+                Box(
+                    GlanceModifier.width(66.dp).height(66.dp).background(ImageProvider(R.drawable.bg_box_outline)),
+                    Alignment.Center
+                ) {
+                    AndroidRemoteViews(remoteViews = RemoteViews(pkgName, R.layout.widget_clock_minute))
+                }
+            }
+
+            Spacer(GlanceModifier.height(8.dp))
+
+            Column(
+                GlanceModifier
+                    .width(140.dp)
+                    .height(66.dp)
+                    .background(ImageProvider(R.drawable.bg_box_outline))
+                    .padding(horizontal = 12.dp, vertical = 6.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Row(GlanceModifier.fillMaxWidth(), horizontalAlignment = Alignment.End) {
+                    T(text = compactDay, size = 15, color = if (isSun) SoftRedText else Ink, bold = true)
+                }
+                Row(GlanceModifier.fillMaxWidth().defaultWeight(), verticalAlignment = Alignment.Bottom) {
+                    T(text = "${d.dayOfMonth}", size = 30, color = if (isSun) SoftRedText else Ink, bold = true)
+                    Spacer(GlanceModifier.width(6.dp))
+                    T(
+                        text = "Thg ${d.monthValue}",
+                        size = 12,
+                        color = Ink,
+                        bold = true,
+                        modifier = GlanceModifier.padding(bottom = 4.dp)
+                    )
+                }
+            }
+        }
+    }
+}
+
 class ClockPillWidget : LichWidget() {
     @Composable
     override fun Content(d: LocalDate, hour: Int, minute: Int, events: List<WidgetEventItem>) {
@@ -413,7 +436,7 @@ class ClockPillWidget : LichWidget() {
             Spacer(GlanceModifier.width(14.dp))
 
             Column(GlanceModifier.defaultWeight()) {
-                T("${shortDay(d)}, ${d.dayOfMonth}/${d.monthValue}/${d.year}", 13, Ink, bold = true)
+                T("${shortDay(d)},${d.dayOfMonth}/${d.monthValue}/${d.year}", 13, Ink, bold = true)
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     T("${l.day}/${l.month} ÂL", 12, SoftRedText, bold = true)
                     T("  •  ", 12, Gray)
@@ -429,7 +452,6 @@ class ClockPillWidget : LichWidget() {
     }
 }
 
-
 abstract class BaseReceiver : GlanceAppWidgetReceiver() {
     override fun onEnabled(context: Context) {
         super.onEnabled(context)
@@ -441,9 +463,10 @@ class ReceiverDay : BaseReceiver() { override val glanceAppWidget = DayWidget() 
 class ReceiverTet : BaseReceiver() { override val glanceAppWidget = TetWidget() }
 class ReceiverThay : BaseReceiver() { override val glanceAppWidget = ThayWidget() }
 class ReceiverMonth : BaseReceiver() { override val glanceAppWidget = MonthWidget() }
+class ReceiverClock : BaseReceiver() { override val glanceAppWidget = ClockWidget() }
 class ReceiverClockPill : BaseReceiver() { override val glanceAppWidget = ClockPillWidget() }
 
 suspend fun refreshAllWidgets(context: Context) = listOf(
     DayWidget(), TetWidget(), ThayWidget(), MonthWidget(),
-   ClockPillWidget()
+    ClockWidget(), ClockPillWidget()
 ).forEach { it.refresh(context) }
