@@ -104,18 +104,18 @@ class DayWidget : LichWidget() {
         val isSun = d.dayOfWeek.value == 7
 
         Column(
-            card(0).padding(horizontal = 14.dp, vertical = 12.dp),
+            card(0).padding(horizontal = 12.dp, vertical = 12.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            T(text = "T h á n g   ${d.monthValue}", size = 13, color = Ink, bold = false)
+            T(text = "T h á n g   ${d.monthValue}", size = 12, color = Ink, bold = false)
 
             Column(
                 modifier = GlanceModifier.fillMaxWidth().defaultWeight(),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                T(text = "${d.dayOfMonth}", size = 62, color = if (isSun) SoftRedText else Ink, bold = true)
-                T(text = shortDay(d), size = 14, color = if (isSun) SoftRedText else Gray, bold = false)
+                T(text = "${d.dayOfMonth}", size = 68, color = if (isSun) SoftRedText else Ink, bold = true)
+                T(text = shortDay(d), size = 12, color = if (isSun) SoftRedText else Gray, bold = false)
             }
 
             Row(
