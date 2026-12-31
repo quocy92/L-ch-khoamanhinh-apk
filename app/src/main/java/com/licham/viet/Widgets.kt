@@ -124,7 +124,7 @@ class DayWidget : LichWidget() {
                 T(
                     text = shortDay(d),
                     size = 12,
-                    color = if (isSun) SoftRedText else Color(#cc4e00),
+                    color = if (isSun) SoftRedText else Color(0xFFCC4E00),
                     bold = true
                 )
             }
@@ -158,7 +158,7 @@ class DayWidget : LichWidget() {
                 T(
                     text = "${l.day} tháng ${l.month} - ÂL",
                     size = 13,
-                    color = Color(#cc4e00),
+                    color = Color(0xFFCC4E00),
                     bold = true
                 )
             }
