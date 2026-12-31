@@ -76,6 +76,7 @@ class ReceiverWeather : AppWidgetProvider() {
         private val mainHandler = Handler(Looper.getMainLooper())
         private const val PREFS_NAME = "lich_viet_weather_prefs"
         private const val PREFS_TARGET_APP = "lich_viet_weather_target_app"
+        private const val DEFAULT_PLACE = "Thành Sen"
 
         fun setTargetAppPackage(context: Context, appWidgetId: Int, packageName: String?) {
             context.getSharedPreferences(PREFS_TARGET_APP, Context.MODE_PRIVATE).edit().apply {
@@ -95,13 +96,12 @@ class ReceiverWeather : AppWidgetProvider() {
 
         fun getSavedCity(context: Context): String {
             val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-            val raw = prefs.getString("city", "P. Thành Sen") ?: "P. Thành Sen"
-            return if (isManualLocation(context)) raw.trim().ifBlank { "P. Thành Sen" }
-            else formatWardOnly(raw, null)
+            val raw = prefs.getString("city", DEFAULT_PLACE) ?: DEFAULT_PLACE
+            return cleanPlaceName(raw, DEFAULT_PLACE)
         }
 
         fun setManualLocation(context: Context, city: String, lat: Double, lon: Double) {
-            val clean = city.trim().ifBlank { "P. Thành Sen" }
+            val clean = cleanPlaceName(city, DEFAULT_PLACE)
             context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).edit()
                 .putBoolean("use_manual_location", true)
                 .putString("city", clean)
@@ -150,7 +150,7 @@ class ReceiverWeather : AppWidgetProvider() {
                                 ).filter { it.isNotBlank() }.joinToString(", ")
                                 add(
                                     LocationOption(
-                                        name = cleanCityName(item.optString("name")),
+                                        name = cleanPlaceName(item.optString("name"), DEFAULT_PLACE),
                                         admin = admin,
                                         lat = item.getDouble("latitude"),
                                         lon = item.getDouble("longitude")
@@ -219,28 +219,17 @@ class ReceiverWeather : AppWidgetProvider() {
             }
         }
 
-        private fun cleanCityName(raw: String?): String {
+        private fun cleanPlaceName(raw: String?, fallback: String = DEFAULT_PLACE): String {
             val s = raw?.trim().orEmpty()
-            if (s.isBlank()) return "Hà Tĩnh"
-            return s
-                .replaceFirst(Regex("(?i)^(thành phố|tp\\.?|tỉnh|tx\\.?|thị xã)\\s+"), "")
+            if (s.isBlank()) return fallback
+            val stripped = s
+                .replaceFirst(
+                    Regex("(?i)^(phường|p\\.?|xã|x\\.?|thị trấn|tt\\.?|thành phố|tp\\.?|tỉnh|tx\\.?|thị xã|đường|đ\\.?)\\s+"),
+                    ""
+                )
+                .substringBefore(",")
                 .trim()
-                .ifBlank { "Hà Tĩnh" }
-        }
-
-        private fun formatWardOnly(wardRaw: String?, fallbackCityRaw: String?): String {
-            val ward = wardRaw?.trim().orEmpty()
-            if (ward.isNotBlank()) {
-                val isCommune = Regex("(?i)^(xã|x\\.?)\\s+").containsMatchIn(ward)
-                val clean = ward
-                    .replaceFirst(Regex("(?i)^(phường|p\\.?|xã|x\\.?|thị trấn|tt\\.?)\\s+"), "")
-                    .trim()
-                if (clean.isNotBlank()) {
-                    val prefix = if (isCommune) "X. " else "P. "
-                    return "$prefix$clean"
-                }
-            }
-            return cleanCityName(fallbackCityRaw)
+            return stripped.ifBlank { fallback }
         }
 
         private fun requestFreshLocation(
@@ -325,12 +314,14 @@ class ReceiverWeather : AppWidgetProvider() {
                         ?.firstOrNull()
                 }.getOrNull()
 
-                val resolvedCity = address?.let {
-                    formatWardOnly(
-                        wardRaw = it.subLocality ?: it.thoroughfare,
-                        fallbackCityRaw = it.locality ?: it.adminArea
-                    )
-                } ?: cleanCityName(reverseGeocodeOpenMeteo(finalLoc.latitude, finalLoc.longitude))
+                val rawPlace = address?.thoroughfare
+                    ?: address?.subLocality
+                    ?: address?.locality
+                    ?: address?.subAdminArea
+                    ?: address?.adminArea
+                    ?: reverseGeocodeOpenMeteo(finalLoc.latitude, finalLoc.longitude)
+
+                val resolvedCity = cleanPlaceName(rawPlace, DEFAULT_PLACE)
 
                 context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).edit()
                     .putFloat("lat", finalLoc.latitude.toFloat())
@@ -353,7 +344,7 @@ class ReceiverWeather : AppWidgetProvider() {
             context: Context, appWidgetId: Int, data: WeatherSnapshot, isWide: Boolean
         ): RemoteViews {
             val views = RemoteViews(context.packageName, R.layout.widget_weather)
-            val displayCity = data.city.trim().ifBlank { "P. Thành Sen" }
+            val displayCity = cleanPlaceName(data.city, DEFAULT_PLACE)
             views.setImageViewResource(R.id.iv_weather_current, data.iconRes)
             views.setTextViewText(R.id.tv_weather_city, displayCity)
             views.setTextViewText(R.id.tv_weather_temp, data.temp)
@@ -485,7 +476,7 @@ class ReceiverWeather : AppWidgetProvider() {
         }
 
         private fun saveCachedWeather(context: Context, data: WeatherSnapshot) {
-            val cleanCity = data.city.trim().ifBlank { "P. Thành Sen" }
+            val cleanCity = cleanPlaceName(data.city, DEFAULT_PLACE)
             context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).edit().apply {
                 putString("cached_city", cleanCity)
                 putString("cached_temp", data.temp)
@@ -493,32 +484,3 @@ class ReceiverWeather : AppWidgetProvider() {
                 putInt("cached_icon", data.iconRes)
                 putString("cached_max", data.maxTemp)
                 putString("cached_min", data.minTemp)
-                putString("cached_days", data.dailyForecast.joinToString(";") {
-                    "${it.dayLabel},${it.iconRes},${it.temp}"
-                })
-                apply()
-            }
-        }
-
-        private fun loadCachedWeather(context: Context): WeatherSnapshot {
-            val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-            val rawDays = prefs.getString("cached_days", "").orEmpty()
-            val fallbackCity = getSavedCity(context)
-            val cachedCity = prefs.getString("cached_city", fallbackCity)?.trim()
-                ?.ifBlank { fallbackCity } ?: fallbackCity
-            return WeatherSnapshot(
-                city = cachedCity,
-                temp = prefs.getString("cached_temp", "--") ?: "--",
-                condition = prefs.getString("cached_cond", "Đang tải…") ?: "Đang tải…",
-                iconRes = prefs.getInt("cached_icon", R.drawable.ic_weather_cloud_sun),
-                maxTemp = prefs.getString("cached_max", "--") ?: "--",
-                minTemp = prefs.getString("cached_min", "--") ?: "--",
-                dailyForecast = if (rawDays.isBlank()) emptyList() else rawDays.split(";").mapNotNull {
-                    val p = it.split(",")
-                    if (p.size == 3) DailyForecastItem(p[0], p[1].toIntOrNull() ?: R.drawable.ic_weather_cloud, p[2])
-                    else null
-                }
-            )
-        }
-    }
-}
