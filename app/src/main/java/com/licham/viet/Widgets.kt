@@ -96,7 +96,7 @@ abstract class LichWidget : GlanceAppWidget() {
     }
 }
 
-/** 1. Widget Lịch Ngày 2x2 - Chữ "Tháng" trên, số tháng đỏ lớn xếp dọc bên phải số ngày */
+/** 1. Widget Lịch Ngày 2x2 - Căn giữa tối giản: Tháng trên + Số ngày lớn & Thứ giữa + Chấm Hoàng/Hắc đạo & Âm lịch dưới */
 class DayWidget : LichWidget() {
     @Composable
     override fun Content(d: LocalDate, hour: Int, minute: Int, events: List<WidgetEventItem>) {
@@ -105,21 +105,22 @@ class DayWidget : LichWidget() {
         val isSun = d.dayOfWeek.value == 7
 
         Column(
-            card(0).padding(horizontal = 18.dp, vertical = 14.dp),
-            horizontalAlignment = Alignment.Start
+            card(0).padding(horizontal = 14.dp, vertical = 12.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            // Dòng trên cùng bên trái: Thứ
+            // Dòng trên cùng: Tháng căn giữa giãn chữ nhẹ
             T(
-                text = shortDay(d),
-                size = 15,
-                color = SoftRedText,
-                bold = true
+                text = "T h á n g   ${d.monthValue}",
+                size = 13,
+                color = Ink,
+                bold = false
             )
 
-            // Phần giữa: Số ngày lớn bên trái + Cột dọc ("Tháng" trên / Số tháng đỏ lớn dưới) bên phải
-            Row(
+            // Phần giữa: Số ngày cực lớn & Thứ căn giữa
+            Column(
                 modifier = GlanceModifier.fillMaxWidth().defaultWeight(),
-                verticalAlignment = Alignment.CenterVertically
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 T(
                     text = "${d.dayOfMonth}",
@@ -127,42 +128,29 @@ class DayWidget : LichWidget() {
                     color = if (isSun) SoftRedText else Ink,
                     bold = true
                 )
-                Spacer(GlanceModifier.width(12.dp))
-                Column(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalAlignment = Alignment.Start
-                ) {
-                    T(
-                        text = "Tháng",
-                        size = 13,
-                        color = Ink,
-                        bold = true
-                    )
-                    T(
-                        text = "${d.monthValue}",
-                        size = 28,
-                        color = SoftRedText,
-                        bold = true
-                    )
-                }
+                T(
+                    text = shortDay(d),
+                    size = 14,
+                    color = if (isSun) SoftRedText else Gray,
+                    bold = false
+                )
             }
-
-            Spacer(GlanceModifier.height(4.dp))
 
             // Dòng dưới cùng: Chấm tròn (Xanh lá = Hoàng đạo, Xám = Hắc đạo) + Ngày tháng Âm lịch
             Row(
                 GlanceModifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 T(
                     text = "●",
                     size = 11,
                     color = if (isGood) SoftGreenText else Gray
                 )
-                Spacer(GlanceModifier.width(12.dp))
+                Spacer(GlanceModifier.width(10.dp))
                 T(
                     text = "${l.day} tháng ${l.month} - ÂL",
-                    size = 13,
+                    size = 12,
                     color = SoftRedText,
                     bold = true
                 )
