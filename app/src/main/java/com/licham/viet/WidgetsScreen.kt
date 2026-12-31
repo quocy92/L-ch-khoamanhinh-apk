@@ -220,7 +220,7 @@ fun WidgetsScreen() {
             ) {
                 Text(
                     text = if (hasLocationPermission) "Vị trí: Đã bật" else "Cấp quyền vị trí",
-                    fontSize = 12sp,
+                    fontSize = 12.sp,
                     maxLines = 1
                 )
             }
@@ -231,7 +231,7 @@ fun WidgetsScreen() {
             ) {
                 Text(
                     text = "Cấu hình QR NH",
-                    fontSize = 12sp,
+                    fontSize = 12.sp,
                     maxLines = 1
                 )
             }
