@@ -5,32 +5,25 @@
     android:background="@drawable/bg_widget_pill_flat"
     android:gravity="center_vertical"
     android:orientation="horizontal"
-    android:paddingHorizontal="18dp"
-    android:paddingVertical="10dp">
+    android:paddingHorizontal="16dp"
+    android:paddingVertical="8dp">
 
-    <LinearLayout
+    <TextClock
+        android:id="@+id/tv_pill_time"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:gravity="center_vertical"
-        android:orientation="horizontal">
-
-        <TextClock
-            android:id="@+id/tv_pill_time"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:format12Hour="HH:mm"
-            android:format24Hour="HH:mm"
-            android:includeFontPadding="false"
-            android:maxLines="1"
-            android:textColor="#111827"
-            android:textSize="32sp"
-            android:textStyle="bold" />
-    </LinearLayout>
+        android:format12Hour="HH:mm"
+        android:format24Hour="HH:mm"
+        android:includeFontPadding="false"
+        android:maxLines="1"
+        android:textColor="#111827"
+        android:textSize="26sp"
+        android:textStyle="bold" />
 
     <View
         android:layout_width="1dp"
-        android:layout_height="36dp"
-        android:layout_marginHorizontal="14dp"
+        android:layout_height="30dp"
+        android:layout_marginHorizontal="12dp"
         android:background="#E5E7EB" />
 
     <LinearLayout
@@ -47,19 +40,27 @@
             android:maxLines="1"
             android:text="Thứ 5, 31/12/2026"
             android:textColor="#111827"
-            android:textSize="14sp"
+            android:textSize="13sp"
             android:textStyle="bold" />
 
         <TextView
             android:id="@+id/tv_pill_lunar"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginTop="2dp"
+            android:layout_marginTop="1dp"
             android:ellipsize="end"
             android:maxLines="1"
             android:text="23/11 ÂL · Hoàng đạo"
             android:textColor="#B91C1C"
-            android:textSize="12sp"
+            android:textSize="11sp"
             android:textStyle="bold" />
     </LinearLayout>
+
+    <ImageView
+        android:id="@+id/iv_pill_weather"
+        android:layout_width="24dp"
+        android:layout_height="24dp"
+        android:layout_marginStart="8dp"
+        android:contentDescription="Thời tiết"
+        android:src="@drawable/ic_weather_cloud_sun" />
 </LinearLayout>

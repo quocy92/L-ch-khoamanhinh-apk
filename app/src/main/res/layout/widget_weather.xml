@@ -10,12 +10,22 @@
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
+        android:background="@drawable/bg_widget_flat_subcard"
         android:gravity="center_vertical"
-        android:orientation="horizontal">
+        android:orientation="horizontal"
+        android:padding="10dp">
+
+        <ImageView
+            android:id="@+id/iv_weather_main"
+            android:layout_width="40dp"
+            android:layout_height="40dp"
+            android:contentDescription="Icon thời tiết"
+            android:src="@drawable/ic_weather_cloud_sun" />
 
         <LinearLayout
             android:layout_width="0dp"
             android:layout_height="wrap_content"
+            android:layout_marginStart="10dp"
             android:layout_weight="1"
             android:orientation="vertical">
 
@@ -26,8 +36,8 @@
                 android:ellipsize="end"
                 android:maxLines="1"
                 android:text="Hà Tĩnh"
-                android:textColor="#111827"
-                android:textSize="14sp"
+                android:textColor="#6B7280"
+                android:textSize="11sp"
                 android:textStyle="bold" />
 
             <TextView
@@ -36,9 +46,9 @@
                 android:layout_height="wrap_content"
                 android:includeFontPadding="false"
                 android:maxLines="1"
-                android:text="--°"
-                android:textColor="#1E3A8A"
-                android:textSize="32sp"
+                android:text="25°"
+                android:textColor="#111827"
+                android:textSize="30sp"
                 android:textStyle="bold" />
         </LinearLayout>
 
@@ -52,10 +62,9 @@
                 android:id="@+id/tv_weather_cond"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:ellipsize="end"
                 android:maxLines="1"
-                android:text="Đang tải..."
-                android:textColor="#374151"
+                android:text="Ít mây"
+                android:textColor="#B91C1C"
                 android:textSize="12sp"
                 android:textStyle="bold" />
 
@@ -65,88 +74,55 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="2dp"
                 android:maxLines="1"
-                android:text="C:--° T:--°"
-                android:textColor="#6B7280"
+                android:text="C:26° T:19°"
+                android:textColor="#374151"
                 android:textSize="11sp" />
         </LinearLayout>
     </LinearLayout>
 
     <LinearLayout
-        android:id="@+id/weather_hourly_row"
+        android:id="@+id/weather_days_row"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="10dp"
-        android:background="@drawable/bg_widget_flat_subcard"
+        android:layout_marginTop="8dp"
         android:gravity="center"
         android:orientation="horizontal"
-        android:paddingHorizontal="6dp"
-        android:paddingVertical="8dp"
         android:visibility="gone">
 
-        <LinearLayout
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:gravity="center"
-            android:orientation="vertical">
-            <TextView android:id="@+id/tv_h1_time" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="12h" android:textColor="#6B7280" android:textSize="10sp" />
-            <TextView android:id="@+id/tv_h1_icon" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="☀" android:textColor="#111827" android:textSize="13sp" />
-            <TextView android:id="@+id/tv_h1_temp" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="--°" android:textColor="#111827" android:textSize="11sp" android:textStyle="bold" />
+        <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:gravity="center" android:orientation="vertical" android:paddingVertical="4dp">
+            <TextView android:id="@+id/tv_d1_name" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="T5" android:textColor="#B91C1C" android:textSize="11sp" android:textStyle="bold" />
+            <ImageView android:id="@+id/iv_d1_icon" android:layout_width="20dp" android:layout_height="20dp" android:layout_marginTop="2dp" android:src="@drawable/ic_weather_cloud_sun" />
+            <TextView android:id="@+id/tv_d1_temp" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="2dp" android:text="25°" android:textColor="#111827" android:textSize="11sp" android:textStyle="bold" />
         </LinearLayout>
 
-        <LinearLayout
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:gravity="center"
-            android:orientation="vertical">
-            <TextView android:id="@+id/tv_h2_time" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="13h" android:textColor="#6B7280" android:textSize="10sp" />
-            <TextView android:id="@+id/tv_h2_icon" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="⛅" android:textColor="#111827" android:textSize="13sp" />
-            <TextView android:id="@+id/tv_h2_temp" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="--°" android:textColor="#111827" android:textSize="11sp" android:textStyle="bold" />
+        <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:gravity="center" android:orientation="vertical" android:paddingVertical="4dp">
+            <TextView android:id="@+id/tv_d2_name" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="T6" android:textColor="#6B7280" android:textSize="11sp" />
+            <ImageView android:id="@+id/iv_d2_icon" android:layout_width="20dp" android:layout_height="20dp" android:layout_marginTop="2dp" android:src="@drawable/ic_weather_sun" />
+            <TextView android:id="@+id/tv_d2_temp" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="2dp" android:text="26°" android:textColor="#111827" android:textSize="11sp" />
         </LinearLayout>
 
-        <LinearLayout
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:gravity="center"
-            android:orientation="vertical">
-            <TextView android:id="@+id/tv_h3_time" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="14h" android:textColor="#6B7280" android:textSize="10sp" />
-            <TextView android:id="@+id/tv_h3_icon" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="☁" android:textColor="#111827" android:textSize="13sp" />
-            <TextView android:id="@+id/tv_h3_temp" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="--°" android:textColor="#111827" android:textSize="11sp" android:textStyle="bold" />
+        <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:gravity="center" android:orientation="vertical" android:paddingVertical="4dp">
+            <TextView android:id="@+id/tv_d3_name" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="T7" android:textColor="#6B7280" android:textSize="11sp" />
+            <ImageView android:id="@+id/iv_d3_icon" android:layout_width="20dp" android:layout_height="20dp" android:layout_marginTop="2dp" android:src="@drawable/ic_weather_cloud" />
+            <TextView android:id="@+id/tv_d3_temp" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="2dp" android:text="24°" android:textColor="#111827" android:textSize="11sp" />
         </LinearLayout>
 
-        <LinearLayout
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:gravity="center"
-            android:orientation="vertical">
-            <TextView android:id="@+id/tv_h4_time" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="15h" android:textColor="#6B7280" android:textSize="10sp" />
-            <TextView android:id="@+id/tv_h4_icon" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="⛅" android:textColor="#111827" android:textSize="13sp" />
-            <TextView android:id="@+id/tv_h4_temp" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="--°" android:textColor="#111827" android:textSize="11sp" android:textStyle="bold" />
+        <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:gravity="center" android:orientation="vertical" android:paddingVertical="4dp">
+            <TextView android:id="@+id/tv_d4_name" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="CN" android:textColor="#6B7280" android:textSize="11sp" />
+            <ImageView android:id="@+id/iv_d4_icon" android:layout_width="20dp" android:layout_height="20dp" android:layout_marginTop="2dp" android:src="@drawable/ic_weather_rain" />
+            <TextView android:id="@+id/tv_d4_temp" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="2dp" android:text="22°" android:textColor="#111827" android:textSize="11sp" />
         </LinearLayout>
 
-        <LinearLayout
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:gravity="center"
-            android:orientation="vertical">
-            <TextView android:id="@+id/tv_h5_time" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="16h" android:textColor="#6B7280" android:textSize="10sp" />
-            <TextView android:id="@+id/tv_h5_icon" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="☀" android:textColor="#111827" android:textSize="13sp" />
-            <TextView android:id="@+id/tv_h5_temp" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="--°" android:textColor="#111827" android:textSize="11sp" android:textStyle="bold" />
+        <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:gravity="center" android:orientation="vertical" android:paddingVertical="4dp">
+            <TextView android:id="@+id/tv_d5_name" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="T2" android:textColor="#6B7280" android:textSize="11sp" />
+            <ImageView android:id="@+id/iv_d5_icon" android:layout_width="20dp" android:layout_height="20dp" android:layout_marginTop="2dp" android:src="@drawable/ic_weather_cloud_sun" />
+            <TextView android:id="@+id/tv_d5_temp" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="2dp" android:text="23°" android:textColor="#111827" android:textSize="11sp" />
         </LinearLayout>
 
-        <LinearLayout
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:gravity="center"
-            android:orientation="vertical">
-            <TextView android:id="@+id/tv_h6_time" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="17h" android:textColor="#6B7280" android:textSize="10sp" />
-            <TextView android:id="@+id/tv_h6_icon" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="☀" android:textColor="#111827" android:textSize="13sp" />
-            <TextView android:id="@+id/tv_h6_temp" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="--°" android:textColor="#111827" android:textSize="11sp" android:textStyle="bold" />
+        <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:gravity="center" android:orientation="vertical" android:paddingVertical="4dp">
+            <TextView android:id="@+id/tv_d6_name" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="T3" android:textColor="#6B7280" android:textSize="11sp" />
+            <ImageView android:id="@+id/iv_d6_icon" android:layout_width="20dp" android:layout_height="20dp" android:layout_marginTop="2dp" android:src="@drawable/ic_weather_sun" />
+            <TextView android:id="@+id/tv_d6_temp" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="2dp" android:text="25°" android:textColor="#111827" android:textSize="11sp" />
         </LinearLayout>
     </LinearLayout>
 </LinearLayout>
