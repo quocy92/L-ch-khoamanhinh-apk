@@ -316,7 +316,7 @@ fun LockScreen() {
                     Column(
                         Modifier
                             .clip(tileShape)
-                            .background(if (picked) GlassFillActive else Color.Transparent)
+                            .background(brush = if (picked) GlassFillActive else GlassFillIdle)
                             .border(
                                 width = if (picked) 1.3.dp else 1.dp,
                                 brush = if (picked) GlassRimActive else GlassRimIdle,
