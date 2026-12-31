@@ -22,6 +22,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.input.pointer.pointerInput
@@ -40,30 +41,46 @@ import java.time.LocalDate
 private val SOLID = listOf(0xFF1F2937, 0xFF14532D, 0xFF451A03, 0xFF1E3A8A, 0xFF7F1D1D, 0xFFF4F3EF, 0xFFFFFFFF)
 val CardBorder = Color(0xFFE5E7EB)
 val AppBgColor = Color(0xFFFAF9F6)
-private val SoftTintBg = Color(0xFFFEF2F2)
-private val SoftTintBorder = Color(0xFFFCA5A5)
-private val SoftTintText = Color(0xFF991B1B)
+
+private val GlassRed = Color(0xFFB91C1C)
+private val GlassInk = Color(0xFF374151)
+private val GlassRimActive = Brush.verticalGradient(
+    listOf(Color(0xE6FFFFFF), GlassRed.copy(alpha = 0.65f), Color(0x33FFFFFF))
+)
+private val GlassRimIdle = Brush.verticalGradient(
+    listOf(Color(0xB3FFFFFF), Color(0x26000000))
+)
+private val GlassFillActive = Brush.linearGradient(
+    listOf(Color(0x26FFFFFF), Color(0x0AFFFFFF))
+)
+private val GlassFillIdle = Brush.linearGradient(
+    listOf(Color(0x14FFFFFF), Color(0x00FFFFFF))
+)
 
 @Composable
 fun Choices(names: List<String>, selected: Int, onPick: (Int) -> Unit) =
     Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         names.forEachIndexed { i, name ->
             val active = i == selected
-            OutlinedButton(
-                onClick = { onPick(i) },
-                shape = RoundedCornerShape(14.dp),
-                border = BorderStroke(
-                    width = if (active) 1.2.dp else 1.dp,
-                    color = if (active) SoftTintBorder else CardBorder
-                ),
-                colors = ButtonDefaults.outlinedButtonColors(
-                    containerColor = if (active) SoftTintBg else Color.White,
-                    contentColor = if (active) SoftTintText else Color(0xFF374151)
-                )
+            val shape = RoundedCornerShape(14.dp)
+            Box(
+                modifier = Modifier
+                    .clip(shape)
+                    .background(if (active) GlassFillActive else GlassFillIdle)
+                    .border(
+                        width = if (active) 1.2.dp else 1.dp,
+                        brush = if (active) GlassRimActive else GlassRimIdle,
+                        shape = shape
+                    )
+                    .clickable { onPick(i) }
+                    .padding(horizontal = 16.dp, vertical = 10.dp),
+                contentAlignment = Alignment.Center
             ) {
                 Text(
                     text = name,
-                    fontWeight = if (active) FontWeight.SemiBold else FontWeight.Normal
+                    fontSize = 14.sp,
+                    fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
+                    color = if (active) GlassRed else GlassInk
                 )
             }
         }
@@ -77,7 +94,7 @@ private fun Dot(color: Color, selected: Boolean, onClick: () -> Unit) = Box(
         .background(color)
         .border(
             width = if (selected) 2.5.dp else 1.dp,
-            color = if (selected) SoftTintText else CardBorder,
+            color = if (selected) GlassRed else CardBorder,
             shape = CircleShape
         )
         .clickable(onClick = onClick)
@@ -88,7 +105,7 @@ private fun ThemeRow(selected: Int, onPick: (Int) -> Unit) {
     Text(
         "Màu nhấn: ${PALETTES[selected.coerceIn(PALETTES.indices)].name}",
         fontWeight = FontWeight.Medium,
-        color = Color(0xFF374151)
+        color = GlassInk
     )
     Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         PALETTES.forEachIndexed { i, p -> Dot(Color(p.head), i == selected) { onPick(i) } }
@@ -227,7 +244,7 @@ fun TodayScreen() {
                     }
                 }
 
-                Text("Mẫu tờ lịch", fontWeight = FontWeight.Medium, color = Color(0xFF374151))
+                Text("Mẫu tờ lịch", fontWeight = FontWeight.Medium, color = GlassInk)
                 Choices(TEMPLATES, store.template.also { version }) { store.template = it; version++ }
                 ThemeRow(store.theme.also { version }) { store.theme = it; version++ }
             }
@@ -284,25 +301,26 @@ fun LockScreen() {
                 .border(1.dp, CardBorder, RoundedCornerShape(24.dp))
         )
         key(version) {
-            Text("Kiểu hiển thị", fontWeight = FontWeight.Medium, color = Color(0xFF374151))
+            Text("Kiểu hiển thị", fontWeight = FontWeight.Medium, color = GlassInk)
             Choices(listOf("Tờ lịch đầy đủ", "Tối giản"), if (store.minimal) 1 else 0) { change { store.minimal = it == 1 } }
-            Text("Nền tờ lịch", fontWeight = FontWeight.Medium, color = Color(0xFF374151))
+            Text("Nền tờ lịch", fontWeight = FontWeight.Medium, color = GlassInk)
             Choices(listOf("Đặc", "Trong suốt"), if (store.clear) 1 else 0) { change { store.clear = it == 1 } }
             ThemeRow(store.theme) { change { store.theme = it } }
             val yearChi = (LunarCalendar.toLunar(LunarCalendar.today()).year + 8) % 12
-            Text("Nền con giáp", fontWeight = FontWeight.Medium, color = Color(0xFF374151))
+            Text("Nền con giáp", fontWeight = FontWeight.Medium, color = GlassInk)
             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 (-1..11).forEach { z ->
                     val chi = if (z < 0) yearChi else z
                     val picked = store.background == 0 && store.zodiac == z
+                    val tileShape = RoundedCornerShape(16.dp)
                     Column(
                         Modifier
-                            .clip(RoundedCornerShape(16.dp))
-                            .background(if (picked) SoftTintBg else Color.Transparent)
+                            .clip(tileShape)
+                            .background(if (picked) GlassFillActive else Color.Transparent)
                             .border(
-                                width = if (picked) 1.2.dp else 0.dp,
-                                color = if (picked) SoftTintBorder else Color.Transparent,
-                                shape = RoundedCornerShape(16.dp)
+                                width = if (picked) 1.3.dp else 1.dp,
+                                brush = if (picked) GlassRimActive else GlassRimIdle,
+                                shape = tileShape
                             )
                             .clickable { change { store.zodiac = z; store.background = 0 } }
                             .padding(6.dp),
@@ -316,13 +334,13 @@ fun LockScreen() {
                         Text(
                             text = if (z < 0) "Năm nay" else ZODIAC[chi],
                             fontSize = 12.sp,
-                            fontWeight = if (picked) FontWeight.SemiBold else FontWeight.Normal,
-                            color = if (picked) SoftTintText else Color(0xFF374151)
+                            fontWeight = if (picked) FontWeight.Bold else FontWeight.Normal,
+                            color = if (picked) GlassRed else GlassInk
                         )
                     }
                 }
             }
-            Text("Nền màu", fontWeight = FontWeight.Medium, color = Color(0xFF374151))
+            Text("Nền màu", fontWeight = FontWeight.Medium, color = GlassInk)
             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 SOLID.forEach { c ->
                     Dot(Color(c), store.background == 2 && store.color == c.toInt()) {
@@ -334,11 +352,11 @@ fun LockScreen() {
                 if (it == 0) change { store.background = 1 }
                 else picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
             }
-            Text("Vị trí", fontWeight = FontWeight.Medium, color = Color(0xFF374151))
+            Text("Vị trí", fontWeight = FontWeight.Medium, color = GlassInk)
             Choices(listOf("Phía dưới", "Giữa màn hình"), if (store.center) 1 else 0) { change { store.center = it == 1 } }
             Surface(
                 shape = RoundedCornerShape(20.dp),
-                color = Color.White,
+                color = Color.Transparent,
                 border = BorderStroke(1.dp, CardBorder)
             ) {
                 Row(
@@ -350,34 +368,40 @@ fun LockScreen() {
                         checked = store.auto,
                         onCheckedChange = { change { store.auto = it } },
                         colors = SwitchDefaults.colors(
-                            checkedThumbColor = SoftTintText,
-                            checkedTrackColor = SoftTintBg,
-                            checkedBorderColor = SoftTintBorder
+                            checkedThumbColor = GlassRed,
+                            checkedTrackColor = Color(0x26FFFFFF),
+                            checkedBorderColor = GlassRed
                         )
                     )
                 }
             }
         }
-        OutlinedButton(
-            onClick = {
-                busy = true
-                scope.launch {
-                    val ok = withContext(Dispatchers.Default) { LockWallpaper.apply(context) }
-                    if (ok) Scheduler.schedule(context)
-                    busy = false
-                    message = if (ok) "Đã đặt màn hình khoá. Khoá máy để xem."
-                    else "Máy này không cho phép ứng dụng đặt hình nền khoá."
-                }
-            },
-            modifier = Modifier.fillMaxWidth().height(50.dp),
-            shape = RoundedCornerShape(16.dp),
-            border = BorderStroke(1.2.dp, SoftTintBorder),
-            colors = ButtonDefaults.outlinedButtonColors(
-                containerColor = SoftTintBg,
-                contentColor = SoftTintText
-            ),
-            enabled = !busy
-        ) { Text("Đặt màn hình khoá", fontWeight = FontWeight.SemiBold, fontSize = 15.sp) }
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(50.dp)
+                .clip(RoundedCornerShape(16.dp))
+                .background(GlassFillActive)
+                .border(1.2.dp, GlassRimActive, RoundedCornerShape(16.dp))
+                .clickable(enabled = !busy) {
+                    busy = true
+                    scope.launch {
+                        val ok = withContext(Dispatchers.Default) { LockWallpaper.apply(context) }
+                        if (ok) Scheduler.schedule(context)
+                        busy = false
+                        message = if (ok) "Đã đặt màn hình khoá. Khoá máy để xem."
+                        else "Máy này không cho phép ứng dụng đặt hình nền khoá."
+                    }
+                },
+            contentAlignment = Alignment.Center
+        ) {
+            Text(
+                "Đặt màn hình khoá",
+                fontWeight = FontWeight.Bold,
+                fontSize = 15.sp,
+                color = if (busy) GlassInk else GlassRed
+            )
+        }
         Text(
             "Xiaomi, Oppo, Vivo… có thể đổi muộn khi bật tiết kiệm pin. Hãy cho phép ứng dụng chạy nền và tự khởi chạy.",
             fontSize = 13.sp,
@@ -392,7 +416,7 @@ fun LockScreen() {
             text = { Text(it) },
             confirmButton = {
                 TextButton({ message = null }) {
-                    Text("OK", color = SoftTintText, fontWeight = FontWeight.SemiBold)
+                    Text("OK", color = GlassRed, fontWeight = FontWeight.Bold)
                 }
             }
         )
