@@ -118,14 +118,14 @@ class DayWidget : LichWidget() {
                     text = "Tháng ${d.monthValue}",
                     size = 12,
                     color = Ink,
-                    bold = false
+                    bold = true
                 )
                 Spacer(GlanceModifier.defaultWeight())
                 T(
                     text = shortDay(d),
                     size = 12,
-                    color = if (isSun) SoftRedText else Color(0xFF7F1D1D),
-                    bold = false
+                    color = if (isSun) SoftRedText else Color(#cc4e00),
+                    bold = true
                 )
             }
 
@@ -158,7 +158,7 @@ class DayWidget : LichWidget() {
                 T(
                     text = "${l.day} tháng ${l.month} - ÂL",
                     size = 13,
-                    color = Color(0xFF7F1D1D),
+                    color = Color(#cc4e00),
                     bold = true
                 )
             }
