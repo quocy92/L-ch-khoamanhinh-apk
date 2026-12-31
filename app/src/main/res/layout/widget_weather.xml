@@ -25,10 +25,9 @@
                 android:id="@+id/tv_weather_city"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:ellipsize="end"
                 android:maxLines="1"
                 android:textColor="#6B7280"
-                android:textSize="12sp"
+                android:textSize="11sp"
                 android:textStyle="bold" />
 
             <TextView
