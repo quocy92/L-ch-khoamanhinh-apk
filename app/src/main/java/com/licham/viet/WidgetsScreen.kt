@@ -124,14 +124,14 @@ private fun requestPinWidget(context: Context, receiverClass: Class<*>, title: S
         } else {
             Toast.makeText(
                 context,
-                "Trình khởi chạy không hỗ trợ thêm nhanh. Nhấn giữ màn hình chính → Widget để thêm "$title".",
+                "Trình khởi chạy không hỗ trợ thêm nhanh. Nhấn giữ màn hình chính → Widget để thêm \"$title\".",
                 Toast.LENGTH_LONG
             ).show()
         }
     } else {
         Toast.makeText(
             context,
-            "Nhấn giữ màn hình chính → Widget để thêm "$title".",
+            "Nhấn giữ màn hình chính → Widget để thêm \"$title\".",
             Toast.LENGTH_LONG
         ).show()
     }
