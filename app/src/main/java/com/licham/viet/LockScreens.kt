@@ -290,6 +290,15 @@ fun LockScreen() {
         }
     }
 
+    // Chọn kiểu Thời tiết thì tải số liệu mới rồi vẽ lại bản xem trước
+    val style = remember(version) { store.style }
+    LaunchedEffect(style) {
+        if (style == 2) {
+            withContext(Dispatchers.IO) { LockWeather.fetch(context) }
+            version++
+        }
+    }
+
     Page {
         Text("Tờ lịch màn hình khoá", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
         Image(
@@ -302,9 +311,9 @@ fun LockScreen() {
         )
         key(version) {
             Text("Kiểu hiển thị", fontWeight = FontWeight.Medium, color = GlassInk)
-            Choices(listOf("Tờ lịch đầy đủ", "Tối giản"), if (store.minimal) 1 else 0) { change { store.minimal = it == 1 } }
+            Choices(listOf("Tờ lịch đầy đủ", "Tối giản", "Thời tiết", "Sự kiện"), store.style) { change { store.style = it } }
             Text("Nền tờ lịch", fontWeight = FontWeight.Medium, color = GlassInk)
-            Choices(listOf("Đặc", "Trong suốt"), if (store.clear) 1 else 0) { change { store.clear = it == 1 } }
+            Choices(listOf("Đặc", "Trong suốt", "Kính lỏng"), store.paper) { change { store.paper = it } }
             ThemeRow(store.theme) { change { store.theme = it } }
             val yearChi = (LunarCalendar.toLunar(LunarCalendar.today()).year + 8) % 12
             Text("Nền con giáp", fontWeight = FontWeight.Medium, color = GlassInk)

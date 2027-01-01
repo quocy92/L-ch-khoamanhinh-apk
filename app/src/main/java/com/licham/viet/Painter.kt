@@ -156,7 +156,7 @@ object Painter {
 
     private fun drawSheet(
         c: Canvas, store: Store, d: LocalDate,
-        r: RectF, clear: Boolean = false, fullBottom: Float = r.bottom
+        r: RectF, clear: Boolean = false, fullBottom: Float = r.bottom, outline: Boolean = true
     ) {
         val pal = PALETTES[store.theme.coerceIn(PALETTES.indices)]
         val w = r.width()
@@ -175,11 +175,12 @@ object Painter {
         val round = w * 0.055f
         val fullRect = RectF(r.left, r.top, r.right, fullBottom)
         if (clear) {
-            // Trong suốt nền hoàn toàn, chỉ giữ lại đường viền mảnh bo góc xung quanh
-            c.drawRoundRect(r, round, round, paint(0x99FFFFFF.toInt()).apply {
-                style = Paint.Style.STROKE
-                strokeWidth = w * 0.004f
-            })
+            if (outline) {
+                c.drawRoundRect(r, round, round, paint(0x99FFFFFF.toInt()).apply {
+                    style = Paint.Style.STROKE
+                    strokeWidth = w * 0.004f
+                })
+            }
         } else {
             c.drawRoundRect(fullRect, round, round, paint(pal.paper))
             c.drawRoundRect(fullRect, round, round, paint(BORDER_GRAY).apply {
@@ -312,11 +313,20 @@ object Painter {
             }
         }
 
-        val sheetW = w * 0.76f
-        val sheetH = if (store.minimal) sheetW * 0.48f else sheetW * 1.2f
-        val top = if (store.center) (h - sheetH) / 2 + h * 0.07f else h * 0.9f - sheetH
+        val kind = store.style
+        val paper = store.paper
+        val events = if (kind == 3) upcoming(store, d) else emptyList()
+        val sheetW = w * when (kind) { 2 -> 0.92f; 3 -> 0.86f; else -> 0.76f }
+        val sheetH = when (kind) {
+            1 -> sheetW * 0.48f
+            2 -> w * 0.25f
+            3 -> w * (0.13f + 0.125f * max(1, events.size))
+            else -> sheetW * 1.2f
+        }
+        val bottomEdge = if (kind >= 2) 0.86f else 0.9f
+        val top = if (store.center) (h - sheetH) / 2 + h * 0.07f else h * bottomEdge - sheetH
         val x = w / 2f
-        if (store.background == 0) {
+        if (store.background == 0 && kind < 2) {
             val chi = if (store.zodiac >= 0) store.zodiac
             else (LunarCalendar.toLunar(d).year + 8) % 12
             val side = w * 0.34f
@@ -344,37 +354,170 @@ object Painter {
             )
         }
         val rect = RectF((w - sheetW) / 2, top, (w + sheetW) / 2, top + sheetH)
-        if (!store.minimal) drawSheet(c, store, d, rect, store.clear) else {
-            val l = LunarCalendar.toLunar(d)
-            if (!store.clear) {
-                c.drawRoundRect(rect, w * 0.045f, w * 0.045f, paint(pal.head))
-                c.drawRoundRect(rect, w * 0.045f, w * 0.045f, paint(0x66E9C46A).apply {
-                    style = Paint.Style.STROKE
-                    strokeWidth = w * 0.004f
-                })
-            }
-            listOf(rect.left + sheetW * 0.26f, rect.right - sheetW * 0.26f).forEachIndexed { i, cx ->
-                val color = if (i == 0) Color.WHITE else GOLD
-                c.text(
-                    if (i == 0) "DƯƠNG LỊCH" else "ÂM LỊCH",
-                    cx, top + sheetH * 0.2f, w * 0.028f, color, shadow = true, spacing = 0.08f
-                )
-                c.text(
-                    "${if (i == 0) d.dayOfMonth else l.day}",
-                    cx, top + sheetH * 0.55f, w * 0.14f, color, bold = true, shadow = true
-                )
-                c.text(
-                    "Tháng ${if (i == 0) "${d.monthValue}" else l.text.substringAfter('/')}",
-                    cx, top + sheetH * 0.72f, w * 0.035f, color, bold = true, shadow = true
-                )
-                c.text(
-                    if (i == 0) weekday(d) else "Năm ${LunarCalendar.canChiYear(l)}",
-                    cx, top + sheetH * 0.87f, w * 0.03f, color, sheetW * 0.45f, shadow = true
-                )
-            }
-            c.drawRect(x - 1, top + sheetH * 0.15f, x + 1, top + sheetH * 0.85f, paint(0x66FFFFFF))
+        val round = w * 0.045f
+        if (paper == 2) glass(c, bmp, rect, if (kind == 0) sheetW * 0.055f else round * 1.4f)
+        if (paper == 0 && kind != 0) {
+            c.drawRoundRect(rect, round, round, paint(pal.head))
+            c.drawRoundRect(rect, round, round, paint(0x66E9C46A).apply {
+                style = Paint.Style.STROKE
+                strokeWidth = w * 0.004f
+            })
+        }
+        if (kind >= 2 && paper == 1) {
+            c.drawRoundRect(rect, round * 1.4f, round * 1.4f, paint(0x38000000))
+        }
+        when (kind) {
+            0 -> drawSheet(c, store, d, rect, clear = paper != 0, outline = paper == 1)
+            2 -> drawWeather(c, LockWeather.cached(context), d, rect, w.toFloat())
+            3 -> drawEvents(c, events, d, rect, w.toFloat())
+            else -> drawMinimal(c, d, rect)
         }
         return bmp
+    }
+
+    private fun drawMinimal(c: Canvas, d: LocalDate, rect: RectF) {
+        val l = LunarCalendar.toLunar(d)
+        val sheetW = rect.width()
+        val sheetH = rect.height()
+        val top = rect.top
+        val w = sheetW / 0.76f
+        listOf(rect.left + sheetW * 0.26f, rect.right - sheetW * 0.26f).forEachIndexed { i, cx ->
+            val color = if (i == 0) Color.WHITE else GOLD
+            c.text(if (i == 0) "DƯƠNG LỊCH" else "ÂM LỊCH", cx, top + sheetH * 0.2f, w * 0.028f, color,
+                shadow = true, spacing = 0.08f)
+            c.text("${if (i == 0) d.dayOfMonth else l.day}", cx, top + sheetH * 0.55f, w * 0.14f, color,
+                bold = true, shadow = true)
+            c.text("Tháng ${if (i == 0) "${d.monthValue}" else l.text.substringAfter('/')}",
+                cx, top + sheetH * 0.72f, w * 0.035f, color, bold = true, shadow = true)
+            c.text(if (i == 0) weekday(d) else "Năm ${LunarCalendar.canChiYear(l)}",
+                cx, top + sheetH * 0.87f, w * 0.03f, color, sheetW * 0.45f, shadow = true)
+        }
+        c.drawRect(rect.centerX() - 1, top + sheetH * 0.15f, rect.centerX() + 1, top + sheetH * 0.85f,
+            paint(0x66FFFFFF))
+    }
+
+    /** Lịch 7 ngày bên trái (bắt đầu từ hôm qua), thời tiết bên phải. */
+    private fun drawWeather(c: Canvas, weather: LockForecast?, d: LocalDate, r: RectF, w: Float) {
+        val cell = r.width() * 0.62f / 7f
+        val left = r.left + w * 0.015f
+        val size = w * 0.033f
+        repeat(7) { i ->
+            val day = d.plusDays(i - 1L)
+            val x = left + cell * (i + 0.5f)
+            if (day == d) c.drawRoundRect(RectF(x - cell / 2, r.top + r.height() * 0.08f, x + cell / 2,
+                r.bottom - r.height() * 0.08f), w * 0.022f, w * 0.022f, paint(0x55FFFFFF))
+            val name = if (day.dayOfWeek.value == 7) "CN" else "T${day.dayOfWeek.value + 1}"
+            c.text(name, x, r.top + r.height() * 0.3f, size * 0.9f, Color.WHITE, cell, true, true)
+            c.text("${day.dayOfMonth}", x, r.top + r.height() * 0.56f, size * 1.25f, Color.WHITE, cell, true, true)
+            c.text("${LunarCalendar.toLunar(day).day}", x, r.top + r.height() * 0.82f, size, GOLD, cell, true, true)
+        }
+        val mid = left + cell * 7 + (r.right - left - cell * 7) / 2
+        val room = r.right - left - cell * 7 - w * 0.02f
+        if (weather == null) {
+            c.text("Chưa có thời tiết", mid, r.centerY(), size, Color.WHITE, room, shadow = true)
+            return
+        }
+        weatherIcon(c, mid - w * 0.065f, r.top + r.height() * 0.24f, w * 0.075f, weather.code)
+        c.text("${weather.temp}°", mid + w * 0.045f, r.top + r.height() * 0.35f, w * 0.065f, Color.WHITE,
+            room / 2, true, true)
+        c.text(weather.desc, mid, r.top + r.height() * 0.62f, w * 0.038f, Color.WHITE, room, shadow = true)
+        c.text("C:${weather.max}° T:${weather.min}°", mid, r.top + r.height() * 0.85f, w * 0.036f, Color.WHITE,
+            room, shadow = true)
+    }
+
+    private fun weatherIcon(c: Canvas, x: Float, y: Float, s: Float, code: Int) {
+        val white = paint(Color.WHITE)
+        if (code <= 2) {
+            val sx = if (code == 0) x else x - s * 0.18f
+            c.drawCircle(sx, y - s * 0.08f, s * 0.26f, paint(0xFFFFC107.toInt()))
+            if (code == 0) return
+        }
+        c.drawCircle(x - s * 0.18f, y + s * 0.04f, s * 0.2f, white)
+        c.drawCircle(x + s * 0.08f, y - s * 0.06f, s * 0.27f, white)
+        c.drawRoundRect(RectF(x - s * 0.42f, y + s * 0.02f, x + s * 0.45f, y + s * 0.28f), s * 0.13f, s * 0.13f, white)
+        if (code in 51..99) {
+            val rain = paint(0xFF81D4FA.toInt()).apply { strokeWidth = s * 0.07f }
+            for (i in -1..1) c.drawLine(x + i * s * 0.22f, y + s * 0.34f, x + i * s * 0.22f - s * 0.06f,
+                y + s * 0.5f, rain)
+        }
+    }
+
+    /** Sự kiện của người dùng sắp tới; chưa có thì hiện ngày lễ. */
+    private fun upcoming(store: Store, d: LocalDate): List<Pair<Event, LocalDate>> {
+        fun next(list: List<Event>) = list.mapNotNull { e ->
+            (0L..400L).asSequence().map { d.plusDays(it) }.firstOrNull { e.on(it) }?.let { e to it }
+        }.sortedBy { it.second }
+        return next(store.events).ifEmpty { next(HOLIDAYS) }.take(4)
+    }
+
+    private fun drawEvents(c: Canvas, events: List<Pair<Event, LocalDate>>, d: LocalDate, r: RectF, w: Float) {
+        val left = r.left + w * 0.05f
+        val right = r.right - w * 0.05f
+        fun line(s: String, x: Float, y: Float, size: Float, color: Int, maxW: Float, bold: Boolean = false,
+                 align: Paint.Align = Paint.Align.LEFT) {
+            val p = paint(color).apply {
+                textSize = size
+                textAlign = align
+                typeface = Typeface.create("sans-serif", if (bold) Typeface.BOLD else Typeface.NORMAL)
+                setShadowLayer(size * 0.12f, 0f, size * 0.04f, 0xCC000000.toInt())
+            }
+            var text = s
+            while (text.length > 1 && p.measureText(text) > maxW) text = text.dropLast(2) + "…"
+            c.drawText(text, x, y, p)
+        }
+        line("Sự kiện & nhắc nhở", left, r.top + w * 0.085f, w * 0.042f, GOLD, right - left, true)
+        if (events.isEmpty()) line("Chưa có sự kiện", left, r.top + w * 0.2f, w * 0.038f, Color.WHITE, right - left)
+        events.forEachIndexed { i, (e, date) ->
+            val y = r.top + w * (0.165f + 0.125f * i)
+            val days = date.toEpochDay() - d.toEpochDay()
+            val hasCustomTime = e.remind.isNotEmpty() || e.hour != 8 || e.minute != 0
+            val clock = if (!hasCustomTime) "" else " · %02d:%02d".format(e.hour, e.minute)
+            c.drawRoundRect(RectF(left, y - w * 0.038f, left + w * 0.01f, y + w * 0.052f), w * 0.005f,
+                w * 0.005f, paint(GOLD))
+            line(e.name, left + w * 0.035f, y, w * 0.04f, Color.WHITE, right - left - w * 0.24f, true)
+            line("${date.dayOfMonth}/${date.monthValue}$clock", left + w * 0.035f, y + w * 0.048f, w * 0.03f,
+                Color.WHITE, right - left - w * 0.24f)
+            line(if (days == 0L) "Hôm nay" else "còn $days ngày", right, y + w * 0.02f, w * 0.032f, GOLD,
+                w * 0.22f, true, Paint.Align.RIGHT)
+        }
+    }
+
+    /** Kính lỏng: làm mờ mịn và phóng nhẹ phần nền phía sau, phủ ánh sáng và viền bắt sáng. */
+    private fun glass(c: Canvas, source: Bitmap, r: RectF, radius: Float) {
+        val left = r.left.toInt().coerceIn(0, source.width - 1)
+        val top = r.top.toInt().coerceIn(0, source.height - 1)
+        val cw = r.width().toInt().coerceIn(1, source.width - left)
+        val ch = r.height().toInt().coerceIn(1, source.height - top)
+        val crop = Bitmap.createBitmap(source, left, top, cw, ch)
+        val unit = max(1, source.width / 100)
+        val tiny = Bitmap.createScaledBitmap(crop, max(4, cw / unit), max(4, ch / unit), true)
+        val soft = Bitmap.createScaledBitmap(tiny, max(8, cw / 10), max(8, ch / 10), true)
+        val shape = Path().apply { addRoundRect(r, radius, radius, Path.Direction.CW) }
+        c.save()
+        c.clipPath(shape)
+        val grow = r.width() * 0.03f
+        c.drawBitmap(soft, null, RectF(r.left - grow, r.top - grow, r.right + grow, r.bottom + grow),
+            Paint(Paint.FILTER_BITMAP_FLAG))
+        c.drawRect(r, paint(0x30000000))
+        c.drawRect(r, paint(Color.WHITE).apply {
+            shader = LinearGradient(r.left, r.top, r.left, r.bottom, intArrayOf(0x4DFFFFFF, 0x0DFFFFFF, 0x26FFFFFF),
+                null, Shader.TileMode.CLAMP)
+        })
+        c.drawRoundRect(r, radius, radius, paint(0x18FFFFFF).apply {
+            style = Paint.Style.STROKE
+            strokeWidth = source.width * 0.018f
+        })
+        c.restore()
+        c.drawRoundRect(r, radius, radius, paint(Color.WHITE).apply {
+            style = Paint.Style.STROKE
+            strokeWidth = source.width * 0.005f
+            shader = LinearGradient(r.left, r.top, r.right, r.bottom,
+                intArrayOf(0xF2FFFFFF.toInt(), 0x26FFFFFF, 0x26FFFFFF, 0xB3FFFFFF.toInt()), null,
+                Shader.TileMode.CLAMP)
+        })
+        crop.recycle()
+        tiny.recycle()
+        soft.recycle()
     }
 
     private fun decodePhoto(store: Store, target: Int): Bitmap? {
