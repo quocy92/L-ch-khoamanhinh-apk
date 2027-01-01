@@ -217,7 +217,3 @@ class ReceiverBankQr : AppWidgetProvider() {
         }
     }
 }
-
-### Lưu ý khi test
-* Nếu launcher (như MIUI/HyperOS hoặc OneUI) vẫn phủ thêm lớp dim lên widget, `#24FFFFFF` trong `bg_widget_glass.xml` là mức trong suốt nhẹ nhất còn giữ được viền bắt sáng bo góc; bạn có thể hạ tiếp xuống `#12FFFFFF` nếu muốn kính gần như vô hình.
-* Với `ReceiverWeather.kt`, nếu muốn nền đồng nhất mức trong suốt tối đa khi bật Kính lỏng, đổi `setBackgroundResource(R.drawable.bg_widget_glass)` cho `weather_widget_root`[cite: 8].
