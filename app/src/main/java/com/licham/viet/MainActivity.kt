@@ -305,7 +305,7 @@ fun DayCard(d: LocalDate) {
                         }
                         if (showMeaning) {
                             summary.badDays.forEach { (name, desc) ->
-                                Text("• $name:$desc", color = labelColor, fontSize = 13.sp)
+                                Text("• $name: $desc", color = labelColor, fontSize = 13.sp)
                             }
                         }
                     }
@@ -402,3 +402,8 @@ fun DayCard(d: LocalDate) {
                 }
                 dayEvents.forEach {
                     Text("Sự kiện: ${it.name}", color = greenAccent, fontSize = 14.sp)
+                }
+            }
+        }
+    }
+}
