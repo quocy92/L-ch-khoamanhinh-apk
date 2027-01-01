@@ -23,13 +23,6 @@ fun BlueBronzeBackdrop(
             .fillMaxSize()
             .background(Color(0xFF071A33))
     ) {
-        Image(
-            painter = painterResource(R.drawable.bg_trong_dong),
-            contentDescription = null,
-            contentScale = ContentScale.Crop,
-            alpha = drumAlpha,
-            modifier = Modifier.fillMaxSize()
-        )
         Box(
             modifier = Modifier
                 .fillMaxSize()
