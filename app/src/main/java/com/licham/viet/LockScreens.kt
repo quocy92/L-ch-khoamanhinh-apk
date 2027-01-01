@@ -41,7 +41,12 @@ fun BronzeDrumBackground(
     modifier: Modifier = Modifier,
     content: @Composable BoxScope.() -> Unit
 ) {
-    Box(modifier = modifier.fillMaxSize().background(FlatScreenBg), content = content)
+    Box(
+        modifier = modifier
+            .fillMaxSize()
+            .background(FlatScreenBg),
+        content = content
+    )
 }
 
 @Composable
@@ -61,13 +66,19 @@ fun TodayScreen(
     val scope = rememberCoroutineScope()
 
     LazyColumn(
-        modifier = Modifier.fillMaxSize().background(FlatScreenBg),
+        modifier = Modifier
+            .fillMaxSize()
+            .background(FlatScreenBg),
         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 14.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         item {
             key(version, store.theme, store.template, date) {
-                DayCard(store = store, date = date, onOpenDetail = onOpenDetail)
+                DayCard(
+                    store = store,
+                    date = date,
+                    onOpenDetail = onOpenDetail
+                )
             }
         }
         item {
@@ -75,27 +86,48 @@ fun TodayScreen(
                 shape = RoundedCornerShape(20.dp),
                 color = FlatSheetBg,
                 border = BorderStroke(1.dp, FlatSheetBorder),
-                modifier = Modifier.fillMaxWidth().clickable {
-                    quick = true
-                    onQuickAddEvent()
-                }
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable {
+                        quick = true
+                        onQuickAddEvent()
+                    }
             ) {
                 Column(modifier = Modifier.padding(16.dp)) {
-                    Text("Tạo nhanh sự kiện", color = FlatInk, fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
+                    Text(
+                        text = "Tạo nhanh sự kiện",
+                        color = FlatInk,
+                        fontWeight = FontWeight.SemiBold,
+                        fontSize = 15.sp
+                    )
                     Spacer(Modifier.height(4.dp))
-                    Text("“Chủ nhật tuần này đi thăm ông bà...”", color = FlatSub, fontSize = 13.sp)
+                    Text(
+                        text = "“Chủ nhật tuần này đi thăm ông bà...”",
+                        color = FlatSub,
+                        fontSize = 13.sp
+                    )
                 }
             }
         }
         item {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("Mẫu tờ lịch", fontWeight = FontWeight.Medium, color = Color.White, fontSize = 15.sp)
-                Choices(items = TEMPLATES, selected = store.template.also { version }) { idx ->
+                Text(
+                    text = "Mẫu tờ lịch",
+                    fontWeight = FontWeight.Medium,
+                    color = Color.White,
+                    fontSize = 15.sp
+                )
+                Choices(
+                    items = TEMPLATES,
+                    selected = store.template.also { version }
+                ) { idx ->
                     store.template = idx
                     version++
                     onChanged()
                 }
-                ThemeRow(selected = store.theme.also { version }) { idx ->
+                ThemeRow(
+                    selected = store.theme.also { version }
+                ) { idx ->
                     store.theme = idx
                     version++
                     onChanged()
@@ -103,16 +135,34 @@ fun TodayScreen(
             }
         }
         item {
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                OutlinedButton(onClick = { onChangeDate(date.minusDays(1)) }, border = BorderStroke(1.dp, Color.White.copy(alpha = 0.5f)), colors = ButtonDefaults.outlinedButtonColors(contentColor = Color.White)) { Text("Hôm qua") }
-                OutlinedButton(onClick = { onChangeDate(LocalDate.now()) }, border = BorderStroke(1.dp, Color.White.copy(alpha = 0.5f)), colors = ButtonDefaults.outlinedButtonColors(contentColor = FlatGold)) { Text("Hôm nay") }
-                OutlinedButton(onClick = { onChangeDate(date.plusDays(1)) }, border = BorderStroke(1.dp, Color.White.copy(alpha = 0.5f)), colors = ButtonDefaults.outlinedButtonColors(contentColor = Color.White)) { Text("Ngày mai") }
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                OutlinedButton(
+                    onClick = { onChangeDate(date.minusDays(1)) },
+                    border = BorderStroke(1.dp, Color.White.copy(alpha = 0.5f)),
+                    colors = ButtonDefaults.outlinedButtonColors(contentColor = Color.White)
+                ) { Text("Hôm qua") }
+                OutlinedButton(
+                    onClick = { onChangeDate(LocalDate.now()) },
+                    border = BorderStroke(1.dp, Color.White.copy(alpha = 0.5f)),
+                    colors = ButtonDefaults.outlinedButtonColors(contentColor = FlatGold)
+                ) { Text("Hôm nay") }
+                OutlinedButton(
+                    onClick = { onChangeDate(date.plusDays(1)) },
+                    border = BorderStroke(1.dp, Color.White.copy(alpha = 0.5f)),
+                    colors = ButtonDefaults.outlinedButtonColors(contentColor = Color.White)
+                ) { Text("Ngày mai") }
             }
         }
     }
 
     if (detail) {
-        FullScreen(title = "Chi tiết ngày ${date.dayOfMonth}/${date.monthValue}", onDismiss = { detail = false }) {
+        FullScreen(
+            title = "Chi tiết ngày ${date.dayOfMonth}/${date.monthValue}",
+            onDismiss = { detail = false }
+        ) {
             DayCard(date)
         }
     }
@@ -126,7 +176,9 @@ fun TodayScreen(
                 onChangeDate(LocalDate.of(event.year, event.month, event.day))
                 version++
                 onChanged()
-                scope.launch(Dispatchers.Default) { Reminders.sync(context.applicationContext) }
+                scope.launch(Dispatchers.Default) {
+                    Reminders.sync(context.applicationContext)
+                }
             }
         )
     }
@@ -142,32 +194,53 @@ fun LockScreen() {
     var busy by remember { mutableStateOf(false) }
     val (w, h) = remember { LockWallpaper.screenSize(context) }
     val preview: Bitmap = remember(
-    version,
-    store.style,
-    store.paper,
-    store.theme,
-    store.background,
-    store.color
-) {
-    Painter.wallpaper(
-        context,
-        LocalDate.now(),
-        w = (w / 2).coerceAtLeast(360),
-        h = (h / 2).coerceAtLeast(640))
+        version,
+        store.style,
+        store.paper,
+        store.theme,
+        store.background,
+        store.color
+    ) {
+        Painter.wallpaper(
+            context = context,
+            date = LocalDate.now(),
+            w = (w / 2).coerceAtLeast(360),
+            h = (h / 2).coerceAtLeast(640)
+        )
     }
 
     Column(
-        modifier = Modifier.fillMaxSize().background(FlatScreenBg).padding(16.dp),
+        modifier = Modifier
+            .fillMaxSize()
+            .background(FlatScreenBg)
+            .padding(16.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        Text("Hình nền màn hình khóa", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold, modifier = Modifier.fillMaxWidth())
-        Image(bitmap = preview.asImageBitmap(), contentDescription = "Xem trước màn hình khóa", contentScale = ContentScale.Crop, modifier = Modifier.weight(1f).aspectRatio(9f / 16f).clip(RoundedCornerShape(24.dp)))
+        Text(
+            text = "Hình nền màn hình khóa",
+            color = Color.White,
+            fontSize = 20.sp,
+            fontWeight = FontWeight.Bold,
+            modifier = Modifier.fillMaxWidth()
+        )
+        Image(
+            bitmap = preview.asImageBitmap(),
+            contentDescription = "Xem trước màn hình khóa",
+            contentScale = ContentScale.Crop,
+            modifier = Modifier
+                .weight(1f)
+                .aspectRatio(9f / 16f)
+                .clip(RoundedCornerShape(24.dp))
+        )
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             listOf(0 to "Đặc", 1 to "Trong suốt", 2 to "Kính lỏng").forEach { (mode, label) ->
                 val active = store.paper == mode
                 OutlinedButton(
-                    onClick = { store.paper = mode; version++ },
+                    onClick = {
+                        store.paper = mode
+                        version++
+                    },
                     border = BorderStroke(1.dp, if (active) FlatGold else Color.White.copy(alpha = 0.5f)),
                     colors = ButtonDefaults.outlinedButtonColors(
                         containerColor = if (active) FlatGold else Color.Transparent,
@@ -188,7 +261,12 @@ fun LockScreen() {
             },
             colors = ButtonDefaults.buttonColors(containerColor = FlatGold, contentColor = FlatInk),
             modifier = Modifier.fillMaxWidth()
-        ) { Text(if (busy) "Đang áp dụng..." : "Đặt làm màn hình khóa", fontWeight = FontWeight.SemiBold) }
+        ) {
+            Text(
+                text = if (busy) "Đang áp dụng..." else "Đặt làm màn hình khóa",
+                fontWeight = FontWeight.SemiBold
+            )
+        }
         message?.let { Text(it, color = Color.White, fontSize = 13.sp) }
     }
 }
@@ -201,10 +279,18 @@ fun Choices(items: List<String>, selected: Int, onSelect: (Int) -> Unit) {
             Surface(
                 shape = RoundedCornerShape(14.dp),
                 color = Color.White,
-                border = BorderStroke(width = if (active) 2.dp else 1.dp, color = if (active) FlatRed else Color(0xFFCBD5E1)),
+                border = BorderStroke(
+                    width = if (active) 2.dp else 1.dp,
+                    color = if (active) FlatRed else Color(0xFFCBD5E1)
+                ),
                 modifier = Modifier.clickable { onSelect(idx) }
             ) {
-                Text(label, color = if (active) FlatRed else FlatInk, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(horizontal = 18.dp, vertical = 11.dp))
+                Text(
+                    text = label,
+                    color = if (active) FlatRed else FlatInk,
+                    fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier.padding(horizontal = 18.dp, vertical = 11.dp)
+                )
             }
         }
     }
@@ -213,13 +299,28 @@ fun Choices(items: List<String>, selected: Int, onSelect: (Int) -> Unit) {
 @Composable
 private fun ThemeRow(selected: Int, onSelect: (Int) -> Unit) {
     val pal = PALETTES[selected.coerceIn(PALETTES.indices)]
-    Text("Màu nhấn: ${pal.name}", color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
-    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+    Text(
+        text = "Màu nhấn: ${pal.name}",
+        color = Color.White,
+        fontWeight = FontWeight.SemiBold,
+        fontSize = 15.sp
+    )
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween
+    ) {
         PALETTES.forEachIndexed { idx, item ->
             val active = selected == idx
             Box(
-                modifier = Modifier.size(40.dp).clip(CircleShape).background(Color(item.head))
-                    .border(width = if (active) 3.dp else 1.dp, color = if (active) FlatGold else Color.White.copy(alpha = 0.7f), shape = CircleShape)
+                modifier = Modifier
+                    .size(40.dp)
+                    .clip(CircleShape)
+                    .background(Color(item.head))
+                    .border(
+                        width = if (active) 3.dp else 1.dp,
+                        color = if (active) FlatGold else Color.White.copy(alpha = 0.7f),
+                        shape = CircleShape
+                    )
                     .clickable { onSelect(idx) }
             )
         }
@@ -228,11 +329,31 @@ private fun ThemeRow(selected: Int, onSelect: (Int) -> Unit) {
 
 @Composable
 private fun FullScreen(title: String, onDismiss: () -> Unit, content: @Composable () -> Unit) {
-    Surface(color = FlatScreenBg, modifier = Modifier.fillMaxSize()) {
-        Column(modifier = Modifier.fillMaxSize().statusBarsPadding().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Text(title, color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-                IconButton(onClick = onDismiss) { Icon(Icons.Outlined.Close, contentDescription = "Đóng", tint = Color.White) }
+    Surface(
+        color = FlatScreenBg,
+        modifier = Modifier.fillMaxSize()
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .statusBarsPadding()
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = title,
+                    color = Color.White,
+                    fontSize = 18.sp,
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier.weight(1f)
+                )
+                IconButton(onClick = onDismiss) {
+                    Icon(Icons.Outlined.Close, contentDescription = "Đóng", tint = Color.White)
+                }
             }
             content()
         }
