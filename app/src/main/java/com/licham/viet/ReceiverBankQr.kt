@@ -11,7 +11,10 @@ import android.graphics.BitmapFactory
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
+import android.graphics.PorterDuff
+import android.graphics.PorterDuffXfermode
 import android.graphics.Rect
+import android.graphics.RectF
 import android.net.Uri
 import android.os.Bundle
 import android.view.View
@@ -60,7 +63,18 @@ class ReceiverBankQr : AppWidgetProvider() {
             }
         }
 
-        fun buildFramedQrBitmap(source: Bitmap, targetSize: Int = 320): Bitmap {
+        private fun roundBitmap(source: Bitmap, cornerRadius: Float): Bitmap {
+            val out = Bitmap.createBitmap(source.width, source.height, Bitmap.Config.ARGB_8888)
+            val canvas = Canvas(out)
+            val rect = RectF(0f, 0f, source.width.toFloat(), source.height.toFloat())
+            val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.WHITE }
+            canvas.drawRoundRect(rect, cornerRadius, cornerRadius, paint)
+            paint.xfermode = PorterDuffXfermode(PorterDuff.Mode.SRC_IN)
+            canvas.drawBitmap(source, 0f, 0f, paint)
+            return out
+        }
+
+        fun buildFramedQrBitmap(source: Bitmap, targetSize: Int = 360): Bitmap {
             val side = minOf(source.width, source.height)
             val left = (source.width - side) / 2
             val top = (source.height - side) / 2
@@ -70,21 +84,17 @@ class ReceiverBankQr : AppWidgetProvider() {
             val canvas = Canvas(output)
             canvas.drawColor(Color.WHITE)
 
-            val pad = (targetSize * 0.08f).toInt()
+            val pad = (targetSize * 0.06f).toInt()
             val dst = Rect(pad, pad, targetSize - pad, targetSize - pad)
             val scaled = Bitmap.createScaledBitmap(cropped, dst.width(), dst.height(), false)
             canvas.drawBitmap(scaled, null, dst, Paint(Paint.FILTER_BITMAP_FLAG))
 
-            val borderPaint = Paint().apply {
-                color = Color.parseColor("#E5E7EB")
-                style = Paint.Style.STROKE
-                strokeWidth = 3f
-            }
-            canvas.drawRect(1.5f, 1.5f, targetSize - 1.5f, targetSize - 1.5f, borderPaint)
+            val rounded = roundBitmap(output, targetSize * 0.08f)
 
             if (cropped != source) cropped.recycle()
             scaled.recycle()
-            return output
+            output.recycle()
+            return rounded
         }
 
         fun saveFramedQrBitmap(context: Context, source: Bitmap) {
@@ -137,7 +147,7 @@ class ReceiverBankQr : AppWidgetProvider() {
             )
         }
 
-        private fun placeholder(size: Int = 320): Bitmap {
+        private fun placeholder(size: Int = 360): Bitmap {
             val bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
             bitmap.eraseColor(Color.WHITE)
             val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -146,31 +156,51 @@ class ReceiverBankQr : AppWidgetProvider() {
                 textAlign = Paint.Align.CENTER
             }
             Canvas(bitmap).drawText("Chưa có ảnh QR", size / 2f, size / 2f, paint)
-            return bitmap
+            return roundBitmap(bitmap, size * 0.08f)
+        }
+
+        private fun bankDisplayName(code: String): String = when (code.trim().uppercase()) {
+            "TCB", "TECHCOMBANK" -> "Techcombank"
+            "VCB", "VIETCOMBANK" -> "Vietcombank"
+            "MB", "MBBANK" -> "MB Bank"
+            "ACB" -> "ACB"
+            "VPB", "VPBANK" -> "VPBank"
+            else -> code.trim().ifBlank { "QR Ngân hàng" }
         }
 
         fun updateAppWidget(context: Context, appWidgetManager: AppWidgetManager, appWidgetId: Int) {
             val options = appWidgetManager.getAppWidgetOptions(appWidgetId)
             val minWidth = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 180)
-            val showDetails = minWidth >= 110
-            val isGlass = runCatching { Store(context).widgetStyle == 1 }.getOrDefault(false)
+            val isWide = minWidth >= 220
+            val isGlass = runCatching { Store(context).widgetStyle == 1 }.getOrDefault(false) //[cite: 2]
 
             val config = loadConfig(context)
             val views = RemoteViews(context.packageName, R.layout.widget_bank_qr)
 
             val qrBmp = loadFramedQrBitmap(context) ?: placeholder()
-            views.setImageViewBitmap(R.id.iv_qr_code, qrBmp)
+            views.setImageViewBitmap(R.id.iv_qr_square, qrBmp)
+            views.setImageViewBitmap(R.id.iv_qr_wide, qrBmp)
 
             if (isGlass) {
-                views.setInt(R.id.qr_widget_root, "setBackgroundColor", Color.parseColor("#99FFFFFF"))
-                views.setInt(R.id.qr_info_panel, "setBackgroundColor", Color.parseColor("#88FFFFFF"))
+                views.setInt(R.id.qr_widget_root, "setBackgroundResource", R.drawable.bg_widget_glass)
+                views.setInt(R.id.qr_layout_wide, "setBackgroundColor", Color.TRANSPARENT)
+                views.setInt(R.id.qr_info_panel, "setBackgroundColor", Color.TRANSPARENT)
+                views.setTextColor(R.id.tv_qr_bank, Color.WHITE)
+                views.setTextColor(R.id.tv_qr_account, Color.WHITE)
+                views.setTextColor(R.id.tv_qr_holder, Color.parseColor("#F9FAFB"))
             } else {
                 views.setInt(R.id.qr_widget_root, "setBackgroundColor", Color.WHITE)
+                views.setInt(R.id.qr_layout_wide, "setBackgroundColor", Color.WHITE)
                 views.setInt(R.id.qr_info_panel, "setBackgroundColor", Color.WHITE)
+                views.setTextColor(R.id.tv_qr_bank, Color.parseColor("#B91C1C"))
+                views.setTextColor(R.id.tv_qr_account, Color.parseColor("#111827"))
+                views.setTextColor(R.id.tv_qr_holder, Color.parseColor("#6B7280"))
             }
 
-            views.setViewVisibility(R.id.qr_info_panel, if (showDetails) View.VISIBLE else View.GONE)
-            views.setTextViewText(R.id.tv_qr_bank, config.bankCode.ifBlank { "QR Ngân hàng" })
+            views.setViewVisibility(R.id.qr_layout_square, if (isWide) View.GONE else View.VISIBLE)
+            views.setViewVisibility(R.id.qr_layout_wide, if (isWide) View.VISIBLE else View.GONE)
+
+            views.setTextViewText(R.id.tv_qr_bank, bankDisplayName(config.bankCode))
             views.setTextViewText(R.id.tv_qr_account, config.accountNumber.ifBlank { "Chưa nhập STK" })
             views.setTextViewText(R.id.tv_qr_holder, config.accountHolder.ifBlank { "Chưa có tên chủ TK" })
 
@@ -187,3 +217,7 @@ class ReceiverBankQr : AppWidgetProvider() {
         }
     }
 }
+
+### Lưu ý khi test
+* Nếu launcher (như MIUI/HyperOS hoặc OneUI) vẫn phủ thêm lớp dim lên widget, `#24FFFFFF` trong `bg_widget_glass.xml` là mức trong suốt nhẹ nhất còn giữ được viền bắt sáng bo góc; bạn có thể hạ tiếp xuống `#12FFFFFF` nếu muốn kính gần như vô hình.
+* Với `ReceiverWeather.kt`, nếu muốn nền đồng nhất mức trong suốt tối đa khi bật Kính lỏng, đổi `setBackgroundResource(R.drawable.bg_widget_glass)` cho `weather_widget_root`[cite: 8].
