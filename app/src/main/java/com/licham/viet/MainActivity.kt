@@ -16,8 +16,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.DateRange
 import androidx.compose.material.icons.outlined.Delete
+import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.Menu
-import androidx.compose.material.icons.outlined.PhoneAndroid
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -144,25 +144,10 @@ fun App() {
                     ),
                     icon = {
                         when (index) {
-                            0 -> CalendarDayIcon(
-                                day = LocalDate.now().dayOfMonth,
-                                color = contentColor
-                            )
-                            1 -> Icon(
-                                Icons.Outlined.DateRange,
-                                contentDescription = label,
-                                modifier = Modifier.size(26.dp)
-                            )
-                            2 -> Icon(
-                                Icons.Outlined.Menu,
-                                contentDescription = label,
-                                modifier = Modifier.size(26.dp)
-                            )
-                            else -> Icon(
-                                Icons.Outlined.PhoneAndroid,
-                                contentDescription = label,
-                                modifier = Modifier.size(26.dp)
-                            )
+                            0 -> CalendarDayIcon(day = LocalDate.now().dayOfMonth, color = contentColor)
+                            1 -> Icon(Icons.Outlined.DateRange, contentDescription = label, modifier = Modifier.size(26.dp))
+                            2 -> Icon(Icons.Outlined.Menu, contentDescription = label, modifier = Modifier.size(26.dp))
+                            else -> Icon(Icons.Outlined.Lock, contentDescription = label, modifier = Modifier.size(26.dp))
                         }
                     },
                     label = {
@@ -182,10 +167,7 @@ fun App() {
     }
 
     if (showDetail) {
-        DayDetailSheet(
-            date = selectedDate,
-            onDismiss = { showDetail = false }
-        )
+        DayDetailSheet(date = selectedDate, onDismiss = { showDetail = false })
     }
 }
 
@@ -219,13 +201,7 @@ fun DayCard(
 ) {
     val context = LocalContext.current
     val store = remember(context) { Store(context) }
-    DayCard(
-        store = store,
-        date = date,
-        modifier = modifier,
-        includeButtonArea = includeButtonArea,
-        onOpenDetail = onOpenDetail
-    )
+    DayCard(store = store, date = date, modifier = modifier, includeButtonArea = includeButtonArea, onOpenDetail = onOpenDetail)
 }
 
 @Composable
@@ -240,7 +216,6 @@ fun DayCard(
     val sheetBitmap = remember(date, store.theme, store.template, includeButtonArea) {
         Painter.sheet(context, date, width = 900, includeButtonArea = includeButtonArea)
     }
-
     Surface(
         shape = RoundedCornerShape(24.dp),
         color = FlatSheet,
@@ -256,19 +231,14 @@ fun DayCard(
                 bitmap = sheetBitmap.asImageBitmap(),
                 contentDescription = "Tờ lịch",
                 contentScale = ContentScale.FillWidth,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(18.dp))
+                modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp))
             )
             if (onOpenDetail != null) {
                 OutlinedButton(
                     onClick = onOpenDetail,
                     shape = CircleShape,
                     border = BorderStroke(1.dp, Color(0xFFCBD5E1)),
-                    colors = ButtonDefaults.outlinedButtonColors(
-                        containerColor = Color.White,
-                        contentColor = FlatInk
-                    ),
+                    colors = ButtonDefaults.outlinedButtonColors(containerColor = Color.White, contentColor = FlatInk),
                     modifier = Modifier.height(42.dp)
                 ) {
                     Text("Xem chi tiết", fontWeight = FontWeight.SemiBold)
@@ -282,20 +252,11 @@ fun DayCard(
 private fun EventsScreen(store: Store, tick: Int, onChanged: () -> Unit) {
     val events = remember(tick) { store.events }
     LazyColumn(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(FlatBrandBlue),
+        modifier = Modifier.fillMaxSize().background(FlatBrandBlue),
         contentPadding = PaddingValues(16.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
-        item {
-            Text(
-                text = "Sự kiện",
-                color = Color.White,
-                fontSize = 20.sp,
-                fontWeight = FontWeight.Bold
-            )
-        }
+        item { Text("Sự kiện", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold) }
         items(events, key = { it.id }) { ev ->
             Surface(
                 shape = RoundedCornerShape(16.dp),
@@ -303,10 +264,7 @@ private fun EventsScreen(store: Store, tick: Int, onChanged: () -> Unit) {
                 border = BorderStroke(1.dp, FlatSheetBorder),
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Row(
-                    modifier = Modifier.padding(14.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
+                Row(modifier = Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
                         Text(ev.name, color = FlatInk, fontWeight = FontWeight.SemiBold)
                         Text(
@@ -330,29 +288,15 @@ private fun EventsScreen(store: Store, tick: Int, onChanged: () -> Unit) {
 @Composable
 private fun WidgetsScreen(store: Store, date: LocalDate, tick: Int, onChanged: () -> Unit) {
     Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(FlatBrandBlue)
-            .padding(16.dp),
+        modifier = Modifier.fillMaxSize().background(FlatBrandBlue).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         Text("Widget", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
-        Surface(
-            shape = RoundedCornerShape(18.dp),
-            color = FlatSheet,
-            modifier = Modifier.fillMaxWidth()
-        ) {
+        Surface(shape = RoundedCornerShape(18.dp), color = FlatSheet, modifier = Modifier.fillMaxWidth()) {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(
-                    "Ngày đang chọn: ${date.dayOfMonth}/${date.monthValue}/${date.year}",
-                    color = FlatInk,
-                    fontWeight = FontWeight.SemiBold
-                )
+                Text("Ngày đang chọn: ${date.dayOfMonth}/${date.monthValue}/${date.year}", color = FlatInk, fontWeight = FontWeight.SemiBold)
                 Text("Đã cập nhật: $tick lần", color = FlatSub, fontSize = 13.sp)
-                Button(
-                    onClick = { onChanged() },
-                    colors = ButtonDefaults.buttonColors(containerColor = FlatBrandBlue, contentColor = Color.White)
-                ) {
+                Button(onClick = { onChanged() }, colors = ButtonDefaults.buttonColors(containerColor = FlatBrandBlue, contentColor = Color.White)) {
                     Text("Làm mới xem trước")
                 }
             }
@@ -364,22 +308,9 @@ private fun WidgetsScreen(store: Store, date: LocalDate, tick: Int, onChanged: (
 @Composable
 private fun DayDetailSheet(date: LocalDate, onDismiss: () -> Unit) {
     val lunar = remember(date) { LunarCalendar.toLunar(date) }
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        containerColor = FlatSheet
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 20.dp, vertical = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            Text(
-                "Chi tiết ngày ${date.dayOfMonth}/${date.monthValue}/${date.year}",
-                fontWeight = FontWeight.Bold,
-                fontSize = 18.sp,
-                color = FlatInk
-            )
+    ModalBottomSheet(onDismissRequest = onDismiss, containerColor = FlatSheet) {
+        Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text("Chi tiết ngày ${date.dayOfMonth}/${date.monthValue}/${date.year}", fontWeight = FontWeight.Bold, fontSize = 18.sp, color = FlatInk)
             Text("Âm lịch: ${lunar.text}", color = FlatGreen, fontWeight = FontWeight.Medium)
             Text("Can Chi ngày: ${LunarCalendar.canChiDay(date)}", color = FlatSub)
             Text("Giờ hoàng đạo: ${LunarCalendar.goodHours(date)}", color = FlatAmber)
