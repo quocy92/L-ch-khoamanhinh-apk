@@ -38,6 +38,7 @@ fun CalendarHeader(
     events: List<Event>,
     onPick: (LocalDate) -> Unit
 ) {
+    val accent = if (color == Color.Unspecified) Red else color
     var expanded by rememberSaveable { mutableStateOf(false) }
     var picking by remember { mutableStateOf(false) }
     if (picking) DatePickDialog(selected, { picking = false }) { onPick(it); picking = false }
@@ -77,7 +78,7 @@ fun CalendarHeader(
                     Text(
                         text = n,
                         modifier = Modifier.weight(1f),
-                        color = if (i == 6) Red else SheetInk,
+                        color = if (i == 6) accent else SheetInk,
                         textAlign = TextAlign.Center,
                         fontWeight = FontWeight.Bold
                     )
@@ -96,7 +97,7 @@ fun CalendarHeader(
                             selected = date == selected,
                             today = date == today,
                             inMonth = !expanded || date.month == selected.month,
-                            color = color,
+                            color = accent,
                             hasEvent = events.any { it.on(date) } || LunarCalendar.holiday(date) != null,
                             modifier = Modifier.weight(1f)
                         ) { onPick(date) }
@@ -114,7 +115,7 @@ fun CalendarHeader(
             }
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 TextButton({ onPick(today) }, Modifier.weight(1f)) {
-                    Text("Hôm nay", color = Red, fontWeight = FontWeight.SemiBold)
+                    Text("Hôm nay", color = accent, fontWeight = FontWeight.SemiBold)
                 }
                 TextButton({ expanded = !expanded }, Modifier.weight(1f)) {
                     Text(
@@ -139,15 +140,15 @@ private fun DayCell(
     modifier: Modifier,
     onClick: () -> Unit
 ) {
+    val accent = if (color == Color.Unspecified) Red else color
     val l = LunarCalendar.toLunar(date)
     val alpha = if (inMonth) 1f else 0.35f
-    val base = if (date.dayOfWeek.value == 7) Red else SheetInk
+    val base = if (date.dayOfWeek.value == 7) accent else SheetInk
     val text = if (selected) Color.White else base.copy(alpha = alpha)
-    val lunarText = if (selected) Color(0xFFFFE4E6) else SheetSub.copy(alpha = alpha)
-    val activeRed = if (color == Color.Unspecified) Red else Red
+    val lunarText = if (selected) Color.White.copy(alpha = 0.9f) else SheetSub.copy(alpha = alpha)
     val bg = when {
-        selected -> activeRed
-        today -> Red.copy(alpha = 0.14f)
+        selected -> accent
+        today -> accent.copy(alpha = 0.14f)
         else -> Color.Transparent
     }
     val cellShape = RoundedCornerShape(12.dp)
@@ -158,7 +159,7 @@ private fun DayCell(
             .clip(cellShape)
             .background(bg)
             .then(
-                if (selected) Modifier.border(1.dp, Color(0xFFFCA5A5), cellShape)
+                if (selected) Modifier.border(1.dp, accent.copy(alpha = 0.45f), cellShape)
                 else Modifier
             )
             .clickable(onClick = onClick)
@@ -172,7 +173,7 @@ private fun DayCell(
                 .background(
                     if (!hasEvent) Color.Transparent
                     else if (selected) Color.White
-                    else Red
+                    else accent
                 )
         )
         Text(
