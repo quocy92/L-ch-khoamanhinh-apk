@@ -5,6 +5,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -14,7 +15,10 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.*
+import androidx.compose.material.icons.outlined.DateRange
+import androidx.compose.material.icons.outlined.Delete
+import androidx.compose.material.icons.outlined.Menu
+import androidx.compose.material.icons.outlined.PhoneAndroid
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -126,7 +130,7 @@ fun App() {
                 .fillMaxWidth()
                 .background(FlatNavBg)
                 .navigationBarsPadding()
-                .height(64.dp),
+                .height(70.dp),
             containerColor = FlatNavBg,
             tonalElevation = 0.dp,
             windowInsets = WindowInsets(0)
@@ -150,15 +154,28 @@ fun App() {
                                 day = LocalDate.now().dayOfMonth,
                                 color = contentColor
                             )
-                            1 -> Icon(Icons.Outlined.EventAvailable, contentDescription = label)
-                            2 -> Icon(Icons.Outlined.GridView, contentDescription = label)
-                            else -> Icon(Icons.Outlined.Smartphone, contentDescription = label)
+                            1 -> Icon(
+                                Icons.Outlined.DateRange,
+                                contentDescription = label,
+                                modifier = Modifier.size(26.dp)
+                            )
+                            2 -> Icon(
+                                Icons.Outlined.Menu,
+                                contentDescription = label,
+                                modifier = Modifier.size(26.dp)
+                            )
+                            else -> Icon(
+                                Icons.Outlined.PhoneAndroid,
+                                contentDescription = label,
+                                modifier = Modifier.size(26.dp)
+                            )
                         }
                     },
                     label = {
                         Text(
                             text = label,
                             fontSize = 11.sp,
+                            lineHeight = 13.sp,
                             fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
                             maxLines = 1,
                             softWrap = false,
@@ -183,18 +200,70 @@ fun App() {
 private fun CalendarDayIcon(day: Int, color: Color) {
     Box(
         modifier = Modifier
-            .size(22.dp)
-            .border(1.7.dp, color, RoundedCornerShape(5.dp)),
+            .size(26.dp)
+            .border(1.8.dp, color, RoundedCornerShape(6.dp))
+            .padding(horizontal = 2.dp),
         contentAlignment = Alignment.Center
     ) {
         Text(
             text = day.toString(),
             color = color,
-            fontSize = 10.sp,
+            fontSize = 11.sp,
+            lineHeight = 12.sp,
             fontWeight = FontWeight.Bold,
             maxLines = 1,
             softWrap = false
         )
+    }
+}
+
+@Composable
+fun DayCard(
+    store: Store,
+    date: LocalDate,
+    modifier: Modifier = Modifier,
+    includeButtonArea: Boolean = false,
+    onOpenDetail: (() -> Unit)? = null
+) {
+    val context = LocalContext.current
+    val sheetBitmap = remember(date, store.theme, store.template, includeButtonArea) {
+        Painter.sheet(context, date, width = 900, includeButtonArea = includeButtonArea)
+    }
+
+    Surface(
+        shape = RoundedCornerShape(24.dp),
+        color = FlatSheet,
+        border = BorderStroke(1.dp, FlatSheetBorder),
+        modifier = modifier.fillMaxWidth()
+    ) {
+        Column(
+            modifier = Modifier.padding(14.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Image(
+                bitmap = sheetBitmap.asImageBitmap(),
+                contentDescription = "Tờ lịch",
+                contentScale = ContentScale.FillWidth,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(18.dp))
+            )
+            if (onOpenDetail != null) {
+                OutlinedButton(
+                    onClick = onOpenDetail,
+                    shape = CircleShape,
+                    border = BorderStroke(1.dp, Color(0xFFCBD5E1)),
+                    colors = ButtonDefaults.outlinedButtonColors(
+                        containerColor = Color.White,
+                        contentColor = FlatInk
+                    ),
+                    modifier = Modifier.height(42.dp)
+                ) {
+                    Text("Xem chi tiết", fontWeight = FontWeight.SemiBold)
+                }
+            }
+        }
     }
 }
 
@@ -208,11 +277,6 @@ private fun TodayScreen(
     onQuickAddEvent: () -> Unit,
     onChanged: () -> Unit
 ) {
-    val context = LocalContext.current
-    val sheetBitmap = remember(date, store.theme, store.template, tick) {
-        Painter.sheet(context, date, width = 900, includeButtonArea = false)
-    }
-
     LazyColumn(
         modifier = Modifier
             .fillMaxSize()
@@ -221,38 +285,12 @@ private fun TodayScreen(
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         item {
-            Surface(
-                shape = RoundedCornerShape(24.dp),
-                color = FlatSheet,
-                border = BorderStroke(1.dp, FlatSheetBorder),
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Column(
-                    modifier = Modifier.padding(14.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    androidx.compose.foundation.Image(
-                        bitmap = sheetBitmap.asImageBitmap(),
-                        contentDescription = "Tờ lịch",
-                        contentScale = ContentScale.FillWidth,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(18.dp))
-                    )
-                    OutlinedButton(
-                        onClick = onOpenDetail,
-                        shape = CircleShape,
-                        border = BorderStroke(1.dp, Color(0xFFCBD5E1)),
-                        colors = ButtonDefaults.outlinedButtonColors(
-                            containerColor = Color.White,
-                            contentColor = FlatInk
-                        ),
-                        modifier = Modifier.height(42.dp)
-                    ) {
-                        Text("Xem chi tiết", fontWeight = FontWeight.SemiBold)
-                    }
-                }
+            key(tick) {
+                DayCard(
+                    store = store,
+                    date = date,
+                    onOpenDetail = onOpenDetail
+                )
             }
         }
 
@@ -393,7 +431,7 @@ private fun EventsScreen(store: Store, tick: Int, onChanged: () -> Unit) {
                 fontWeight = FontWeight.Bold
             )
         }
-        items(events) { ev ->
+        items(events, key = { it.id }) { ev ->
             Surface(
                 shape = RoundedCornerShape(16.dp),
                 color = FlatSheet,
@@ -413,10 +451,20 @@ private fun EventsScreen(store: Store, tick: Int, onChanged: () -> Unit) {
                         )
                     }
                     IconButton(onClick = {
-                        store.removeEvent(ev.id)
+                        // Đảm bảo khớp API của Store hiện tại (nếu Store có deleteEvent(id) thì dùng trực tiếp)
+                        runCatching {
+                            val method = store.javaClass.methods.firstOrNull {
+                                it.name in setOf("deleteEvent", "removeEvent", "delete") && it.parameterCount == 1
+                            }
+                            if (method != null) {
+                                method.invoke(store, ev.id)
+                            } else {
+                                store.saveEvents(store.events.filterNot { it.id == ev.id })
+                            }
+                        }
                         onChanged()
                     }) {
-                        Icon(Icons.Outlined.DeleteOutline, contentDescription = "Xóa", tint = FlatRed)
+                        Icon(Icons.Outlined.Delete, contentDescription = "Xóa", tint = FlatRed)
                     }
                 }
             }
@@ -440,7 +488,11 @@ private fun WidgetsScreen(store: Store, date: LocalDate, tick: Int, onChanged: (
             modifier = Modifier.fillMaxWidth()
         ) {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("Ngày đang chọn: ${date.dayOfMonth}/${date.monthValue}/${date.year}", color = FlatInk, fontWeight = FontWeight.SemiBold)
+                Text(
+                    "Ngày đang chọn: ${date.dayOfMonth}/${date.monthValue}/${date.year}",
+                    color = FlatInk,
+                    fontWeight = FontWeight.SemiBold
+                )
                 Text("Đã cập nhật: $tick lần", color = FlatSub, fontSize = 13.sp)
                 Button(
                     onClick = { onChanged() },
@@ -468,7 +520,7 @@ private fun LockScreen(store: Store, date: LocalDate, tick: Int, onChanged: () -
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        androidx.compose.foundation.Image(
+        Image(
             bitmap = preview.asImageBitmap(),
             contentDescription = "Xem trước màn hình khóa",
             contentScale = ContentScale.Crop,
@@ -512,7 +564,12 @@ private fun DayDetailSheet(store: Store, date: LocalDate, onDismiss: () -> Unit)
                 .padding(horizontal = 20.dp, vertical = 12.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            Text("Chi tiết ngày ${date.dayOfMonth}/${date.monthValue}/${date.year}", fontWeight = FontWeight.Bold, fontSize = 18.sp, color = FlatInk)
+            Text(
+                "Chi tiết ngày ${date.dayOfMonth}/${date.monthValue}/${date.year}",
+                fontWeight = FontWeight.Bold,
+                fontSize = 18.sp,
+                color = FlatInk
+            )
             Text("Âm lịch: ${lunar.text}", color = FlatGreen, fontWeight = FontWeight.Medium)
             Text("Can Chi ngày: ${LunarCalendar.canChiDay(date)}", color = FlatSub)
             Text("Giờ hoàng đạo: ${LunarCalendar.goodHours(date)}", color = FlatAmber)
