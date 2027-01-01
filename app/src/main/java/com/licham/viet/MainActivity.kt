@@ -97,8 +97,6 @@ fun App() {
         AppSync.onResume(scope, context)
         onPauseOrDispose { }
     }
-        onPauseOrDispose { }
-    }
     Column(Modifier.fillMaxSize().background(AppBgColor)) {
         Box(Modifier.weight(1f).consumeWindowInsets(WindowInsets.navigationBars)) {
             when (tab) {
