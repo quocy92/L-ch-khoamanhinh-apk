@@ -53,19 +53,25 @@ fun Choices(names: List<String>, selected: Int, onPick: (Int) -> Unit) =
     Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         names.forEachIndexed { i, name ->
             val active = i == selected
-            Surface(
-                modifier = Modifier.clickable { onPick(i) },
-                shape = RoundedCornerShape(14.dp),
-                color = if (active) FlatRed else FlatSheet,
-                border = BorderStroke(1.dp, if (active) FlatRed else CardBorder),
-                shadowElevation = 0.dp
+            val shape = RoundedCornerShape(14.dp)
+            Box(
+                modifier = Modifier
+                    .clip(shape)
+                    .background(if (active) GlassFillActive else GlassFillIdle)
+                    .border(
+                        width = if (active) 1.2.dp else 1.dp,
+                        brush = if (active) GlassRimActive else GlassRimIdle,
+                        shape = shape
+                    )
+                    .clickable { onPick(i) }
+                    .padding(horizontal = 16.dp, vertical = 10.dp),
+                contentAlignment = Alignment.Center
             ) {
                 Text(
                     text = name,
-                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
                     fontSize = 14.sp,
                     fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
-                    color = if (active) Color.White else FlatInk
+                    color = if (active) GlassRed else GlassInk
                 )
             }
         }
