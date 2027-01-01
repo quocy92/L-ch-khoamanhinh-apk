@@ -21,8 +21,9 @@ android {
     signingConfigs {
         create("ciSigning") {
             val ksPath = System.getenv("KEYSTORE_PATH")
-            if (!ksPath.isNullOrBlank()) {
-                storeFile = file(ksPath)
+            val ksFile = ksPath?.takeIf { it.isNotBlank() }?.let { file(it) }
+            if (ksFile != null && ksFile.exists()) {
+                storeFile = ksFile
                 storePassword = System.getenv("KEYSTORE_PASSWORD")
                 keyAlias = System.getenv("KEY_ALIAS")
                 keyPassword = System.getenv("KEY_PASSWORD")
@@ -31,12 +32,18 @@ android {
     }
     buildTypes {
         debug {
-            if (!System.getenv("KEYSTORE_PATH").isNullOrBlank()) {
+            val ksFile = System.getenv("KEYSTORE_PATH")
+                ?.takeIf { it.isNotBlank() }
+                ?.let { file(it) }
+            if (ksFile != null && ksFile.exists()) {
                 signingConfig = signingConfigs.getByName("ciSigning")
             }
         }
         release {
-            if (!System.getenv("KEYSTORE_PATH").isNullOrBlank()) {
+            val ksFile = System.getenv("KEYSTORE_PATH")
+                ?.takeIf { it.isNotBlank() }
+                ?.let { file(it) }
+            if (ksFile != null && ksFile.exists()) {
                 signingConfig = signingConfigs.getByName("ciSigning")
             }
             isMinifyEnabled = true
