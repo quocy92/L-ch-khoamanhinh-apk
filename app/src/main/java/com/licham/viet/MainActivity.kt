@@ -166,16 +166,17 @@ fun DayCard(d: LocalDate) {
     var showDirectionDetail by remember(d) { mutableStateOf(false) }
     var showRatingInfo by remember { mutableStateOf(false) }
 
-    val labelColor = Color(0xFF6B7280)
-    val valueColor = Color(0xFF111827)
-    val greenAccent = Color(0xFF15803D)
-    val highlightOrange = Color(0xFFB45309)
+    val labelColor = Color(0xCCFFFFFF)
+    val valueColor = Color(0xFFF0F9FF)
+    val greenAccent = Color(0xFF4ADE80)
+    val highlightOrange = Color(0xFFFBBF24)
+    val skyAccent = Color(0xFF7DD3FC)
 
     Surface(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(24.dp),
-        color = Color.White.copy(alpha = 0.92f),
-        border = BorderStroke(1.dp, Color.White.copy(alpha = 0.35f)),
+        color = Color.White.copy(alpha = 0.14f),
+        border = BorderStroke(1.dp, CardBorder),
         shadowElevation = 0.dp
     ) {
         Column(
@@ -197,7 +198,7 @@ fun DayCard(d: LocalDate) {
                         .clickable { showRatingInfo = !showRatingInfo },
                     contentAlignment = Alignment.Center
                 ) {
-                    Text("ⓘ", color = greenAccent, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                    Text("ⓘ", color = skyAccent, fontSize = 16.sp, fontWeight = FontWeight.Bold)
                 }
             }
 
@@ -222,7 +223,7 @@ fun DayCard(d: LocalDate) {
                         val activeCount = (summary.ratingPercent * segments).toInt().coerceIn(1, segments)
                         for (i in 0 until segments) {
                             drawArc(
-                                color = if (i < activeCount) ratingColor else Color(0xFFE5E7EB),
+                                color = if (i < activeCount) ratingColor else Color.White.copy(alpha = 0.20f),
                                 startAngle = -90f + i * (sweep + gap),
                                 sweepAngle = sweep,
                                 useCenter = false,
@@ -298,14 +299,14 @@ fun DayCard(d: LocalDate) {
                         ) {
                             Text(
                                 text = if (showMeaning) "Ẩn ý nghĩa ⌃" else "Xem ý nghĩa ⌄",
-                                color = greenAccent,
+                                color = skyAccent,
                                 fontWeight = FontWeight.SemiBold,
                                 fontSize = 13.sp
                             )
                         }
                         if (showMeaning) {
                             summary.badDays.forEach { (name, desc) ->
-                                Text("• $name: $desc", color = labelColor, fontSize = 13.sp)
+                                Text("• $name:$desc", color = labelColor, fontSize = 13.sp)
                             }
                         }
                     }
