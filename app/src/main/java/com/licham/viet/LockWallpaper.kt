@@ -21,15 +21,21 @@ object LockWallpaper {
         if (!manager.isWallpaperSupported || !manager.isSetWallpaperAllowed) return false
         val today = LunarCalendar.today()
         val (w, h) = screenSize(context)
+        if (Store(context).style == 2) LockWeather.fetch(context)
         val id = manager.setBitmap(Painter.wallpaper(context, today, w, h), null, true, WallpaperManager.FLAG_LOCK)
-        if (id != 0) Store(context).appliedDay = today.toEpochDay()
+        if (id != 0) Store(context).apply {
+            appliedDay = today.toEpochDay()
+            appliedAt = System.currentTimeMillis()
+        }
         id != 0
     }.getOrDefault(false)
 
-    /** Chỉ đổi khi người dùng đã đặt, đang bật tự đổi và đã sang ngày khác. */
+    /** Chỉ đổi khi người dùng đã đặt và đang bật tự đổi. */
     fun refresh(context: Context) {
         val store = Store(context)
-        if (store.auto && store.appliedDay >= 0 && store.appliedDay != LunarCalendar.today().toEpochDay())
-            apply(context)
+        // Kiểu Thời tiết vẽ lại khoảng mỗi giờ, các kiểu khác mỗi ngày một lần
+        val stale = store.appliedDay != LunarCalendar.today().toEpochDay() ||
+            (store.style == 2 && System.currentTimeMillis() - store.appliedAt > 55 * 60_000L)
+        if (store.auto && store.appliedDay >= 0 && stale) apply(context)
     }
 }
