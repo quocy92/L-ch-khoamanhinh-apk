@@ -49,7 +49,6 @@ private val FlatOnDark = Color(0xFFF0F9FF)
 private val FlatOnDarkSub = Color(0xFFCBD5E1)
 
 @Composable
-@Composable
 fun Choices(names: List<String>, selected: Int, onPick: (Int) -> Unit) =
     Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         names.forEachIndexed { i, name ->
