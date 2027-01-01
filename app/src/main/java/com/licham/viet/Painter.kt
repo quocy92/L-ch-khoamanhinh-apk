@@ -316,11 +316,11 @@ object Painter {
         val kind = store.style
         val paper = store.paper
         val events = if (kind == 3) upcoming(store, d) else emptyList()
-        val sheetW = w * when (kind) { 2 -> 0.92f; 3 -> 0.86f; else -> 0.76f }
+        val sheetW = w * when (kind) { 2 -> 0.92f; 3 -> 0.90f; else -> 0.76f }
         val sheetH = when (kind) {
             1 -> sheetW * 0.48f
             2 -> w * 0.25f
-            3 -> w * (0.13f + 0.125f * max(1, events.size))
+            3 -> w * 0.34f
             else -> sheetW * 1.2f
         }
         val bottomEdge = if (kind >= 2) 0.86f else 0.9f
@@ -363,13 +363,10 @@ object Painter {
                 strokeWidth = w * 0.004f
             })
         }
-        if (kind >= 2 && paper == 1) {
-            c.drawRoundRect(rect, round * 1.4f, round * 1.4f, paint(0x38000000))
-        }
         when (kind) {
             0 -> drawSheet(c, store, d, rect, clear = paper != 0, outline = paper == 1)
             2 -> drawWeather(c, LockWeather.cached(context), d, rect, w.toFloat())
-            3 -> drawEvents(c, events, d, rect, w.toFloat())
+            3 -> drawEvents(c, events, LockWeather.cached(context), d, rect, w.toFloat())
             else -> drawMinimal(c, d, rect)
         }
         return bmp
@@ -442,43 +439,115 @@ object Painter {
         }
     }
 
-    /** Sự kiện của người dùng sắp tới; chưa có thì hiện ngày lễ. */
+    /** Sự kiện của người dùng sắp tới; chưa có thì hiện ngày lễ (tối đa 3 mục). */
     private fun upcoming(store: Store, d: LocalDate): List<Pair<Event, LocalDate>> {
         fun next(list: List<Event>) = list.mapNotNull { e ->
             (0L..400L).asSequence().map { d.plusDays(it) }.firstOrNull { e.on(it) }?.let { e to it }
         }.sortedBy { it.second }
-        return next(store.events).ifEmpty { next(HOLIDAYS) }.take(4)
+        return next(store.events).ifEmpty { next(HOLIDAYS) }.take(3)
     }
 
-    private fun drawEvents(c: Canvas, events: List<Pair<Event, LocalDate>>, d: LocalDate, r: RectF, w: Float) {
-        val left = r.left + w * 0.05f
-        val right = r.right - w * 0.05f
-        fun line(s: String, x: Float, y: Float, size: Float, color: Int, maxW: Float, bold: Boolean = false,
-                 align: Paint.Align = Paint.Align.LEFT) {
-            val p = paint(color).apply {
-                textSize = size
-                textAlign = align
-                typeface = Typeface.create("sans-serif", if (bold) Typeface.BOLD else Typeface.NORMAL)
-                setShadowLayer(size * 0.12f, 0f, size * 0.04f, 0xCC000000.toInt())
-            }
-            var text = s
-            while (text.length > 1 && p.measureText(text) > maxW) text = text.dropLast(2) + "…"
-            c.drawText(text, x, y, p)
+    private fun drawEvents(
+        c: Canvas,
+        events: List<Pair<Event, LocalDate>>,
+        weather: LockForecast?,
+        d: LocalDate,
+        r: RectF,
+        w: Float
+    ) {
+        val l = LunarCalendar.toLunar(d)
+        val colSplit = r.left + r.width() * 0.22f
+        val leftCenter = (r.left + colSplit) / 2f
+
+        // Cột trái: Ngày Âm lịch
+        val dayStr = "${l.day}"
+        val dayPaint = paint(Color.WHITE).apply {
+            textSize = w * 0.088f
+            textAlign = Paint.Align.CENTER
+            typeface = Typeface.create("sans-serif", Typeface.BOLD)
+            setShadowLayer(w * 0.01f, 0f, w * 0.003f, 0x99000000.toInt())
         }
-        line("Sự kiện & nhắc nhở", left, r.top + w * 0.085f, w * 0.042f, GOLD, right - left, true)
-        if (events.isEmpty()) line("Chưa có sự kiện", left, r.top + w * 0.2f, w * 0.038f, Color.WHITE, right - left)
-        events.forEachIndexed { i, (e, date) ->
-            val y = r.top + w * (0.165f + 0.125f * i)
+        val dayX = leftCenter - w * 0.018f
+        val dayY = r.top + r.height() * 0.31f
+        c.drawText(dayStr, dayX, dayY, dayPaint)
+
+        val alX = dayX + dayPaint.measureText(dayStr) / 2f + w * 0.016f
+        c.text("ÂL", alX, dayY - w * 0.042f, w * 0.025f, Color.WHITE, bold = true, shadow = true)
+        c.text(
+            "Thg ${l.month}",
+            leftCenter,
+            r.top + r.height() * 0.44f,
+            w * 0.030f,
+            Color.WHITE,
+            bold = false,
+            shadow = true
+        )
+
+        // Cột trái: Thời tiết
+        if (weather != null) {
+            weatherIcon(c, leftCenter - w * 0.040f, r.top + r.height() * 0.65f, w * 0.052f, weather.code)
+            c.text(
+                "${weather.temp}°",
+                leftCenter + w * 0.032f,
+                r.top + r.height() * 0.72f,
+                w * 0.058f,
+                Color.WHITE,
+                bold = true,
+                shadow = true
+            )
+            c.text(
+                weather.desc,
+                leftCenter,
+                r.top + r.height() * 0.87f,
+                w * 0.028f,
+                Color.WHITE,
+                bold = false,
+                shadow = true
+            )
+        } else {
+            c.text("—°", leftCenter, r.top + r.height() * 0.74f, w * 0.045f, Color.WHITE, shadow = true)
+        }
+
+        // Cột phải: Tối đa 3 sự kiện gần nhất
+        val listLeft = colSplit + w * 0.015f
+        val listRight = r.right - w * 0.035f
+        val rightColW = w * 0.14f
+        val nameMaxW = (listRight - listLeft - rightColW - w * 0.02f).coerceAtLeast(w * 0.2f)
+
+        val shown = events.take(3)
+        if (shown.isEmpty()) {
+            c.text("Chưa có sự kiện", (listLeft + listRight) / 2f, r.centerY(), w * 0.038f, Color.WHITE, shadow = true)
+            return
+        }
+
+        val rowStep = r.height() / (shown.size + 0.5f)
+        val startY = r.top + rowStep * 0.85f
+        val textPaint = paint(Color.WHITE).apply {
+            textSize = w * 0.042f
+            textAlign = Paint.Align.LEFT
+            typeface = Typeface.create("sans-serif", Typeface.NORMAL)
+            setShadowLayer(w * 0.008f, 0f, w * 0.002f, 0x99000000.toInt())
+        }
+        val rightPaint = paint(Color.WHITE).apply {
+            textSize = w * 0.038f
+            textAlign = Paint.Align.RIGHT
+            typeface = Typeface.create("sans-serif", Typeface.NORMAL)
+            setShadowLayer(w * 0.008f, 0f, w * 0.002f, 0x99000000.toInt())
+        }
+
+        shown.forEachIndexed { i, (e, date) ->
+            val y = startY + rowStep * i
             val days = date.toEpochDay() - d.toEpochDay()
-            val hasCustomTime = e.remind.isNotEmpty() || e.hour != 8 || e.minute != 0
-            val clock = if (!hasCustomTime) "" else " · %02d:%02d".format(e.hour, e.minute)
-            c.drawRoundRect(RectF(left, y - w * 0.038f, left + w * 0.01f, y + w * 0.052f), w * 0.005f,
-                w * 0.005f, paint(GOLD))
-            line(e.name, left + w * 0.035f, y, w * 0.04f, Color.WHITE, right - left - w * 0.24f, true)
-            line("${date.dayOfMonth}/${date.monthValue}$clock", left + w * 0.035f, y + w * 0.048f, w * 0.03f,
-                Color.WHITE, right - left - w * 0.24f)
-            line(if (days == 0L) "Hôm nay" else "còn $days ngày", right, y + w * 0.02f, w * 0.032f, GOLD,
-                w * 0.22f, true, Paint.Align.RIGHT)
+            val rightLabel = if (days == 0L) "Hôm nay" else "${days}d"
+
+            c.drawCircle(listLeft + w * 0.008f, y - w * 0.014f, w * 0.006f, paint(Color.WHITE))
+
+            var title = e.name
+            while (title.length > 1 && textPaint.measureText(title) > nameMaxW) {
+                title = title.dropLast(2) + "…"
+            }
+            c.drawText(title, listLeft + w * 0.025f, y, textPaint)
+            c.drawText(rightLabel, listRight, y, rightPaint)
         }
     }
 
