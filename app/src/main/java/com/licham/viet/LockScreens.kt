@@ -99,18 +99,7 @@ private fun ThemeRow(selected: Int, onPick: (Int) -> Unit) {
 /** Lớp họa tiết trống đồng trong suốt để lộ BlueBronzeBackdrop từ MainActivity. */
 @Composable
 fun BronzeDrumBackground(content: @Composable BoxScope.() -> Unit) {
-    Box(Modifier.fillMaxSize()) {
-        Image(
-            painter = painterResource(R.drawable.bg_trong_dong),
-            contentDescription = null,
-            contentScale = ContentScale.Fit,
-            modifier = Modifier
-                .fillMaxWidth()
-                .align(Alignment.Center)
-                .alpha(0.08f)
-        )
-        content()
-    }
+    Box(Modifier.fillMaxSize(), content = content)
 }
 
 @Composable
