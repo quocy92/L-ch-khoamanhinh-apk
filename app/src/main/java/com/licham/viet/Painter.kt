@@ -353,7 +353,7 @@ object Painter {
         }
     }
 
-    /** Sự kiện sắp tới gần nhất ở màn hình khóa (1 viên nang gọn, không viền ở Đặc & Trong suốt, bo góc khớp Kính lỏng). */
+    /** Sự kiện sắp tới gần nhất ở màn hình khóa (1 hộp gọn, không viền ở Đặc & Trong suốt, bo góc khớp Kính lỏng). */
     private fun drawEvents(
         c: Canvas,
         events: List<Pair<Event, LocalDate>>,
@@ -364,7 +364,6 @@ object Painter {
         cornerRadius: Float = w * 0.045f * 1.4f
     ) {
         val isSolid = bgMode == 0
-        val isTransparent = bgMode == 1
         val useShadow = !isSolid
 
         val cardRect = RectF(r)
@@ -407,30 +406,58 @@ object Painter {
                 if (useShadow) setShadowLayer(w * 0.008f, 0f, w * 0.002f, 0x88000000.toInt())
             }
 
-        val evDayPaint = makeTextPaint((cardH * 0.42f).coerceAtMost(w * 0.056f), primaryTextColor, Paint.Align.CENTER, bold = true)
-        val evAlPaint = makeTextPaint((cardH * 0.18f).coerceAtMost(w * 0.024f), secondaryTextColor, Paint.Align.LEFT, bold = false)
-        val evMonthPaint = makeTextPaint((cardH * 0.20f).coerceAtMost(w * 0.027f), secondaryTextColor, Paint.Align.CENTER, bold = false)
-        val evTitlePaint = makeTextPaint((cardH * 0.32f).coerceAtMost(w * 0.042f), primaryTextColor, Paint.Align.LEFT, bold = false)
-        val evDatePaint = makeTextPaint((cardH * 0.23f).coerceAtMost(w * 0.030f), secondaryTextColor, Paint.Align.LEFT, bold = false)
-        val evCountLabelPaint = makeTextPaint((cardH * 0.23f).coerceAtMost(w * 0.030f), secondaryTextColor, Paint.Align.RIGHT, bold = false)
-        val evCountValuePaint = makeTextPaint((cardH * 0.30f).coerceAtMost(w * 0.038f), primaryTextColor, Paint.Align.RIGHT, bold = false)
+        val daySize = (cardH * 0.40f).coerceAtMost(w * 0.054f)
+        val alSize = (cardH * 0.18f).coerceAtMost(w * 0.024f)
 
-        val leftW = (cardRect.width() * 0.23f).coerceAtLeast(w * 0.14f)
-        val leftCenter = cardRect.left + leftW * 0.56f
+        val evDayPaint = makeTextPaint(daySize, primaryTextColor, Paint.Align.LEFT, bold = true)
+        val evAlPaint = makeTextPaint(alSize, secondaryTextColor, Paint.Align.LEFT, bold = false)
+        val evMonthPaint = makeTextPaint((cardH * 0.21f).coerceAtMost(w * 0.028f), secondaryTextColor, Paint.Align.LEFT, bold = false)
+        val evTitlePaint = makeTextPaint((cardH * 0.31f).coerceAtMost(w * 0.041f), primaryTextColor, Paint.Align.LEFT, bold = false)
+        val evDatePaint = makeTextPaint((cardH * 0.22f).coerceAtMost(w * 0.029f), secondaryTextColor, Paint.Align.LEFT, bold = false)
+        val evCountLabelPaint = makeTextPaint((cardH * 0.22f).coerceAtMost(w * 0.029f), secondaryTextColor, Paint.Align.RIGHT, bold = false)
+        val evCountValuePaint = makeTextPaint((cardH * 0.29f).coerceAtMost(w * 0.037f), primaryTextColor, Paint.Align.RIGHT, bold = false)
+
+        val padX = w * 0.036f
+        val gap = w * 0.022f
+
+        // 1. Cột trái: đúng 2 hàng -> Hàng 1: "24 ÂL" (cùng baseline), Hàng 2: "Tháng 11"
         val dayStr = "${evLunar.day}"
-        val dayW = evDayPaint.measureText(dayStr)
-        val dayBaseY = cardRect.top + cardH * 0.56f
-        c.drawText(dayStr, leftCenter - w * 0.012f, dayBaseY, evDayPaint)
-        c.drawText("ÂL", leftCenter + dayW * 0.44f, dayBaseY - cardH * 0.20f, evAlPaint)
-        c.drawText("Tháng ${evLunar.month}", leftCenter, cardRect.bottom - cardH * 0.16f, evMonthPaint)
+        val alStr = "ÂL"
+        val monthStr = "Tháng ${evLunar.month}"
+        val alGap = w * 0.008f
 
-        val divX = cardRect.left + leftW + w * 0.014f
+        val dayW = evDayPaint.measureText(dayStr)
+        val alW = evAlPaint.measureText(alStr)
+        val row1W = dayW + alGap + alW
+        val monthW = evMonthPaint.measureText(monthStr)
+        val leftW = maxOf(row1W, monthW).coerceAtLeast(w * 0.135f)
+
+        val leftStart = cardRect.left + padX
+        val leftEnd = leftStart + leftW
+
+        val row1Y = cardRect.top + cardH * 0.50f
+        val row2Y = cardRect.bottom - cardH * 0.17f
+
+        val row1X = leftStart + (leftW - row1W) * 0.5f
+        c.drawText(dayStr, row1X, row1Y, evDayPaint)
+        c.drawText(alStr, row1X + dayW + alGap, row1Y, evAlPaint)
+
+        val monthX = leftStart + (leftW - monthW) * 0.5f
+        c.drawText(monthStr, monthX, row2Y, evMonthPaint)
+
+        // 2. Gạch dọc cân đối giữa cột trái và cột sự kiện
+        val divX = leftEnd + gap * 0.65f
+        val divHalf = cardH * 0.24f
         c.drawLine(
-            divX, cardRect.top + cardH * 0.24f, divX, cardRect.bottom - cardH * 0.24f,
-            paint(dividerColor).apply { strokeWidth = (w * 0.003f).coerceAtLeast(2f); strokeCap = Paint.Cap.ROUND }
+            divX, cardRect.centerY() - divHalf, divX, cardRect.centerY() + divHalf,
+            paint(dividerColor).apply {
+                strokeWidth = (w * 0.0028f).coerceAtLeast(2f)
+                strokeCap = Paint.Cap.ROUND
+            }
         )
 
-        val countX = cardRect.right - w * 0.036f
+        // 3. Cột phải: đếm ngược (cách mép phải đều với padX)
+        val countX = cardRect.right - padX
         val valueStr = if (days == 0L) "Hôm nay" else "$days Ngày"
         val rightW = maxOf(
             if (days == 0L) 0f else evCountLabelPaint.measureText("Còn"),
@@ -445,15 +472,16 @@ object Painter {
             c.drawText(valueStr, countX, cardRect.bottom - cardH * 0.17f, evCountValuePaint)
         }
 
-        val titleX = divX + w * 0.024f
-        val maxTitleW = (countX - rightW - w * 0.026f - titleX).coerceAtLeast(w * 0.12f)
+        // 4. Cột giữa: tên sự kiện + ngày dương (cách đều gạch dọc và cột phải)
+        val titleX = divX + gap
+        val maxTitleW = (countX - rightW - gap - titleX).coerceAtLeast(w * 0.12f)
         var title = e.name
         while (title.length > 1 && evTitlePaint.measureText(title) > maxTitleW) {
             title = title.dropLast(2) + "…"
         }
         val subDate = "${date.dayOfMonth}/${date.monthValue}"
         c.drawText(title, titleX, cardRect.top + cardH * 0.52f, evTitlePaint)
-        c.drawText(subDate, titleX, cardRect.bottom - cardH * 0.16f, evDatePaint)
+        c.drawText(subDate, titleX, cardRect.bottom - cardH * 0.17f, evDatePaint)
     }
 
     /** Kính lỏng: làm mờ mịn và phóng nhẹ phần nền phía sau, phủ ánh sáng và viền bắt sáng. */
