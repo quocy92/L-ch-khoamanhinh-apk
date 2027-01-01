@@ -121,7 +121,7 @@ fun App() {
             listOf(
                 Triple(R.drawable.tab_day, "Lịch", 0),
                 Triple(R.drawable.tab_event, "Sự kiện", 1),
-                Triple(R.drawable.tab_widget, "Tiện ích", 2),
+                Triple(R.drawable.tab_widget, "Widget", 2),
                 Triple(R.drawable.tab_lock, "Màn khóa", 3)
             ).forEach { (icon, name, i) ->
                 val selected = tab == i
