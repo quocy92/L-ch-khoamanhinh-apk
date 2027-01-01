@@ -141,8 +141,19 @@ fun LockScreen() {
     var message by remember { mutableStateOf<String?>(null) }
     var busy by remember { mutableStateOf(false) }
     val (w, h) = remember { LockWallpaper.screenSize(context) }
-    val preview: Bitmap = remember(version, store.style, store.paper, store.theme, store.background, store.color) {
-        Painter.wallpaper(context, LocalDate.now(), w = (w / 2).coerceAtLeast(360), h = (h / 2).coerceAtLeast(640))
+    val preview: Bitmap = remember(
+    version,
+    store.style,
+    store.paper,
+    store.theme,
+    store.background,
+    store.color
+) {
+    Painter.wallpaper(
+        context,
+        LocalDate.now(),
+        w = (w / 2).coerceAtLeast(360),
+        h = (h / 2).coerceAtLeast(640))
     }
 
     Column(
