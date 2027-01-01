@@ -343,9 +343,16 @@ fun LockScreen() {
             colors = ButtonDefaults.buttonColors(containerColor = FlatRed, contentColor = Color.White),
             elevation = ButtonDefaults.buttonElevation(0.dp, 0.dp, 0.dp)
         ) {
-            Text("Đặt màn hình khoá", fontWeight = FontWeight.Bold, fontSize = 15.sp)        
-    
-            }
-        }       
+            Text("Đặt màn hình khoá", fontWeight = FontWeight.Bold, fontSize = 15.sp)
+        }
+    }
+    message?.let { msg ->
+        AlertDialog(
+            onDismissRequest = { message = null },
+            confirmButton = {
+                TextButton(onClick = { message = null }) { Text("OK") }
+            },
+            text = { Text(msg) }
+        )
     }
 }
