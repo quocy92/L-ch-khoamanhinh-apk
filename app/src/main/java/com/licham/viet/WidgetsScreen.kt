@@ -563,4 +563,11 @@ private fun WidgetLivePreview(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text(item.title, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = Color(0xFF
+                    Text(item.title, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = Color(0xFF111827))
+                    Text(
+                        text = if (isGlass) "Kính lỏng • ${item.sizeLabel}" else "Phẳng • ${item.sizeLabel}",
+                        fontSize = 11.sp,
+                        color = Color(0xFF6B7280)
+                    )
+                }
+            }
