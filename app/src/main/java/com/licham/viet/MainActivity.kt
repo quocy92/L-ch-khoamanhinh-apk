@@ -1,5 +1,8 @@
 package com.licham.viet
 
+import android.appwidget.AppWidgetManager
+import android.content.Context
+import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -23,34 +26,35 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.LifecycleResumeEffect
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import java.time.LocalDate
-import android.appwidget.AppWidgetManager
-import android.content.Context
-import android.content.Intent
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContent {
-            MaterialTheme(
-                lightColorScheme(
-                    primary = Color(0xFFB91C1C),
-                    onPrimary = Color.White,
-                    primaryContainer = Color(0x14FFFFFF),
-                    onPrimaryContainer = Color(0xFFB91C1C),
-                    secondary = Color(0xFF15803D),
-                    surface = AppBgColor,
-                    background = AppBgColor
-                )
-            ) { App() }
+            val blueBronzeScheme = lightColorScheme(
+                primary = Color(0xFF38BDF8),
+                onPrimary = Color(0xFF061529),
+                primaryContainer = Color(0x24FFFFFF),
+                onPrimaryContainer = Color(0xFFE0F2FE),
+                secondary = Color(0xFF38BDF8),
+                surface = Color.Transparent,
+                background = Color.Transparent
+            )
+            MaterialTheme(colorScheme = blueBronzeScheme) {
+                BlueBronzeBackdrop {
+                    App()
+                }
+            }
         }
     }
 }
+
 data class LaunchableApp(val label: String, val packageName: String)
 
 fun loadLaunchableApps(context: Context): List<LaunchableApp> {
@@ -87,6 +91,7 @@ fun showWeatherTargetAppDialog(context: Context, appWidgetId: Int, onChanged: (S
         .setNegativeButton("Đóng", null)
         .show()
 }
+
 @Composable
 fun App() {
     val context = LocalContext.current
@@ -97,7 +102,7 @@ fun App() {
         AppSync.onResume(scope, context)
         onPauseOrDispose { }
     }
-    Column(Modifier.fillMaxSize().background(AppBgColor)) {
+    Column(Modifier.fillMaxSize()) {
         Box(Modifier.weight(1f).consumeWindowInsets(WindowInsets.navigationBars)) {
             when (tab) {
                 0 -> TodayScreen()
@@ -106,10 +111,13 @@ fun App() {
                 else -> LockScreen()
             }
         }
-        HorizontalDivider(color = CardBorder, thickness = 1.dp)
+        HorizontalDivider(color = Color.White.copy(alpha = 0.20f), thickness = 1.dp)
         NavigationBar(
-            modifier = Modifier.background(Color.White).navigationBarsPadding().height(64.dp),
-            containerColor = Color.White,
+            modifier = Modifier
+                .background(Color(0xFF071A33).copy(alpha = 0.85f))
+                .navigationBarsPadding()
+                .height(64.dp),
+            containerColor = Color.Transparent,
             tonalElevation = 0.dp,
             windowInsets = WindowInsets(0)
         ) {
@@ -131,16 +139,16 @@ fun App() {
                             fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
                             maxLines = 1,
                             softWrap = false,
-                            overflow = androidx.compose.ui.text.style.TextOverflow.Clip
+                            overflow = TextOverflow.Clip
                         )
                     },
                     alwaysShowLabel = true,
                     colors = NavigationBarItemDefaults.colors(
-                        selectedIconColor = Color(0xFFB91C1C),
-                        selectedTextColor = Color(0xFFB91C1C),
-                        indicatorColor = Color.Transparent,
-                        unselectedIconColor = Color(0xFF6B7280),
-                        unselectedTextColor = Color(0xFF6B7280)
+                        selectedIconColor = Color(0xFF7DD3FC),
+                        selectedTextColor = Color(0xFF7DD3FC),
+                        indicatorColor = Color.White.copy(alpha = 0.12f),
+                        unselectedIconColor = Color.White.copy(alpha = 0.72f),
+                        unselectedTextColor = Color.White.copy(alpha = 0.72f)
                     )
                 )
             }
@@ -166,8 +174,8 @@ fun DayCard(d: LocalDate) {
     Surface(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(24.dp),
-        color = Color.White,
-        border = BorderStroke(1.dp, CardBorder),
+        color = Color.White.copy(alpha = 0.92f),
+        border = BorderStroke(1.dp, Color.White.copy(alpha = 0.35f)),
         shadowElevation = 0.dp
     ) {
         Column(
@@ -297,7 +305,7 @@ fun DayCard(d: LocalDate) {
                         }
                         if (showMeaning) {
                             summary.badDays.forEach { (name, desc) ->
-                                Text("• $name: $desc", color = labelColor, fontSize = 13.sp)
+                                Text("• $name:$desc", color = labelColor, fontSize = 13.sp)
                             }
                         }
                     }
@@ -393,9 +401,4 @@ fun DayCard(d: LocalDate) {
                     Text("Ngày lễ: $it", color = greenAccent, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
                 }
                 dayEvents.forEach {
-                    Text("Sự kiện: ${it.name}", color = greenAccent, fontSize = 14.sp)
-                }
-            }
-        }
-    }
-}
+                    Text("Sự kiện: ${it.name}", color = greenAccent, fontSize = 14
