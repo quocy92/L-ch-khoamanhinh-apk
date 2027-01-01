@@ -18,6 +18,9 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -35,6 +38,7 @@ import java.time.LocalDate
 
 private val FlatRed = Color(0xFFDC2626)
 private val FlatNavBg = Color(0xFF071A33)
+private val FlatNavGold = Color(0xFFFBBF24)
 private val FlatSheet = Color(0xFFF8FAFC)
 private val FlatSheetBorder = Color(0xFFE2E8F0)
 private val FlatInk = Color(0xFF0F172A)
@@ -102,10 +106,62 @@ fun showWeatherTargetAppDialog(context: Context, appWidgetId: Int, onChanged: (S
 }
 
 @Composable
+private fun CalendarDayIcon(
+    dayOfMonth: Int,
+    tint: Color,
+    modifier: Modifier = Modifier.size(22.dp)
+) {
+    Box(modifier = modifier, contentAlignment = Alignment.Center) {
+        Canvas(Modifier.fillMaxSize()) {
+            val stroke = size.minDimension * 0.085f
+            val topPad = size.height * 0.20f
+            val bodySize = Size(size.width * 0.86f, size.height * 0.70f)
+            val bodyOffset = Offset((size.width - bodySize.width) / 2f, topPad)
+
+            drawRoundRect(
+                color = tint,
+                topLeft = bodyOffset,
+                size = bodySize,
+                cornerRadius = CornerRadius(size.width * 0.12f, size.width * 0.12f),
+                style = Stroke(width = stroke)
+            )
+            val headerY = topPad + bodySize.height * 0.30f
+            drawLine(
+                color = tint,
+                start = Offset(bodyOffset.x, headerY),
+                end = Offset(bodyOffset.x + bodySize.width, headerY),
+                strokeWidth = stroke
+            )
+            val hookW = size.width * 0.11f
+            val hookH = size.height * 0.16f
+            listOf(size.width * 0.30f, size.width * 0.70f).forEach { hx ->
+                drawRoundRect(
+                    color = tint,
+                    topLeft = Offset(hx - hookW / 2f, size.height * 0.05f),
+                    size = Size(hookW, hookH),
+                    cornerRadius = CornerRadius(hookW / 2f, hookW / 2f),
+                    style = Stroke(width = stroke, cap = StrokeCap.Round)
+                )
+            }
+        }
+        Text(
+            text = dayOfMonth.toString(),
+            color = tint,
+            fontSize = 9.sp,
+            fontWeight = FontWeight.Bold,
+            maxLines = 1,
+            softWrap = false,
+            modifier = Modifier.offset(y = 3.dp)
+        )
+    }
+}
+
+@Composable
 fun App() {
     val context = LocalContext.current
     val initialTab = (context as? ComponentActivity)?.intent?.getIntExtra("open_tab", 0) ?: 0
     var tab by rememberSaveable { mutableIntStateOf(initialTab) }
+    val todayDay = remember { LunarCalendar.today().dayOfMonth }
     val scope = rememberCoroutineScope()
     LifecycleResumeEffect(Unit) {
         AppSync.onResume(scope, context)
@@ -137,10 +193,17 @@ fun App() {
                 Triple(R.drawable.tab_lock, "Màn khóa", 3)
             ).forEach { (icon, name, i) ->
                 val selected = tab == i
+                val tint = if (selected) FlatNavGold else Color(0xFFF8FAFC)
                 NavigationBarItem(
                     selected = selected,
                     onClick = { tab = i },
-                    icon = { Icon(painterResource(icon), null, Modifier.size(21.dp)) },
+                    icon = {
+                        if (i == 0) {
+                            CalendarDayIcon(dayOfMonth = todayDay, tint = tint)
+                        } else {
+                            Icon(painterResource(icon), null, Modifier.size(21.dp))
+                        }
+                    },
                     label = {
                         Text(
                             text = name,
@@ -153,11 +216,11 @@ fun App() {
                     },
                     alwaysShowLabel = true,
                     colors = NavigationBarItemDefaults.colors(
-                        selectedIconColor = Color.White,
-                        selectedTextColor = Color.White,
-                        indicatorColor = FlatRed,
-                        unselectedIconColor = Color(0xFFCBD5E1),
-                        unselectedTextColor = Color(0xFFCBD5E1)
+                        selectedIconColor = FlatNavGold,
+                        selectedTextColor = FlatNavGold,
+                        indicatorColor = Color.Transparent,
+                        unselectedIconColor = Color(0xFFF8FAFC),
+                        unselectedTextColor = Color(0xFFF8FAFC)
                     )
                 )
             }
