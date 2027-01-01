@@ -10,15 +10,35 @@ android {
         applicationId = "com.licham.viet"
         minSdk = 26
         targetSdk = 35
-        versionCode = 12
-        versionName = "7.3"
+        val ciRun = System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull()
+        versionCode = ciRun?.let { 12 + it } ?: 12
+        versionName = ciRun?.let { "7.3.$it" } ?: "7.3"
         ndk {
             // Chỉ giữ kiến trúc ARM cho điện thoại; thêm "armeabi-v7a" nếu còn máy 32-bit
             abiFilters += listOf("arm64-v8a")
         }
     }
+    signingConfigs {
+        create("ciSigning") {
+            val ksPath = System.getenv("KEYSTORE_PATH")
+            if (!ksPath.isNullOrBlank()) {
+                storeFile = file(ksPath)
+                storePassword = System.getenv("KEYSTORE_PASSWORD")
+                keyAlias = System.getenv("KEY_ALIAS")
+                keyPassword = System.getenv("KEY_PASSWORD")
+            }
+        }
+    }
     buildTypes {
+        debug {
+            if (!System.getenv("KEYSTORE_PATH").isNullOrBlank()) {
+                signingConfig = signingConfigs.getByName("ciSigning")
+            }
+        }
         release {
+            if (!System.getenv("KEYSTORE_PATH").isNullOrBlank()) {
+                signingConfig = signingConfigs.getByName("ciSigning")
+            }
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(
