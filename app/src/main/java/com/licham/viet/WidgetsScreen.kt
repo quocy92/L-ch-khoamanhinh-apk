@@ -571,3 +571,6 @@ private fun WidgetLivePreview(
                     )
                 }
             }
+        }
+    }
+}
