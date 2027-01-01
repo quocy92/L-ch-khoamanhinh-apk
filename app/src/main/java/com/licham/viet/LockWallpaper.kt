@@ -30,11 +30,12 @@ object LockWallpaper {
         id != 0
     }.getOrDefault(false)
 
-    /** Chỉ đổi khi người dùng đã đặt và đang bật tự đổi. */
-    fun refresh(context: Context) {
+    /** Chỉ đổi khi người dùng đã đặt và đang bật tự đổi, trừ khi ép cập nhật. */
+    fun refresh(context: Context, force: Boolean = false) {
         val store = Store(context)
         // Kiểu Thời tiết vẽ lại khoảng mỗi giờ, các kiểu khác mỗi ngày một lần
-        val stale = store.appliedDay != LunarCalendar.today().toEpochDay() ||
+        val stale = force ||
+            store.appliedDay != LunarCalendar.today().toEpochDay() ||
             (store.style in 2..3 && System.currentTimeMillis() - store.appliedAt > 55 * 60_000L)
         if (store.auto && store.appliedDay >= 0 && stale) apply(context)
     }
