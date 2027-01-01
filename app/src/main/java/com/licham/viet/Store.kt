@@ -25,6 +25,7 @@ class Store(context: Context) {
     var paper: Int
         get() = int("paper", if (p.getBoolean("clear", false)) 1 else 0)
         set(v) = put("paper", v)
+    var widgetStyle: Int get() = int("widget_style", 0); set(v) = put("widget_style", v)
     var appliedAt: Long get() = p.getLong("applied_at", 0); set(v) = p.edit().putLong("applied_at", v).apply()
     /** 0 = con giáp, 1 = màu theo mẫu, 2 = màu đơn, 3 = ảnh của bạn */
     var background: Int get() = int("bg", 0); set(v) = put("bg", v)
