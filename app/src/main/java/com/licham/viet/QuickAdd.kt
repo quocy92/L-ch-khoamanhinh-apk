@@ -364,23 +364,3 @@ fun QuickAdd(onClose: () -> Unit, onSave: (Event) -> Unit) {
         }
     }
 }
-```[cite: 18]
-
----
-
-### 2. `DayCard` trong `MainActivity_3.kt`
-Đổi `Surface` của `DayCard` sang nền phẳng sáng `#F8FAFC` + chữ tối để khi mở trong `FullScreen` tương phản rõ:
-```kotlin
-    val labelColor = Color(0xFF475569)
-    val valueColor = Color(0xFF0F172A)
-    val greenAccent = Color(0xFF15803D)
-    val highlightOrange = Color(0xFFB45309)
-    val redAccent = Color(0xFFDC2626)
-
-    Surface(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(24.dp),
-        color = Color(0xFFF8FAFC),
-        border = BorderStroke(1.dp, Color(0xFFE2E8F0)),
-        shadowElevation = 0.dp
-    ) {
