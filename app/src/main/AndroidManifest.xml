@@ -78,6 +78,7 @@
 
         <receiver
             android:name=".ReceiverWeather"
+            android:label="Thời tiết Lịch Việt"
             android:exported="true">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
@@ -86,9 +87,10 @@
                 android:name="android.appwidget.provider"
                 android:resource="@xml/widget_weather_info" />
         </receiver>
-
+        
         <receiver
             android:name=".ReceiverBankQr"
+            android:label="QR Ngân hàng"
             android:exported="true">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
