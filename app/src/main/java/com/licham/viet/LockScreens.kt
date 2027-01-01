@@ -273,7 +273,7 @@ fun LockScreen() {
     }
 
     Page {
-        Text("Tờ lịch màn hình khoá", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = FlatOnDark)
+        Text("Màn hình khoá", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = FlatOnDark)
         Surface(
             modifier = Modifier.align(Alignment.CenterHorizontally).height(440.dp),
             shape = RoundedCornerShape(24.dp),
@@ -284,35 +284,11 @@ fun LockScreen() {
         }
         key(version) {
             Text("Kiểu hiển thị", fontWeight = FontWeight.Medium, color = FlatOnDark)
-            Choices(listOf("Tờ lịch đầy đủ", "Tối giản", "Thời tiết", "Sự kiện"), store.style) { change { store.style = it } }
+            Choices(listOf("Tờ lịch ", "Tối giản", "Thời tiết", "Sự kiện"), store.style) { change { store.style = it } }
             Text("Nền tờ lịch", fontWeight = FontWeight.Medium, color = FlatOnDark)
             Choices(listOf("Đặc", "Trong suốt", "Kính lỏng"), store.paper) { change { store.paper = it } }
             ThemeRow(store.theme) { change { store.theme = it } }
-            val yearChi = (LunarCalendar.toLunar(LunarCalendar.today()).year + 8) % 12
-            Text("Nền con giáp", fontWeight = FontWeight.Medium, color = FlatOnDark)
-            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                (-1..11).forEach { z ->
-                    val chi = if (z < 0) yearChi else z
-                    val picked = store.background == 0 && store.zodiac == z
-                    Surface(
-                        modifier = Modifier.clickable { change { store.zodiac = z; store.background = 0 } },
-                        shape = RoundedCornerShape(16.dp),
-                        color = if (picked) FlatRed else FlatSheet,
-                        border = BorderStroke(1.dp, if (picked) FlatRed else CardBorder),
-                        shadowElevation = 0.dp
-                    ) {
-                        Column(Modifier.padding(6.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                            Image(painterResource(ZODIAC_ART[chi]), ZODIAC[chi], Modifier.size(66.dp))
-                            Text(
-                                text = if (z < 0) "Năm nay" else ZODIAC[chi],
-                                fontSize = 12.sp,
-                                fontWeight = if (picked) FontWeight.Bold else FontWeight.Normal,
-                                color = if (picked) Color.White else FlatInk
-                            )
-                        }
-                    }
-                }
-            }
+            val yearChi = (LunarCalendar.toLunar(LunarCalendar.today()).year + 8) % 12            
             Text("Nền màu", fontWeight = FontWeight.Medium, color = FlatOnDark)
             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 SOLID.forEach { c ->
@@ -367,23 +343,8 @@ fun LockScreen() {
             colors = ButtonDefaults.buttonColors(containerColor = FlatRed, contentColor = Color.White),
             elevation = ButtonDefaults.buttonElevation(0.dp, 0.dp, 0.dp)
         ) {
-            Text("Đặt màn hình khoá", fontWeight = FontWeight.Bold, fontSize = 15.sp)
-        }
-        Text(
-            "Xiaomi, Oppo, Vivo… có thể đổi muộn khi bật tiết kiệm pin. Hãy cho phép ứng dụng chạy nền và tự khởi chạy.",
-            fontSize = 13.sp,
-            color = FlatOnDarkSub
-        )
-    }
-    message?.let {
-        AlertDialog(
-            onDismissRequest = { message = null },
-            containerColor = FlatSheet,
-            shape = RoundedCornerShape(24.dp),
-            text = { Text(it, color = FlatInk) },
-            confirmButton = {
-                TextButton({ message = null }) {
-                    Text("OK", color = FlatRed, fontWeight = FontWeight.Bold)
+            Text("Đặt màn hình khoá", fontWeight = FontWeight.Bold, fontSize = 15.sp)        
+    
                 }
             }
         )
