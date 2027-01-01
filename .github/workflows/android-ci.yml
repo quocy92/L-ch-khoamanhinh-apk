@@ -14,11 +14,11 @@ jobs:
         with: { distribution: temurin, java-version: '17', cache: gradle }
       - run: chmod +x gradlew
       - name: Decode signing keystore
-        if: ${{ secrets.KEYSTORE_BASE64 != '' }}
         env:
-          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_B64: ${{ secrets.KEYSTORE_BASE64 }}
+        if: env.KEYSTORE_B64 != ''
         run: |
-          echo "$KEYSTORE_BASE64" | base64 -d > /tmp/lichviet-release.jks
+          echo "$KEYSTORE_B64" | base64 -d > /tmp/lichviet-release.jks
       - name: Build & test
         env:
           KEYSTORE_PATH: /tmp/lichviet-release.jks
@@ -31,6 +31,6 @@ jobs:
         run: rm -f /tmp/lichviet-release.jks
       - uses: actions/upload-artifact@v4
         with:
-          name: Lich-Nhu-Y-debug-apk
+          name: Lich-Viet-apk
           path: app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
