@@ -267,11 +267,12 @@ object Painter {
             c.drawCircle(x, mascotCenterY, side * 0.63f, auraRing.apply { strokeWidth = w * 0.002f })
         }
         val rect = RectF((w - sheetW) / 2, top, (w + sheetW) / 2, top + sheetH)
-        val round = if (kind == 3) rect.height() * 0.5f else w * 0.045f
-        if (paper == 2 && kind != 3) glass(c, bmp, rect, if (kind == 0) sheetW * 0.055f else round * 1.4f)
+        val round = w * 0.045f
+        val liquidRadius = if (kind == 0) sheetW * 0.055f else round * 1.4f
+        if (paper == 2) glass(c, bmp, rect, liquidRadius)
         if (paper == 0 && kind != 0 && kind != 3) {
-            c.drawRoundRect(rect, round, round, paint(pal.head))
-            c.drawRoundRect(rect, round, round, paint(0x66E9C46A).apply {
+            c.drawRoundRect(rect, liquidRadius, liquidRadius, paint(pal.head))
+            c.drawRoundRect(rect, liquidRadius, liquidRadius, paint(0x66E9C46A).apply {
                 style = Paint.Style.STROKE
                 strokeWidth = w * 0.004f
             })
@@ -279,7 +280,7 @@ object Painter {
         when (kind) {
             0 -> drawSheet(c, store, d, rect, clear = paper != 0, outline = paper == 1)
             2 -> drawWeather(c, LockWeather.cached(context), d, rect, w.toFloat())
-            3 -> drawEvents(c, events, d, rect, w.toFloat(), bgMode = paper)
+            3 -> drawEvents(c, events, d, rect, w.toFloat(), bgMode = paper, cornerRadius = liquidRadius)
             else -> drawMinimal(c, d, rect)
         }
         return bmp
@@ -352,47 +353,40 @@ object Painter {
         }
     }
 
-    /** Sự kiện sắp tới gần nhất ở màn hình khóa (1 viên nang gọn, hỗ trợ Đặc / Trong suốt / Kính lỏng). */
+    /** Sự kiện sắp tới gần nhất ở màn hình khóa (1 viên nang gọn, không viền ở Đặc & Trong suốt, bo góc khớp Kính lỏng). */
     private fun drawEvents(
         c: Canvas,
         events: List<Pair<Event, LocalDate>>,
         d: LocalDate,
         r: RectF,
         w: Float,
-        bgMode: Int = 0 // 0: Đặc, 1: Trong suốt, 2: Kính lỏng
+        bgMode: Int = 0, // 0: Đặc, 1: Trong suốt, 2: Kính lỏng
+        cornerRadius: Float = w * 0.045f * 1.4f
     ) {
         val isSolid = bgMode == 0
         val isTransparent = bgMode == 1
         val useShadow = !isSolid
 
-        val cardH = r.height().coerceAtLeast(56f)
-        val radius = cardH * 0.5f
         val cardRect = RectF(r)
+        val cardH = cardRect.height().coerceAtLeast(56f)
+        val radius = cornerRadius
 
-        val cardFillColor = when (bgMode) {
-            0 -> 0xFFF8FAFC.toInt()
-            1 -> Color.TRANSPARENT
-            else -> 0x26FFFFFF.toInt()
+        if (isSolid) {
+            c.drawRoundRect(cardRect, radius, radius, paint(0xFFF8FAFC.toInt()))
+        } else if (bgMode == 2) {
+            c.drawRoundRect(cardRect, radius, radius, paint(0x26FFFFFF.toInt()))
+            c.drawRoundRect(
+                cardRect, radius, radius,
+                paint(0x80FFFFFF.toInt()).apply {
+                    style = Paint.Style.STROKE
+                    strokeWidth = (w * 0.0024f).coerceAtLeast(1.5f)
+                }
+            )
         }
-        val cardBorderColor = when (bgMode) {
-            0 -> 0xFFE2E8F0.toInt()
-            1 -> 0x55FFFFFF.toInt()
-            else -> 0x80FFFFFF.toInt()
-        }
+
         val primaryTextColor = if (isSolid) 0xFF0F172A.toInt() else Color.WHITE
         val secondaryTextColor = if (isSolid) 0xFF64748B.toInt() else 0xE6FFFFFF.toInt()
         val dividerColor = if (isSolid) 0xFFCBD5E1.toInt() else 0xB3FFFFFF.toInt()
-
-        if (!isTransparent) {
-            c.drawRoundRect(cardRect, radius, radius, paint(cardFillColor))
-        }
-        c.drawRoundRect(
-            cardRect, radius, radius,
-            paint(cardBorderColor).apply {
-                style = Paint.Style.STROKE
-                strokeWidth = (w * 0.0024f).coerceAtLeast(1.5f)
-            }
-        )
 
         val nextEvent = events.firstOrNull()
         if (nextEvent == null) {
