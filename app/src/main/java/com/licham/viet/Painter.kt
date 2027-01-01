@@ -64,75 +64,7 @@ object Painter {
         c.drawCircle(cx, cy, radius * 0.32f, paint(0xCCB71C1C.toInt()))
     }
 
-    /** Vẽ đèn lồng đỏ Tết treo ở góc trên. */
-    private fun drawLantern(c: Canvas, cx: Float, topY: Float, radius: Float) {
-        c.drawLine(cx, 0f, cx, topY, paint(0xCCE9C46A.toInt()).apply { strokeWidth = radius * 0.08f })
-        val bodyTop = topY + radius * 0.15f
-        val bodyBottom = bodyTop + radius * 1.45f
-        val rect = RectF(cx - radius, bodyTop, cx + radius, bodyBottom)
-
-        c.drawOval(rect, Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            shader = RadialGradient(
-                cx, rect.centerY(), radius * 1.2f,
-                0xFFFF5252.toInt(), 0xFF8E0000.toInt(), Shader.TileMode.CLAMP
-            )
-        })
-        val ribPaint = paint(0x88FFD54F.toInt()).apply {
-            style = Paint.Style.STROKE
-            strokeWidth = radius * 0.05f
-        }
-        c.drawOval(RectF(cx - radius * 0.55f, bodyTop, cx + radius * 0.55f, bodyBottom), ribPaint)
-        c.drawOval(rect, ribPaint)
-
-        val capW = radius * 0.55f
-        val capH = radius * 0.18f
-        c.drawRoundRect(RectF(cx - capW, bodyTop - capH * 0.5f, cx + capW, bodyTop + capH * 0.5f), 4f, 4f, paint(GOLD))
-        c.drawRoundRect(RectF(cx - capW, bodyBottom - capH * 0.5f, cx + capW, bodyBottom + capH * 0.5f), 4f, 4f, paint(GOLD))
-
-        val tasselPaint = paint(0xCCFFD54F.toInt()).apply { strokeWidth = radius * 0.05f }
-        for (i in -2..2) {
-            c.drawLine(
-                cx + i * radius * 0.12f,
-                bodyBottom + capH * 0.5f,
-                cx + i * radius * 0.16f,
-                bodyBottom + radius * 0.85f,
-                tasselPaint
-            )
-        }
-    }
-
-    /** Vẽ pháo hoa tia vàng mảnh. */
-    private fun drawFirework(c: Canvas, cx: Float, cy: Float, maxR: Float, color: Int) {
-        val p = paint(color).apply {
-            strokeCap = Paint.Cap.ROUND
-            strokeWidth = maxR * 0.035f
-        }
-        for (i in 0 until 16) {
-            val a = Math.toRadians(i * 22.5)
-            val r1 = maxR * 0.25f
-            val r2 = if (i % 2 == 0) maxR else maxR * 0.72f
-            c.drawLine(
-                cx + (cos(a) * r1).toFloat(),
-                cy + (sin(a) * r1).toFloat(),
-                cx + (cos(a) * r2).toFloat(),
-                cy + (sin(a) * r2).toFloat(),
-                p
-            )
-        }
-    }
-
-    /** Vẽ mây cát tường uốn lượn nhẹ hai bên linh vật. */
-    private fun drawLuckyCloud(c: Canvas, cx: Float, cy: Float, scale: Float, flip: Boolean) {
-        val dir = if (flip) -1f else 1f
-        val p = paint(0x33FFD54F)
-        c.drawCircle(cx, cy, scale * 0.35f, p)
-        c.drawCircle(cx + dir * scale * 0.28f, cy + scale * 0.06f, scale * 0.26f, p)
-        c.drawCircle(cx - dir * scale * 0.25f, cy + scale * 0.08f, scale * 0.22f, p)
-        c.drawRoundRect(
-            RectF(cx - scale * 0.55f, cy + scale * 0.08f, cx + scale * 0.55f, cy + scale * 0.26f),
-            scale * 0.1f, scale * 0.1f, p
-        )
-    }
+    
 
     /** Sự kiện của người dùng sắp tới; chưa có thì hiện ngày lễ (tối đa 3 mục). */
     private fun upcoming(store: Store, d: LocalDate): List<Pair<Event, LocalDate>> {
@@ -432,7 +364,7 @@ object Painter {
         }
     }
 
-    /** Sự kiện sắp tới gần nhất ở màn hình khóa (hỗ trợ Đặc / Trong suốt / Kính lỏng). */
+    /** Sự kiện sắp tới gần nhất ở màn hình khóa (1 viên nang gọn, hỗ trợ Đặc / Trong suốt / Kính lỏng). */
     private fun drawEvents(
         c: Canvas,
         events: List<Pair<Event, LocalDate>>,
@@ -441,79 +373,13 @@ object Painter {
         w: Float,
         bgMode: Int = 0 // 0: Đặc, 1: Trong suốt, 2: Kính lỏng
     ) {
-        val l = LunarCalendar.toLunar(d)
-        val colSplit = r.left + r.width() * 0.24f
-        val leftCenter = (r.left + colSplit) / 2f
-        val leftW = colSplit - r.left
-
         val isSolid = bgMode == 0
         val isTransparent = bgMode == 1
         val useShadow = !isSolid
 
-        c.drawLine(
-            colSplit,
-            r.top + r.height() * 0.14f,
-            colSplit,
-            r.bottom - r.height() * 0.14f,
-            paint(if (isSolid) 0xFFCBD5E1.toInt() else 0x55FFFFFF).apply { strokeWidth = w * 0.0025f }
-        )
-
-        val dayStr = "${l.day}"
-        val dayPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = if (isSolid) 0xFF0F172A.toInt() else Color.WHITE
-            textSize = w * 0.088f
-            textAlign = Paint.Align.CENTER
-            typeface = Typeface.create("sans-serif", Typeface.BOLD)
-            if (useShadow) setShadowLayer(w * 0.01f, 0f, w * 0.003f, 0x99000000.toInt())
-        }
-        val dayX = leftCenter - w * 0.016f
-        val dayY = r.centerY() + w * 0.010f
-        c.drawText(dayStr, dayX, dayY, dayPaint)
-
-        val alX = dayX + dayPaint.measureText(dayStr) / 2f + w * 0.016f
-        c.text(
-            "ÂL",
-            alX,
-            dayY - w * 0.042f,
-            w * 0.024f,
-            if (isSolid) 0xFFDC2626.toInt() else GOLD,
-            bold = true,
-            shadow = useShadow
-        )
-        c.text(
-            "Tháng ${l.month}",
-            leftCenter,
-            dayY + w * 0.046f,
-            w * 0.030f,
-            if (isSolid) 0xFF475569.toInt() else Color.WHITE,
-            leftW * 0.9f,
-            bold = false,
-            shadow = useShadow
-        )
-
-        val listLeft = colSplit + w * 0.022f
-        val listRight = r.right - w * 0.016f
-        val listW = (listRight - listLeft).coerceAtLeast(1f)
-
-        val nextEvent = events.firstOrNull()
-        if (nextEvent == null) {
-            c.text(
-                "Chưa có sự kiện",
-                (listLeft + listRight) / 2f,
-                r.centerY(),
-                w * 0.036f,
-                if (isSolid) 0xFF64748B.toInt() else Color.WHITE,
-                shadow = useShadow
-            )
-            return
-        }
-
-        val (e, date) = nextEvent
         val cardH = r.height().coerceAtLeast(56f)
         val radius = cardH * 0.5f
-        val cardRect = RectF(listLeft, r.top, listRight, r.top + cardH)
-        val days = (date.toEpochDay() - d.toEpochDay()).coerceAtLeast(0L)
-        val evLunar = LunarCalendar.toLunar(date)
+        val cardRect = RectF(r)
 
         val cardFillColor = when (bgMode) {
             0 -> 0xFFF8FAFC.toInt()
@@ -529,20 +395,26 @@ object Painter {
         val secondaryTextColor = if (isSolid) 0xFF64748B.toInt() else 0xE6FFFFFF.toInt()
         val dividerColor = if (isSolid) 0xFFCBD5E1.toInt() else 0xB3FFFFFF.toInt()
 
-        val cardPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = cardFillColor
-            style = Paint.Style.FILL
+        if (!isTransparent) {
+            c.drawRoundRect(cardRect, radius, radius, paint(cardFillColor))
         }
-        val strokePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = cardBorderColor
-            style = Paint.Style.STROKE
-            strokeWidth = (w * 0.0024f).coerceAtLeast(1.5f)
+        c.drawRoundRect(
+            cardRect, radius, radius,
+            paint(cardBorderColor).apply {
+                style = Paint.Style.STROKE
+                strokeWidth = (w * 0.0024f).coerceAtLeast(1.5f)
+            }
+        )
+
+        val nextEvent = events.firstOrNull()
+        if (nextEvent == null) {
+            c.text("Chưa có sự kiện", cardRect.centerX(), cardRect.centerY(), w * 0.036f, primaryTextColor, shadow = useShadow)
+            return
         }
-        val dividerPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = dividerColor
-            strokeWidth = (w * 0.0030f).coerceAtLeast(2f)
-            strokeCap = Paint.Cap.ROUND
-        }
+
+        val (e, date) = nextEvent
+        val days = (date.toEpochDay() - d.toEpochDay()).coerceAtLeast(0L)
+        val evLunar = LunarCalendar.toLunar(date)
 
         fun makeTextPaint(size: Float, color: Int, align: Paint.Align, bold: Boolean): Paint =
             Paint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -553,33 +425,33 @@ object Painter {
                 if (useShadow) setShadowLayer(w * 0.008f, 0f, w * 0.002f, 0x88000000.toInt())
             }
 
-        val evDayPaint = makeTextPaint((cardH * 0.44f).coerceAtMost(w * 0.056f), primaryTextColor, Paint.Align.CENTER, bold = true)
-        val evAlPaint = makeTextPaint((cardH * 0.19f).coerceAtMost(w * 0.024f), secondaryTextColor, Paint.Align.LEFT, bold = false)
-        val evMonthPaint = makeTextPaint((cardH * 0.21f).coerceAtMost(w * 0.027f), secondaryTextColor, Paint.Align.CENTER, bold = false)
-        val evTitlePaint = makeTextPaint((cardH * 0.34f).coerceAtMost(w * 0.042f), primaryTextColor, Paint.Align.LEFT, bold = false)
-        val evDatePaint = makeTextPaint((cardH * 0.24f).coerceAtMost(w * 0.030f), secondaryTextColor, Paint.Align.LEFT, bold = false)
-        val evCountLabelPaint = makeTextPaint((cardH * 0.24f).coerceAtMost(w * 0.030f), secondaryTextColor, Paint.Align.RIGHT, bold = false)
-        val evCountValuePaint = makeTextPaint((cardH * 0.31f).coerceAtMost(w * 0.038f), primaryTextColor, Paint.Align.RIGHT, bold = false)
+        val evDayPaint = makeTextPaint((cardH * 0.42f).coerceAtMost(w * 0.056f), primaryTextColor, Paint.Align.CENTER, bold = true)
+        val evAlPaint = makeTextPaint((cardH * 0.18f).coerceAtMost(w * 0.024f), secondaryTextColor, Paint.Align.LEFT, bold = false)
+        val evMonthPaint = makeTextPaint((cardH * 0.20f).coerceAtMost(w * 0.027f), secondaryTextColor, Paint.Align.CENTER, bold = false)
+        val evTitlePaint = makeTextPaint((cardH * 0.32f).coerceAtMost(w * 0.042f), primaryTextColor, Paint.Align.LEFT, bold = false)
+        val evDatePaint = makeTextPaint((cardH * 0.23f).coerceAtMost(w * 0.030f), secondaryTextColor, Paint.Align.LEFT, bold = false)
+        val evCountLabelPaint = makeTextPaint((cardH * 0.23f).coerceAtMost(w * 0.030f), secondaryTextColor, Paint.Align.RIGHT, bold = false)
+        val evCountValuePaint = makeTextPaint((cardH * 0.30f).coerceAtMost(w * 0.038f), primaryTextColor, Paint.Align.RIGHT, bold = false)
 
-        if (!isTransparent) {
-            c.drawRoundRect(cardRect, radius, radius, cardPaint)
-        }
-        c.drawRoundRect(cardRect, radius, radius, strokePaint)
+        // Cột trái: ngày âm + ÂL + tháng âm
+        val leftW = (cardRect.width() * 0.23f).coerceAtLeast(w * 0.14f)
+        val leftCenter = cardRect.left + leftW * 0.56f
+        val dayStr = "${evLunar.day}"
+        val dayW = evDayPaint.measureText(dayStr)
+        val dayBaseY = cardRect.top + cardH * 0.56f
+        c.drawText(dayStr, leftCenter - w * 0.012f, dayBaseY, evDayPaint)
+        c.drawText("ÂL", leftCenter + dayW * 0.44f, dayBaseY - cardH * 0.20f, evAlPaint)
+        c.drawText("Tháng ${evLunar.month}", leftCenter, cardRect.bottom - cardH * 0.16f, evMonthPaint)
 
-        val leftWCard = (listW * 0.22f).coerceAtLeast(w * 0.135f)
-        val leftCenterCard = cardRect.left + leftWCard * 0.52f
-        val dayStrCard = "${evLunar.day}"
-        val dayWCard = evDayPaint.measureText(dayStrCard)
-        val dayBaseY = cardRect.top + cardH * 0.55f
+        // Vạch dọc
+        val divX = cardRect.left + leftW + w * 0.014f
+        c.drawLine(
+            divX, cardRect.top + cardH * 0.24f, divX, cardRect.bottom - cardH * 0.24f,
+            paint(dividerColor).apply { strokeWidth = (w * 0.003f).coerceAtLeast(2f); strokeCap = Paint.Cap.ROUND }
+        )
 
-        c.drawText(dayStrCard, leftCenterCard - w * 0.012f, dayBaseY, evDayPaint)
-        c.drawText("ÂL", leftCenterCard + dayWCard * 0.44f, dayBaseY - cardH * 0.20f, evAlPaint)
-        c.drawText("Tháng ${evLunar.month}", leftCenterCard, cardRect.bottom - cardH * 0.16f, evMonthPaint)
-
-        val divX = cardRect.left + leftWCard + w * 0.012f
-        c.drawLine(divX, cardRect.top + cardH * 0.24f, divX, cardRect.bottom - cardH * 0.24f, dividerPaint)
-
-        val countX = cardRect.right - w * 0.030f
+        // Cột phải: "Còn" / "X Ngày" hoặc "Hôm nay"
+        val countX = cardRect.right - w * 0.036f
         val valueStr = if (days == 0L) "Hôm nay" else "$days Ngày"
         val rightW = maxOf(
             if (days == 0L) 0f else evCountLabelPaint.measureText("Còn"),
@@ -594,14 +466,15 @@ object Painter {
             c.drawText(valueStr, countX, cardRect.bottom - cardH * 0.17f, evCountValuePaint)
         }
 
-        val titleX = divX + w * 0.022f
-        val maxTitleW = (countX - rightW - w * 0.024f - titleX).coerceAtLeast(w * 0.12f)
+        // Cột giữa: tên sự kiện + ngày dương
+        val titleX = divX + w * 0.024f
+        val maxTitleW = (countX - rightW - w * 0.026f - titleX).coerceAtLeast(w * 0.12f)
         var title = e.name
         while (title.length > 1 && evTitlePaint.measureText(title) > maxTitleW) {
             title = title.dropLast(2) + "…"
         }
         val subDate = "${date.dayOfMonth}/${date.monthValue}"
-        c.drawText(title, titleX, cardRect.top + cardH * 0.51f, evTitlePaint)
+        c.drawText(title, titleX, cardRect.top + cardH * 0.52f, evTitlePaint)
         c.drawText(subDate, titleX, cardRect.bottom - cardH * 0.16f, evDatePaint)
     }
 
