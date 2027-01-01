@@ -576,16 +576,18 @@ private fun WidgetLivePreview(
             else -> {
                 // Ưu tiên ảnh chụp thực tế trong res/drawable; nếu chưa có thì hiển thị khung thông tin gọn
                 val staticResId = remember(item.previewKind) {
-                    when (item.previewKind) {
-                        "day" -> R.drawable.preview_widget_day
-                        "thay" -> R.drawable.preview_widget_thay
-                        "month" -> R.drawable.preview_widget_month
-                        "events" -> R.drawable.preview_widget_tet
-                        "pill" -> R.drawable.preview_widget_pill
-                        else -> 0
-                    }
+                val resName = when (item.previewKind) {
+                    "day" -> "preview_widget_day"
+                    "thay" -> "preview_widget_thay"
+                    "month" -> "preview_widget_month"
+                    "events" -> "preview_widget_tet"
+                    "pill" -> "preview_widget_pill"
+                    else -> ""
                 }
-                val hasRes = runCatching { context.resources.getResourceName(staticResId); true }.getOrDefault(false)
+                if (resName.isBlank()) 0
+                else context.resources.getIdentifier(resName, "drawable", context.packageName)
+            }
+            val hasRes = staticResId != 0
                 if (staticResId != 0 && hasRes) {
                     Image(
                         painter = painterResource(id = staticResId),
