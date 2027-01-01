@@ -425,4 +425,142 @@ fun WidgetsScreen() {
                             modifier = Modifier.fillMaxWidth(),
                             shape = RoundedCornerShape(14.dp),
                             colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFB91C1C), contentColor = Color.White),
-                            contentPadding = PaddingValues(vertical =
+                            contentPadding = PaddingValues(vertical = 10.dp)
+                        ) {
+                            Text("Thêm vào màn hình", fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    if (showQrEditor) {
+        AlertDialog(
+            onDismissRequest = { showQrEditor = false },
+            title = { Text("Cấu hình Widget QR Ngân hàng", fontWeight = FontWeight.Bold) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Button(onClick = { pickQrImageLauncher.launch("image/*") }, modifier = Modifier.fillMaxWidth()) {
+                        Text("Thêm ảnh mã QR từ album")
+                    }
+                    OutlinedTextField(value = bankCode, onValueChange = { bankCode = it }, label = { Text("Ngân hàng (VD: VCB, TCB, MB)") }, singleLine = true)
+                    OutlinedTextField(value = accountNumber, onValueChange = { accountNumber = it }, label = { Text("Số tài khoản") }, singleLine = true)
+                    OutlinedTextField(value = accountHolder, onValueChange = { accountHolder = it }, label = { Text("Tên chủ tài khoản") }, singleLine = true)
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    ReceiverBankQr.saveConfig(context, BankQrConfig(bankCode, accountNumber, accountHolder, rawQr))
+                    showQrEditor = false
+                    Toast.makeText(context, "Đã lưu cấu hình QR.", Toast.LENGTH_SHORT).show()
+                }) { Text("Lưu") }
+            },
+            dismissButton = {
+                TextButton(onClick = { showQrEditor = false }) { Text("Huỷ") }
+            }
+        )
+    }
+}
+
+@Composable
+private fun WidgetLivePreview(
+    item: WidgetCatalogItem,
+    isGlass: Boolean,
+    weatherCity: String,
+    qrBitmap: Bitmap?,
+    qrConfig: BankQrConfig
+) {
+    val previewShape = RoundedCornerShape(16.dp)
+    val previewMod = if (isGlass) {
+        Modifier
+            .fillMaxWidth()
+            .clip(previewShape)
+            .background(WidgetGlassFill)
+            .border(1.dp, WidgetGlassRim, previewShape)
+    } else {
+        Modifier.fillMaxWidth()
+    }
+    Surface(
+        modifier = previewMod,
+        shape = previewShape,
+        color = if (isGlass) Color.Transparent else Color(0xFFF9FAFB),
+        border = if (isGlass) null else BorderStroke(1.dp, Color(0xFFE5E7EB))
+    ) {
+        when (item.previewKind) {
+            "pill" -> {
+                Row(
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text("13:14", fontSize = 24.sp, fontWeight = FontWeight.Bold, color = Color(0xFF111827))
+                    Spacer(Modifier.width(12.dp))
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text("Thứ 5, 31/12/2026", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = Color(0xFF111827))
+                        Text("23/11 ÂL · Hoàng đạo", fontSize = 11.sp, color = Color(0xFFB91C1C), fontWeight = FontWeight.SemiBold)
+                    }
+                    Image(painter = painterResource(id = R.drawable.ic_weather_cloud_sun), contentDescription = null, modifier = Modifier.size(24.dp))
+                }
+            }
+            "weather" -> {
+                Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(if (isGlass) Color(0x66FFFFFF) else Color.White)
+                            .padding(10.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Image(painter = painterResource(id = R.drawable.ic_weather_cloud_sun), contentDescription = null, modifier = Modifier.size(36.dp))
+                        Spacer(Modifier.width(10.dp))
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(weatherCity, fontSize = 11.sp, color = Color(0xFF6B7280), fontWeight = FontWeight.Bold)
+                            Text("25°", fontSize = 26.sp, fontWeight = FontWeight.Bold, color = Color(0xFF111827))
+                        }
+                        Column(horizontalAlignment = Alignment.End) {
+                            Text("Ít mây", fontSize = 12.sp, color = Color(0xFFB91C1C), fontWeight = FontWeight.Bold)
+                            Text("C:26° T:19°", fontSize = 11.sp, color = Color(0xFF374151))
+                        }
+                    }
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                        listOf(
+                            Triple("T5", R.drawable.ic_weather_cloud_sun, "25°"),
+                            Triple("T6", R.drawable.ic_weather_sun, "26°"),
+                            Triple("T7", R.drawable.ic_weather_cloud, "24°"),
+                            Triple("CN", R.drawable.ic_weather_rain, "22°"),
+                            Triple("T2", R.drawable.ic_weather_cloud_sun, "23°"),
+                            Triple("T3", R.drawable.ic_weather_sun, "25°")
+                        ).forEachIndexed { idx, (day, iconRes, temp) ->
+                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                Text(day, fontSize = 11.sp, fontWeight = if (idx == 0) FontWeight.Bold else FontWeight.Normal, color = if (idx == 0) Color(0xFFB91C1C) else Color(0xFF6B7280))
+                                Image(painter = painterResource(id = iconRes), contentDescription = null, modifier = Modifier.size(18.dp))
+                                Text(temp, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = Color(0xFF111827))
+                            }
+                        }
+                    }
+                }
+            }
+            "qr" -> {
+                Row(modifier = Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    if (qrBitmap != null) {
+                        Image(bitmap = qrBitmap.asImageBitmap(), contentDescription = "QR", modifier = Modifier.size(72.dp).clip(RoundedCornerShape(10.dp)))
+                    } else {
+                        Box(modifier = Modifier.size(72.dp).clip(RoundedCornerShape(10.dp)).background(Color.White), contentAlignment = Alignment.Center) {
+                            Text("QR", fontWeight = FontWeight.Bold, color = Color(0xFFB91C1C))
+                        }
+                    }
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(qrConfig.bankCode.ifBlank { "QR Ngân hàng" }, fontSize = 13.sp, fontWeight = FontWeight.Bold, color = Color(0xFFB91C1C))
+                        Text(qrConfig.accountNumber.ifBlank { "Chưa nhập STK" }, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = Color(0xFF111827))
+                        Text(qrConfig.accountHolder.ifBlank { "Chưa có tên chủ TK" }, fontSize = 11.sp, color = Color(0xFF6B7280))
+                    }
+                }
+            }
+            else -> {
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(item.title, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = Color(0xFF
