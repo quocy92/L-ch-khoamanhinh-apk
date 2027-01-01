@@ -8,7 +8,6 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -116,12 +115,7 @@ fun App() {
                     tick = tick,
                     onChanged = { tick++ }
                 )
-                else -> LockScreen(
-                    store = store,
-                    date = selectedDate,
-                    tick = tick,
-                    onChanged = { tick++ }
-                )
+                else -> LockScreen()
             }
         }
 
@@ -189,7 +183,6 @@ fun App() {
 
     if (showDetail) {
         DayDetailSheet(
-            store = store,
             date = selectedDate,
             onDismiss = { showDetail = false }
         )
@@ -215,6 +208,24 @@ private fun CalendarDayIcon(day: Int, color: Color) {
             softWrap = false
         )
     }
+}
+
+@Composable
+fun DayCard(
+    date: LocalDate,
+    modifier: Modifier = Modifier,
+    includeButtonArea: Boolean = false,
+    onOpenDetail: (() -> Unit)? = null
+) {
+    val context = LocalContext.current
+    val store = remember(context) { Store(context) }
+    DayCard(
+        store = store,
+        date = date,
+        modifier = modifier,
+        includeButtonArea = includeButtonArea,
+        onOpenDetail = onOpenDetail
+    )
 }
 
 @Composable
@@ -268,152 +279,6 @@ fun DayCard(
 }
 
 @Composable
-private fun TodayScreen(
-    store: Store,
-    date: LocalDate,
-    tick: Int,
-    onChangeDate: (LocalDate) -> Unit,
-    onOpenDetail: () -> Unit,
-    onQuickAddEvent: () -> Unit,
-    onChanged: () -> Unit
-) {
-    LazyColumn(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(FlatBrandBlue),
-        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 14.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp)
-    ) {
-        item {
-            key(tick) {
-                DayCard(
-                    store = store,
-                    date = date,
-                    onOpenDetail = onOpenDetail
-                )
-            }
-        }
-
-        item {
-            Surface(
-                shape = RoundedCornerShape(20.dp),
-                color = FlatSheet,
-                border = BorderStroke(1.dp, FlatSheetBorder),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clickable(onClick = onQuickAddEvent)
-            ) {
-                Column(modifier = Modifier.padding(16.dp)) {
-                    Text(
-                        text = "Tạo nhanh sự kiện",
-                        color = FlatInk,
-                        fontWeight = FontWeight.SemiBold,
-                        fontSize = 15.sp
-                    )
-                    Spacer(Modifier.height(4.dp))
-                    Text(
-                        text = "“Chủ nhật tuần này đi thăm ông bà...”",
-                        color = FlatSub,
-                        fontSize = 13.sp
-                    )
-                }
-            }
-        }
-
-        item {
-            Text(
-                text = "Mẫu tờ lịch",
-                color = Color.White,
-                fontWeight = FontWeight.SemiBold,
-                fontSize = 15.sp
-            )
-            Spacer(Modifier.height(8.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                TEMPLATES.forEachIndexed { idx, label ->
-                    val active = store.template == idx
-                    Surface(
-                        shape = RoundedCornerShape(14.dp),
-                        color = Color.White,
-                        border = BorderStroke(
-                            width = if (active) 2.dp else 1.dp,
-                            color = if (active) FlatRed else Color(0xFFCBD5E1)
-                        ),
-                        modifier = Modifier.clickable {
-                            store.template = idx
-                            onChanged()
-                        }
-                    ) {
-                        Text(
-                            text = label,
-                            color = if (active) FlatRed else FlatInk,
-                            fontWeight = FontWeight.SemiBold,
-                            modifier = Modifier.padding(horizontal = 18.dp, vertical = 11.dp)
-                        )
-                    }
-                }
-            }
-        }
-
-        item {
-            val pal = PALETTES[store.theme.coerceIn(PALETTES.indices)]
-            Text(
-                text = "Màu nhấn: ${pal.name}",
-                color = Color.White,
-                fontWeight = FontWeight.SemiBold,
-                fontSize = 15.sp
-            )
-            Spacer(Modifier.height(8.dp))
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                PALETTES.forEachIndexed { idx, item ->
-                    val active = store.theme == idx
-                    Box(
-                        modifier = Modifier
-                            .size(40.dp)
-                            .clip(CircleShape)
-                            .background(Color(item.head))
-                            .border(
-                                width = if (active) 3.dp else 1.dp,
-                                color = if (active) FlatNavGold else Color.White.copy(alpha = 0.7f),
-                                shape = CircleShape
-                            )
-                            .clickable {
-                                store.theme = idx
-                                onChanged()
-                            }
-                    )
-                }
-            }
-        }
-
-        item {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                OutlinedButton(
-                    onClick = { onChangeDate(date.minusDays(1)) },
-                    border = BorderStroke(1.dp, Color.White.copy(alpha = 0.5f)),
-                    colors = ButtonDefaults.outlinedButtonColors(contentColor = Color.White)
-                ) { Text("Hôm qua") }
-                OutlinedButton(
-                    onClick = { onChangeDate(LocalDate.now()) },
-                    border = BorderStroke(1.dp, Color.White.copy(alpha = 0.5f)),
-                    colors = ButtonDefaults.outlinedButtonColors(contentColor = FlatNavGold)
-                ) { Text("Hôm nay") }
-                OutlinedButton(
-                    onClick = { onChangeDate(date.plusDays(1)) },
-                    border = BorderStroke(1.dp, Color.White.copy(alpha = 0.5f)),
-                    colors = ButtonDefaults.outlinedButtonColors(contentColor = Color.White)
-                ) { Text("Ngày mai") }
-            }
-        }
-    }
-}
-
-@Composable
 private fun EventsScreen(store: Store, tick: Int, onChanged: () -> Unit) {
     val events = remember(tick) { store.events }
     LazyColumn(
@@ -451,17 +316,7 @@ private fun EventsScreen(store: Store, tick: Int, onChanged: () -> Unit) {
                         )
                     }
                     IconButton(onClick = {
-                        // Đảm bảo khớp API của Store hiện tại (nếu Store có deleteEvent(id) thì dùng trực tiếp)
-                        runCatching {
-                            val method = store.javaClass.methods.firstOrNull {
-                                it.name in setOf("deleteEvent", "removeEvent", "delete") && it.parameterCount == 1
-                            }
-                            if (method != null) {
-                                method.invoke(store, ev.id)
-                            } else {
-                                store.saveEvents(store.events.filterNot { it.id == ev.id })
-                            }
-                        }
+                        store.events = store.events.filterNot { it.id == ev.id }
                         onChanged()
                     }) {
                         Icon(Icons.Outlined.Delete, contentDescription = "Xóa", tint = FlatRed)
@@ -505,54 +360,9 @@ private fun WidgetsScreen(store: Store, date: LocalDate, tick: Int, onChanged: (
     }
 }
 
-@Composable
-private fun LockScreen(store: Store, date: LocalDate, tick: Int, onChanged: () -> Unit) {
-    val context = LocalContext.current
-    val preview = remember(date, store.style, store.paper, store.theme, tick) {
-        Painter.wallpaper(context, date, w = 540, h = 960)
-    }
-
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(FlatBrandBlue)
-            .padding(16.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(12.dp)
-    ) {
-        Image(
-            bitmap = preview.asImageBitmap(),
-            contentDescription = "Xem trước màn hình khóa",
-            contentScale = ContentScale.Crop,
-            modifier = Modifier
-                .weight(1f)
-                .aspectRatio(9f / 16f)
-                .clip(RoundedCornerShape(24.dp))
-        )
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            listOf(0 to "Đặc", 1 to "Trong suốt", 2 to "Kính lỏng").forEach { (mode, label) ->
-                val active = store.paper == mode
-                OutlinedButton(
-                    onClick = {
-                        store.paper = mode
-                        onChanged()
-                    },
-                    border = BorderStroke(1.dp, if (active) FlatNavGold else Color.White.copy(alpha = 0.5f)),
-                    colors = ButtonDefaults.outlinedButtonColors(
-                        containerColor = if (active) FlatNavGold else Color.Transparent,
-                        contentColor = if (active) FlatBrandBlue else Color.White
-                    )
-                ) {
-                    Text(label)
-                }
-            }
-        }
-    }
-}
-
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun DayDetailSheet(store: Store, date: LocalDate, onDismiss: () -> Unit) {
+private fun DayDetailSheet(date: LocalDate, onDismiss: () -> Unit) {
     val lunar = remember(date) { LunarCalendar.toLunar(date) }
     ModalBottomSheet(
         onDismissRequest = onDismiss,
