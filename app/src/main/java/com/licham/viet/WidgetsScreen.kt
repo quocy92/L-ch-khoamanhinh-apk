@@ -6,7 +6,11 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
+import android.graphics.Canvas
 import android.os.Build
+import android.view.View
+import android.widget.FrameLayout
+import android.widget.RemoteViews
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -27,6 +31,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
@@ -71,6 +76,14 @@ private val WIDGET_CATALOG = listOf(
         badgeColor = Color(0xFF1E3A8A),
         receiverClass = ReceiverMonth::class.java,
         previewKind = "month"
+    ),
+    WidgetCatalogItem(
+        title = "Sự kiện sắp tới",
+        sizeLabel = "4×2",
+        description = "Hiển thị tối đa 3 sự kiện âm/dương lịch gần nhất và số ngày còn lại.",
+        badgeColor = Color(0xFF9A3412),
+        receiverClass = ReceiverTet::class.java,
+        previewKind = "events"
     ),
     WidgetCatalogItem(
         title = "Viên thuốc 4x1",
@@ -137,6 +150,32 @@ private fun requestPinWidget(context: Context, receiverClass: Class<*>, title: S
 private fun hasWeatherLocationPermission(context: Context): Boolean =
     ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED ||
         ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
+
+private fun renderWeatherSnapshot(context: Context, isGlass: Boolean): Bitmap? {
+    return runCatching {
+        val density = context.resources.displayMetrics.density
+        val wPx = (340 * density).toInt().coerceAtLeast(1)
+        val hPx = (160 * density).toInt().coerceAtLeast(1)
+        val views = RemoteViews(context.packageName, R.layout.widget_weather)
+        val bgRes = if (isGlass) R.drawable.bg_widget_glass else R.drawable.bg_widget_card
+        runCatching { views.setInt(R.id.weather_widget_root, "setBackgroundResource", bgRes) }
+        runCatching { views.setTextViewText(R.id.tv_weather_city, ReceiverWeather.getSavedCity(context)) }
+
+        val host = FrameLayout(context)
+        val view = views.apply(context, host)
+        view.measure(
+            View.MeasureSpec.makeMeasureSpec(wPx, View.MeasureSpec.EXACTLY),
+            View.MeasureSpec.makeMeasureSpec(hPx, View.MeasureSpec.EXACTLY)
+        )
+        val outW = view.measuredWidth.coerceAtLeast(1)
+        val outH = view.measuredHeight.coerceAtLeast(1)
+        view.layout(0, 0, outW, outH)
+
+        val bmp = Bitmap.createBitmap(outW, outH, Bitmap.Config.ARGB_8888)
+        view.draw(Canvas(bmp))
+        bmp
+    }.getOrNull()
+}
 
 @Composable
 fun WidgetsScreen() {
@@ -276,7 +315,7 @@ fun WidgetsScreen() {
         Spacer(Modifier.height(14.dp))
         Text("Widget màn hình chính", fontSize = 22.sp, fontWeight = FontWeight.Bold, color = Color(0xFF111827))
         Spacer(Modifier.height(4.dp))
-        Text("Chọn chế độ Phẳng hoặc Kính lỏng đồng bộ cho cả 6 widget.", fontSize = 13.sp, color = Color(0xFF6B7280))
+        Text("Chọn chế độ Phẳng hoặc Kính lỏng đồng bộ cho các widget.", fontSize = 13.sp, color = Color(0xFF6B7280))
         Spacer(Modifier.height(10.dp))
         Choices(listOf("Phẳng", "Kính lỏng"), widgetStyle) { picked -> setWidgetMode(picked) }
         Spacer(Modifier.height(12.dp))
@@ -471,6 +510,7 @@ private fun WidgetLivePreview(
     qrBitmap: Bitmap?,
     qrConfig: BankQrConfig
 ) {
+    val context = LocalContext.current
     val previewShape = RoundedCornerShape(16.dp)
     val previewMod = if (isGlass) {
         Modifier
@@ -481,6 +521,7 @@ private fun WidgetLivePreview(
     } else {
         Modifier.fillMaxWidth()
     }
+
     Surface(
         modifier = previewMod,
         shape = previewShape,
@@ -488,65 +529,40 @@ private fun WidgetLivePreview(
         border = if (isGlass) null else BorderStroke(1.dp, Color(0xFFE5E7EB))
     ) {
         when (item.previewKind) {
-            "pill" -> {
-                Row(
-                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text("13:14", fontSize = 24.sp, fontWeight = FontWeight.Bold, color = Color(0xFF111827))
-                    Spacer(Modifier.width(12.dp))
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text("Thứ 5, 31/12/2026", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = Color(0xFF111827))
-                        Text("23/11 ÂL · Hoàng đạo", fontSize = 11.sp, color = Color(0xFFB91C1C), fontWeight = FontWeight.SemiBold)
-                    }
-                    Image(painter = painterResource(id = R.drawable.ic_weather_cloud_sun), contentDescription = null, modifier = Modifier.size(24.dp))
-                }
-            }
             "weather" -> {
-                Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(12.dp))
-                            .background(if (isGlass) Color(0x66FFFFFF) else Color.White)
-                            .padding(10.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Image(painter = painterResource(id = R.drawable.ic_weather_cloud_sun), contentDescription = null, modifier = Modifier.size(36.dp))
-                        Spacer(Modifier.width(10.dp))
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(weatherCity, fontSize = 11.sp, color = Color(0xFF6B7280), fontWeight = FontWeight.Bold)
-                            Text("25°", fontSize = 26.sp, fontWeight = FontWeight.Bold, color = Color(0xFF111827))
-                        }
-                        Column(horizontalAlignment = Alignment.End) {
-                            Text("Ít mây", fontSize = 12.sp, color = Color(0xFFB91C1C), fontWeight = FontWeight.Bold)
-                            Text("C:26° T:19°", fontSize = 11.sp, color = Color(0xFF374151))
-                        }
-                    }
-                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                        listOf(
-                            Triple("T5", R.drawable.ic_weather_cloud_sun, "25°"),
-                            Triple("T6", R.drawable.ic_weather_sun, "26°"),
-                            Triple("T7", R.drawable.ic_weather_cloud, "24°"),
-                            Triple("CN", R.drawable.ic_weather_rain, "22°"),
-                            Triple("T2", R.drawable.ic_weather_cloud_sun, "23°"),
-                            Triple("T3", R.drawable.ic_weather_sun, "25°")
-                        ).forEachIndexed { idx, (day, iconRes, temp) ->
-                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                Text(day, fontSize = 11.sp, fontWeight = if (idx == 0) FontWeight.Bold else FontWeight.Normal, color = if (idx == 0) Color(0xFFB91C1C) else Color(0xFF6B7280))
-                                Image(painter = painterResource(id = iconRes), contentDescription = null, modifier = Modifier.size(18.dp))
-                                Text(temp, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = Color(0xFF111827))
-                            }
-                        }
+                val bmp by produceState<Bitmap?>(initialValue = null, isGlass, weatherCity) {
+                    value = withContext(Dispatchers.Default) { renderWeatherSnapshot(context, isGlass) }
+                }
+                if (bmp != null) {
+                    Image(
+                        bitmap = bmp!!.asImageBitmap(),
+                        contentDescription = item.title,
+                        contentScale = ContentScale.FillWidth,
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 120.dp, max = 180.dp)
+                    )
+                } else {
+                    Box(Modifier.fillMaxWidth().padding(16.dp), contentAlignment = Alignment.Center) {
+                        Text("Đang tạo ảnh xem trước...", fontSize = 12.sp, color = Color(0xFF6B7280))
                     }
                 }
             }
             "qr" -> {
-                Row(modifier = Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Row(
+                    modifier = Modifier.padding(12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
                     if (qrBitmap != null) {
-                        Image(bitmap = qrBitmap.asImageBitmap(), contentDescription = "QR", modifier = Modifier.size(72.dp).clip(RoundedCornerShape(10.dp)))
+                        Image(
+                            bitmap = qrBitmap.asImageBitmap(),
+                            contentDescription = "QR",
+                            modifier = Modifier.size(84.dp).clip(RoundedCornerShape(10.dp))
+                        )
                     } else {
-                        Box(modifier = Modifier.size(72.dp).clip(RoundedCornerShape(10.dp)).background(Color.White), contentAlignment = Alignment.Center) {
+                        Box(
+                            modifier = Modifier.size(84.dp).clip(RoundedCornerShape(10.dp)).background(Color.White),
+                            contentAlignment = Alignment.Center
+                        ) {
                             Text("QR", fontWeight = FontWeight.Bold, color = Color(0xFFB91C1C))
                         }
                     }
@@ -558,17 +574,38 @@ private fun WidgetLivePreview(
                 }
             }
             else -> {
-                Row(
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(item.title, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = Color(0xFF111827))
-                    Text(
-                        text = if (isGlass) "Kính lỏng • ${item.sizeLabel}" else "Phẳng • ${item.sizeLabel}",
-                        fontSize = 11.sp,
-                        color = Color(0xFF6B7280)
+                // Ưu tiên ảnh chụp thực tế trong res/drawable; nếu chưa có thì hiển thị khung thông tin gọn
+                val staticResId = remember(item.previewKind) {
+                    when (item.previewKind) {
+                        "day" -> R.drawable.preview_widget_day
+                        "thay" -> R.drawable.preview_widget_thay
+                        "month" -> R.drawable.preview_widget_month
+                        "events" -> R.drawable.preview_widget_tet
+                        "pill" -> R.drawable.preview_widget_pill
+                        else -> 0
+                    }
+                }
+                val hasRes = runCatching { context.resources.getResourceName(staticResId); true }.getOrDefault(false)
+                if (staticResId != 0 && hasRes) {
+                    Image(
+                        painter = painterResource(id = staticResId),
+                        contentDescription = item.title,
+                        contentScale = ContentScale.FillWidth,
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 110.dp, max = 220.dp)
                     )
+                } else {
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 14.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(item.title, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = Color(0xFF111827))
+                        Text(
+                            text = if (isGlass) "Kính lỏng • ${item.sizeLabel}" else "Phẳng • ${item.sizeLabel}",
+                            fontSize = 11.sp,
+                            color = Color(0xFF6B7280)
+                        )
+                    }
                 }
             }
         }
