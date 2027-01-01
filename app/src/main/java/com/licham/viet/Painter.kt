@@ -18,11 +18,6 @@ val PALETTES = listOf(
     Palette("Hồng đào", 0xFFBE185D.toInt(), 0xFF831843.toInt(), 0xFFFFFFFF.toInt()),
 )
 val TEMPLATES = listOf("Cổ điển", "Âm lịch lớn")
-val ZODIAC = "Tý Sửu Dần Mão Thìn Tỵ Ngọ Mùi Thân Dậu Tuất Hợi".split(" ")
-val ZODIAC_ART = intArrayOf(
-    R.drawable.giap_0, R.drawable.giap_1, R.drawable.giap_2, R.drawable.giap_3,
-    R.drawable.giap_4, R.drawable.giap_5, R.drawable.giap_6, R.drawable.giap_7,
-    R.drawable.giap_8, R.drawable.giap_9, R.drawable.giap_10, R.drawable.giap_11
 )
 
 private val QUOTES = listOf(
