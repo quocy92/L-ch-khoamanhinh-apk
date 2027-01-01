@@ -528,41 +528,59 @@ private fun WidgetLivePreview(
         color = if (isGlass) Color.Transparent else Color(0xFFF9FAFB),
         border = if (isGlass) null else BorderStroke(1.dp, Color(0xFFE5E7EB))
     ) {
+        val today = remember { java.time.LocalDate.now() }
+        val lunar = remember(today) { LunarCalendar.toLunar(today) }
+
         when (item.previewKind) {
             "weather" -> {
-                val bmp by produceState<Bitmap?>(initialValue = null, isGlass, weatherCity) {
-                    value = withContext(Dispatchers.Default) { renderWeatherSnapshot(context, isGlass) }
-                }
-                if (bmp != null) {
-                    Image(
-                        bitmap = bmp!!.asImageBitmap(),
-                        contentDescription = item.title,
-                        contentScale = ContentScale.FillWidth,
-                        modifier = Modifier.fillMaxWidth().heightIn(min = 120.dp, max = 180.dp)
-                    )
-                } else {
-                    Box(Modifier.fillMaxWidth().padding(16.dp), contentAlignment = Alignment.Center) {
-                        Text("Đang tạo ảnh xem trước...", fontSize = 12.sp, color = Color(0xFF6B7280))
+                Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(if (isGlass) Color(0x66FFFFFF) else Color.White)
+                            .padding(10.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Image(
+                            painter = painterResource(id = R.drawable.ic_weather_cloud_sun),
+                            contentDescription = null,
+                            modifier = Modifier.size(34.dp)
+                        )
+                        Spacer(Modifier.width(10.dp))
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(weatherCity, fontSize = 11.sp, color = Color(0xFF6B7280), fontWeight = FontWeight.Bold)
+                            Text("25°", fontSize = 24.sp, fontWeight = FontWeight.Bold, color = Color(0xFF111827))
+                        }
+                        Column(horizontalAlignment = Alignment.End) {
+                            Text(if (isGlass) "Kính lỏng" else "Phẳng", fontSize = 11.sp, color = Color(0xFFB91C1C), fontWeight = FontWeight.Bold)
+                            Text("2×2 → 4×2", fontSize = 11.sp, color = Color(0xFF374151))
+                        }
+                    }
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                        listOf(
+                            Triple("T5", R.drawable.ic_weather_cloud_sun, "25°"),
+                            Triple("T6", R.drawable.ic_weather_sun, "26°"),
+                            Triple("T7", R.drawable.ic_weather_cloud, "24°"),
+                            Triple("CN", R.drawable.ic_weather_rain, "22°"),
+                            Triple("T2", R.drawable.ic_weather_cloud_sun, "23°"),
+                            Triple("T3", R.drawable.ic_weather_sun, "25°")
+                        ).forEachIndexed { idx, (day, iconRes, temp) ->
+                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                Text(day, fontSize = 11.sp, fontWeight = if (idx == 0) FontWeight.Bold else FontWeight.Normal, color = if (idx == 0) Color(0xFFB91C1C) else Color(0xFF6B7280))
+                                Image(painter = painterResource(id = iconRes), contentDescription = null, modifier = Modifier.size(18.dp))
+                                Text(temp, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = Color(0xFF111827))
+                            }
+                        }
                     }
                 }
             }
             "qr" -> {
-                Row(
-                    modifier = Modifier.padding(12.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
+                Row(modifier = Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     if (qrBitmap != null) {
-                        Image(
-                            bitmap = qrBitmap.asImageBitmap(),
-                            contentDescription = "QR",
-                            modifier = Modifier.size(84.dp).clip(RoundedCornerShape(10.dp))
-                        )
+                        Image(bitmap = qrBitmap.asImageBitmap(), contentDescription = "QR", modifier = Modifier.size(76.dp).clip(RoundedCornerShape(10.dp)))
                     } else {
-                        Box(
-                            modifier = Modifier.size(84.dp).clip(RoundedCornerShape(10.dp)).background(Color.White),
-                            contentAlignment = Alignment.Center
-                        ) {
+                        Box(modifier = Modifier.size(76.dp).clip(RoundedCornerShape(10.dp)).background(Color.White), contentAlignment = Alignment.Center) {
                             Text("QR", fontWeight = FontWeight.Bold, color = Color(0xFFB91C1C))
                         }
                     }
@@ -573,43 +591,85 @@ private fun WidgetLivePreview(
                     }
                 }
             }
-            else -> {
-                // Ưu tiên ảnh chụp thực tế trong res/drawable; nếu chưa có thì hiển thị khung thông tin gọn
-                val staticResId = remember(item.previewKind) {
-                val resName = when (item.previewKind) {
-                    "day" -> "preview_widget_day"
-                    "thay" -> "preview_widget_thay"
-                    "month" -> "preview_widget_month"
-                    "events" -> "preview_widget_tet"
-                    "pill" -> "preview_widget_pill"
-                    else -> ""
+            "day" -> {
+                Column(modifier = Modifier.fillMaxWidth().padding(14.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text("Tháng ${today.monthValue}/${today.year}", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Color(0xFF6B7280))
+                    Text("${today.dayOfMonth}", fontSize = 40.sp, fontWeight = FontWeight.Bold, color = Color(0xFF111827))
+                    Text("${lunar.day}/${lunar.month} ÂL", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Color(0xFFB91C1C))
                 }
-                if (resName.isBlank()) 0
-                else context.resources.getIdentifier(resName, "drawable", context.packageName)
             }
-            val hasRes = staticResId != 0
-                if (staticResId != 0 && hasRes) {
-                    Image(
-                        painter = painterResource(id = staticResId),
-                        contentDescription = item.title,
-                        contentScale = ContentScale.FillWidth,
-                        modifier = Modifier.fillMaxWidth().heightIn(min = 110.dp, max = 220.dp)
-                    )
-                } else {
-                    Row(
-                        modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 14.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
+            "thay" -> {
+                Row(modifier = Modifier.fillMaxWidth().padding(12.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Column(
+                        modifier = Modifier.width(76.dp).clip(RoundedCornerShape(12.dp)).background(Color.White).padding(8.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally
                     ) {
-                        Text(item.title, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = Color(0xFF111827))
-                        Text(
-                            text = if (isGlass) "Kính lỏng • ${item.sizeLabel}" else "Phẳng • ${item.sizeLabel}",
-                            fontSize = 11.sp,
-                            color = Color(0xFF6B7280)
-                        )
+                        Text("${today.dayOfMonth}", fontSize = 26.sp, fontWeight = FontWeight.Bold, color = Color(0xFF111827))
+                        Text("${lunar.day}/${lunar.month} ÂL", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = Color(0xFFB91C1C))
                     }
+                    Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text("Lịch tháng ${today.monthValue}", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = Color(0xFF111827))
+                        Text("Giờ tốt: ${LunarCalendar.goodHours(today).take(36)}", fontSize = 11.sp, color = Color(0xFF4B5563), maxLines = 2)
+                    }
+                }
+            }
+            "month" -> {
+                Column(modifier = Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                        Text("Tháng ${today.monthValue}, ${today.year}", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = Color(0xFF111827))
+                        Text(if (LunarCalendar.isGoodDay(today)) "Hoàng đạo" else "Hắc đạo", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = Color(0xFF15803D))
+                    }
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                        listOf("T2", "T3", "T4", "T5", "T6", "T7", "CN").forEach {
+                            Text(it, fontSize = 10.sp, fontWeight = FontWeight.Bold, color = Color(0xFF6B7280))
+                        }
+                    }
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                        (1..7).forEach { dayNum ->
+                            val isToday = dayNum == today.dayOfMonth
+                            Text(
+                                "$dayNum",
+                                fontSize = 11.sp,
+                                fontWeight = if (isToday) FontWeight.Bold else FontWeight.Normal,
+                                color = if (isToday) Color(0xFFB91C1C) else Color(0xFF111827)
+                            )
+                        }
+                    }
+                }
+            }
+            "events" -> {
+                val upcoming = remember(context, today) {
+                    val store = Store(context)
+                    store.events.mapNotNull { e ->
+                        (0L..400L).asSequence().map { today.plusDays(it) }.firstOrNull { e.on(it) }?.let { e to it }
+                    }.sortedBy { it.second }.take(3)
+                }
+                Column(modifier = Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    if (upcoming.isEmpty()) {
+                        Text("Chưa có sự kiện sắp tới — xem ở tab Sự kiện.", fontSize = 12.sp, color = Color(0xFF4B5563))
+                    } else {
+                        upcoming.forEach { (ev, date) ->
+                            val left = date.toEpochDay() - today.toEpochDay()
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                                Text(ev.name, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = Color(0xFF111827), modifier = Modifier.weight(1f))
+                                Text(if (left == 0L) "Hôm nay" else "Còn ${left}d", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = Color(0xFFB91C1C))
+                            }
+                        }
+                    }
+                }
+            }
+            else -> {
+                Row(modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text("13:14", fontSize = 22.sp, fontWeight = FontWeight.Bold, color = Color(0xFF111827))
+                    Spacer(Modifier.width(12.dp))
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text("${today.dayOfMonth}/${today.monthValue}/${today.year}", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = Color(0xFF111827))
+                        Text("${lunar.day}/${lunar.month} ÂL", fontSize = 11.sp, color = Color(0xFFB91C1C), fontWeight = FontWeight.SemiBold)
+                    }
+                    Image(painter = painterResource(id = R.drawable.ic_weather_cloud_sun), contentDescription = null, modifier = Modifier.size(22.dp))
                 }
             }
         }
     }
+}
 }
