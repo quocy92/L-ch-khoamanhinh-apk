@@ -293,7 +293,7 @@ fun LockScreen() {
     // Chọn kiểu Thời tiết thì tải số liệu mới rồi vẽ lại bản xem trước
     val style = remember(version) { store.style }
     LaunchedEffect(style) {
-        if (style == 2) {
+       if (style in 2..3) {
             withContext(Dispatchers.IO) { LockWeather.fetch(context) }
             version++
         }
