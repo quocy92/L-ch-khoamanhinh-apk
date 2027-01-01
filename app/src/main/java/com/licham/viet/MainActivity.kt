@@ -401,4 +401,4 @@ fun DayCard(d: LocalDate) {
                     Text("Ngày lễ: $it", color = greenAccent, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
                 }
                 dayEvents.forEach {
-                    Text("Sự kiện: ${it.name}", color = greenAccent, fontSize = 14
+                    Text("Sự kiện: ${it.name}", color = greenAccent, fontSize = 14.sp)
