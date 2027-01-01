@@ -19,6 +19,8 @@ import androidx.glance.text.*
 import androidx.glance.unit.ColorProvider
 import java.time.LocalDate
 import java.time.LocalDateTime
+import android.appwidget.AppWidgetManager
+import android.content.ComponentName
 
 private val TICK = longPreferencesKey("tick")
 val OPEN_TAB_KEY = ActionParameters.Key<Int>("open_tab")
