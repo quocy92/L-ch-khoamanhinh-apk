@@ -13,6 +13,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -23,6 +24,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
@@ -96,6 +98,13 @@ private val WIDGET_CATALOG = listOf(
     )
 )
 
+private val WidgetGlassFill = Brush.linearGradient(
+    listOf(Color(0x38FFFFFF), Color(0x16FFFFFF))
+)
+private val WidgetGlassRim = Brush.verticalGradient(
+    listOf(Color(0xCCFFFFFF), Color(0x44B91C1C), Color(0x55FFFFFF))
+)
+
 private fun requestPinWidget(context: Context, receiverClass: Class<*>, title: String) {
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
         val manager = AppWidgetManager.getInstance(context)
@@ -135,6 +144,8 @@ fun WidgetsScreen() {
     var showQrEditor by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
 
+    var widgetStyle by remember { mutableIntStateOf(runCatching { Store(context).widgetStyle }.getOrDefault(0)) }
+
     val initialQr = remember { ReceiverBankQr.loadConfig(context) }
     var bankCode by remember { mutableStateOf(initialQr.bankCode) }
     var accountNumber by remember { mutableStateOf(initialQr.accountNumber) }
@@ -148,6 +159,12 @@ fun WidgetsScreen() {
     var isSearchingWeatherLocation by remember { mutableStateOf(false) }
     var isManualWeatherLocation by remember { mutableStateOf(ReceiverWeather.isManualLocation(context)) }
     var currentWeatherCity by remember { mutableStateOf(ReceiverWeather.getSavedCity(context)) }
+
+    fun setWidgetMode(mode: Int) {
+        widgetStyle = mode
+        runCatching { Store(context).widgetStyle = mode }
+        scope.launch(Dispatchers.IO) { refreshAllWidgets(context.applicationContext) }
+    }
 
     fun activateAutoWeatherLocation() {
         ReceiverWeather.setAutoLocation(context)
@@ -247,6 +264,8 @@ fun WidgetsScreen() {
         }
     }
 
+    val isGlass = widgetStyle == 1
+
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -257,16 +276,29 @@ fun WidgetsScreen() {
         Spacer(Modifier.height(14.dp))
         Text("Widget màn hình chính", fontSize = 22.sp, fontWeight = FontWeight.Bold, color = Color(0xFF111827))
         Spacer(Modifier.height(4.dp))
-        Text("Xem trước phẳng đồng bộ và thêm nhanh lên màn hình chính.", fontSize = 13.sp, color = Color(0xFF6B7280))
+        Text("Chọn chế độ Phẳng hoặc Kính lỏng đồng bộ cho cả 6 widget.", fontSize = 13.sp, color = Color(0xFF6B7280))
+        Spacer(Modifier.height(10.dp))
+        Choices(listOf("Phẳng", "Kính lỏng"), widgetStyle) { picked -> setWidgetMode(picked) }
         Spacer(Modifier.height(12.dp))
 
         LazyColumn(verticalArrangement = Arrangement.spacedBy(12.dp), contentPadding = PaddingValues(bottom = 20.dp)) {
             items(WIDGET_CATALOG) { item ->
+                val cardShape = RoundedCornerShape(20.dp)
+                val cardMod = if (isGlass) {
+                    Modifier
+                        .fillMaxWidth()
+                        .clip(cardShape)
+                        .background(WidgetGlassFill)
+                        .border(1.2.dp, WidgetGlassRim, cardShape)
+                } else {
+                    Modifier.fillMaxWidth()
+                }
+
                 Surface(
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(20.dp),
-                    color = Color.White,
-                    border = BorderStroke(1.dp, CardBorder),
+                    modifier = cardMod,
+                    shape = cardShape,
+                    color = if (isGlass) Color.Transparent else Color.White,
+                    border = if (isGlass) null else BorderStroke(1.dp, CardBorder),
                     shadowElevation = 0.dp
                 ) {
                     Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -283,6 +315,7 @@ fun WidgetsScreen() {
 
                         WidgetLivePreview(
                             item = item,
+                            isGlass = isGlass,
                             weatherCity = currentWeatherCity,
                             qrBitmap = qrPreviewBmp,
                             qrConfig = BankQrConfig(bankCode, accountNumber, accountHolder, rawQr)
@@ -392,137 +425,4 @@ fun WidgetsScreen() {
                             modifier = Modifier.fillMaxWidth(),
                             shape = RoundedCornerShape(14.dp),
                             colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFB91C1C), contentColor = Color.White),
-                            contentPadding = PaddingValues(vertical = 10.dp)
-                        ) {
-                            Text("Thêm vào màn hình", fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
-                        }
-                    }
-                }
-            }
-        }
-    }
-
-    if (showQrEditor) {
-        AlertDialog(
-            onDismissRequest = { showQrEditor = false },
-            title = { Text("Cấu hình Widget QR Ngân hàng", fontWeight = FontWeight.Bold) },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Button(onClick = { pickQrImageLauncher.launch("image/*") }, modifier = Modifier.fillMaxWidth()) {
-                        Text("Thêm ảnh mã QR từ album")
-                    }
-                    OutlinedTextField(value = bankCode, onValueChange = { bankCode = it }, label = { Text("Ngân hàng (VD: VCB, TCB, MB)") }, singleLine = true)
-                    OutlinedTextField(value = accountNumber, onValueChange = { accountNumber = it }, label = { Text("Số tài khoản") }, singleLine = true)
-                    OutlinedTextField(value = accountHolder, onValueChange = { accountHolder = it }, label = { Text("Tên chủ tài khoản") }, singleLine = true)
-                }
-            },
-            confirmButton = {
-                TextButton(onClick = {
-                    ReceiverBankQr.saveConfig(context, BankQrConfig(bankCode, accountNumber, accountHolder, rawQr))
-                    showQrEditor = false
-                    Toast.makeText(context, "Đã lưu cấu hình QR.", Toast.LENGTH_SHORT).show()
-                }) { Text("Lưu") }
-            },
-            dismissButton = {
-                TextButton(onClick = { showQrEditor = false }) { Text("Huỷ") }
-            }
-        )
-    }
-}
-
-@Composable
-private fun WidgetLivePreview(
-    item: WidgetCatalogItem,
-    weatherCity: String,
-    qrBitmap: Bitmap?,
-    qrConfig: BankQrConfig
-) {
-    Surface(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp),
-        color = Color(0xFFF9FAFB),
-        border = BorderStroke(1.dp, Color(0xFFE5E7EB))
-    ) {
-        when (item.previewKind) {
-            "pill" -> {
-                Row(
-                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text("13:14", fontSize = 24.sp, fontWeight = FontWeight.Bold, color = Color(0xFF111827))
-                    Spacer(Modifier.width(12.dp))
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text("Thứ 5, 31/12/2026", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = Color(0xFF111827))
-                        Text("23/11 ÂL · Hoàng đạo", fontSize = 11.sp, color = Color(0xFFB91C1C), fontWeight = FontWeight.SemiBold)
-                    }
-                    Image(painter = painterResource(id = R.drawable.ic_weather_cloud_sun), contentDescription = null, modifier = Modifier.size(24.dp))
-                }
-            }
-            "weather" -> {
-                Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(12.dp))
-                            .background(Color.White)
-                            .padding(10.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Image(painter = painterResource(id = R.drawable.ic_weather_cloud_sun), contentDescription = null, modifier = Modifier.size(36.dp))
-                        Spacer(Modifier.width(10.dp))
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(weatherCity, fontSize = 11.sp, color = Color(0xFF6B7280), fontWeight = FontWeight.Bold)
-                            Text("25°", fontSize = 26.sp, fontWeight = FontWeight.Bold, color = Color(0xFF111827))
-                        }
-                        Column(horizontalAlignment = Alignment.End) {
-                            Text("Ít mây", fontSize = 12.sp, color = Color(0xFFB91C1C), fontWeight = FontWeight.Bold)
-                            Text("C:26° T:19°", fontSize = 11.sp, color = Color(0xFF374151))
-                        }
-                    }
-                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                        listOf(
-                            Triple("T5", R.drawable.ic_weather_cloud_sun, "25°"),
-                            Triple("T6", R.drawable.ic_weather_sun, "26°"),
-                            Triple("T7", R.drawable.ic_weather_cloud, "24°"),
-                            Triple("CN", R.drawable.ic_weather_rain, "22°"),
-                            Triple("T2", R.drawable.ic_weather_cloud_sun, "23°"),
-                            Triple("T3", R.drawable.ic_weather_sun, "25°")
-                        ).forEachIndexed { idx, (day, iconRes, temp) ->
-                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                Text(day, fontSize = 11.sp, fontWeight = if (idx == 0) FontWeight.Bold else FontWeight.Normal, color = if (idx == 0) Color(0xFFB91C1C) else Color(0xFF6B7280))
-                                Image(painter = painterResource(id = iconRes), contentDescription = null, modifier = Modifier.size(18.dp))
-                                Text(temp, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = Color(0xFF111827))
-                            }
-                        }
-                    }
-                }
-            }
-            "qr" -> {
-                Row(modifier = Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    if (qrBitmap != null) {
-                        Image(bitmap = qrBitmap.asImageBitmap(), contentDescription = "QR", modifier = Modifier.size(72.dp).clip(RoundedCornerShape(10.dp)))
-                    } else {
-                        Box(modifier = Modifier.size(72.dp).clip(RoundedCornerShape(10.dp)).background(Color.White), contentAlignment = Alignment.Center) {
-                            Text("QR", fontWeight = FontWeight.Bold, color = Color(0xFFB91C1C))
-                        }
-                    }
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(qrConfig.bankCode.ifBlank { "QR Ngân hàng" }, fontSize = 13.sp, fontWeight = FontWeight.Bold, color = Color(0xFFB91C1C))
-                        Text(qrConfig.accountNumber.ifBlank { "Chưa nhập STK" }, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = Color(0xFF111827))
-                        Text(qrConfig.accountHolder.ifBlank { "Chưa có tên chủ TK" }, fontSize = 11.sp, color = Color(0xFF6B7280))
-                    }
-                }
-            }
-            else -> {
-                Row(
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(item.title, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = Color(0xFF111827))
-                    Text("Đồng bộ phẳng • ${item.sizeLabel}", fontSize = 11.sp, color = Color(0xFF6B7280))
-                }
-            }
-        }
-    }
-}
+                            contentPadding = PaddingValues(vertical =

@@ -343,8 +343,14 @@ class ReceiverWeather : AppWidgetProvider() {
         private fun buildRemoteViews(
             context: Context, appWidgetId: Int, data: WeatherSnapshot, isWide: Boolean
         ): RemoteViews {
+            val isGlass = runCatching { Store(context).widgetStyle == 1 }.getOrDefault(false)
             val views = RemoteViews(context.packageName, R.layout.widget_weather)
             val displayCity = cleanPlaceName(data.city, DEFAULT_PLACE)
+            views.setInt(
+                R.id.weather_widget_root,
+                "setBackgroundColor",
+                if (isGlass) Color.parseColor("#99FFFFFF") else Color.WHITE
+            )
             views.setImageViewResource(R.id.iv_weather_current, data.iconRes)
             views.setTextViewText(R.id.tv_weather_city, displayCity)
             views.setTextViewText(R.id.tv_weather_temp, data.temp)

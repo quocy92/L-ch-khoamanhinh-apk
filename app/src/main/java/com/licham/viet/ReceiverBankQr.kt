@@ -153,12 +153,21 @@ class ReceiverBankQr : AppWidgetProvider() {
             val options = appWidgetManager.getAppWidgetOptions(appWidgetId)
             val minWidth = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 180)
             val showDetails = minWidth >= 110
+            val isGlass = runCatching { Store(context).widgetStyle == 1 }.getOrDefault(false)
 
             val config = loadConfig(context)
             val views = RemoteViews(context.packageName, R.layout.widget_bank_qr)
 
             val qrBmp = loadFramedQrBitmap(context) ?: placeholder()
             views.setImageViewBitmap(R.id.iv_qr_code, qrBmp)
+
+            if (isGlass) {
+                views.setInt(R.id.qr_widget_root, "setBackgroundColor", Color.parseColor("#99FFFFFF"))
+                views.setInt(R.id.qr_info_panel, "setBackgroundColor", Color.parseColor("#88FFFFFF"))
+            } else {
+                views.setInt(R.id.qr_widget_root, "setBackgroundColor", Color.WHITE)
+                views.setInt(R.id.qr_info_panel, "setBackgroundColor", Color.WHITE)
+            }
 
             views.setViewVisibility(R.id.qr_info_panel, if (showDetails) View.VISIBLE else View.GONE)
             views.setTextViewText(R.id.tv_qr_bank, config.bankCode.ifBlank { "QR Ngân hàng" })

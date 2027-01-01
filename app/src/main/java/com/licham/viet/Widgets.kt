@@ -24,6 +24,8 @@ private val TICK = longPreferencesKey("tick")
 val OPEN_TAB_KEY = ActionParameters.Key<Int>("open_tab")
 
 private val BgCard = Color(0xFFFFFFFF)
+private val BgGlass = Color(0x99FFFFFF)
+private val BgGlassChip = Color(0x88FFFFFF)
 private val BgPorcelain = Color(0xFFF4F5F7)
 private val NavyBlock = Color(0xFF1E2235)
 private val SoftRedText = Color(0xFF991B1B)
@@ -35,6 +37,9 @@ data class WidgetEventItem(val name: String, val date: LocalDate, val daysLeft: 
 
 private fun shortDay(d: LocalDate) = if (d.dayOfWeek.value == 7) "CN"
 else "Thứ ${d.dayOfWeek.value + 1}"
+
+private fun isGlassWidget(context: Context): Boolean =
+    runCatching { Store(context).widgetStyle == 1 }.getOrDefault(false)
 
 @Composable
 private fun T(
@@ -55,11 +60,14 @@ private fun T(
     )
 )
 
-private fun card(tabIndex: Int = 0) = GlanceModifier
-    .fillMaxSize()
-    .background(BgCard)
-    .cornerRadius(24.dp)
-    .clickable(actionStartActivity<MainActivity>(actionParametersOf(OPEN_TAB_KEY to tabIndex)))
+private fun card(context: Context, tabIndex: Int = 0): GlanceModifier {
+    val bg = if (isGlassWidget(context)) BgGlass else BgCard
+    return GlanceModifier
+        .fillMaxSize()
+        .background(bg)
+        .cornerRadius(24.dp)
+        .clickable(actionStartActivity<MainActivity>(actionParametersOf(OPEN_TAB_KEY to tabIndex)))
+}
 
 private fun loadUpcomingEvents(context: Context): List<WidgetEventItem> {
     val today = LunarCalendar.today()
@@ -99,27 +107,20 @@ abstract class LichWidget : GlanceAppWidget() {
 class DayWidget : LichWidget() {
     @Composable
     override fun Content(d: LocalDate, hour: Int, minute: Int, events: List<WidgetEventItem>) {
+        val context = LocalContext.current
         val l = LunarCalendar.toLunar(d)
         val isGood = LunarCalendar.isGoodDay(d)
         val isSun = d.dayOfWeek.value == 7
 
         Column(
-            modifier = card(0)
-                .background(ColorProvider(Color(0xFFFFFFFF)))
-                .padding(horizontal = 16.dp, vertical = 14.dp),
+            modifier = card(context, 0).padding(horizontal = 16.dp, vertical = 14.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            // Hàng trên: "Tháng 12" bên trái, "T4" / "CN" bên phải
             Row(
                 modifier = GlanceModifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                T(
-                    text = "Tháng ${d.monthValue}",
-                    size = 12,
-                    color = Ink,
-                    bold = true
-                )
+                T("Tháng ${d.monthValue}", 12, Ink, bold = true)
                 Spacer(GlanceModifier.defaultWeight())
                 T(
                     text = shortDay(d),
@@ -129,7 +130,6 @@ class DayWidget : LichWidget() {
                 )
             }
 
-            // Số ngày dương lịch lớn ở giữa
             Column(
                 modifier = GlanceModifier.fillMaxWidth().defaultWeight(),
                 verticalAlignment = Alignment.CenterVertically,
@@ -143,17 +143,12 @@ class DayWidget : LichWidget() {
                 )
             }
 
-            // Dòng dưới: chấm + ngày âm lịch
             Row(
                 modifier = GlanceModifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                T(
-                    text = "●",
-                    size = 11,
-                    color = if (isGood) SoftGreenText else Gray
-                )
+                T("●", 11, if (isGood) SoftGreenText else Gray)
                 Spacer(GlanceModifier.width(8.dp))
                 T(
                     text = "${l.day} tháng ${l.month} - ÂL",
@@ -169,7 +164,9 @@ class DayWidget : LichWidget() {
 class TetWidget : LichWidget() {
     @Composable
     override fun Content(d: LocalDate, hour: Int, minute: Int, events: List<WidgetEventItem>) {
-        Column(card(1).padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+        val context = LocalContext.current
+        val glass = isGlassWidget(context)
+        Column(card(context, 1).padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
             if (events.isEmpty()) {
                 Box(GlanceModifier.fillMaxSize(), Alignment.Center) {
                     T("Chưa có sự kiện nào", 13, Gray)
@@ -178,11 +175,16 @@ class TetWidget : LichWidget() {
                 events.forEachIndexed { index, item ->
                     val l = LunarCalendar.toLunar(item.date)
                     val isTodayEvent = item.daysLeft == 0L
+                    val rowBg = when {
+                        isTodayEvent -> NavyBlock
+                        glass -> BgGlassChip
+                        else -> BgPorcelain
+                    }
                     Row(
                         GlanceModifier
                             .fillMaxWidth()
                             .defaultWeight()
-                            .background(if (isTodayEvent) NavyBlock else BgPorcelain)
+                            .background(rowBg)
                             .cornerRadius(14.dp)
                             .padding(horizontal = 12.dp, vertical = 6.dp),
                         verticalAlignment = Alignment.CenterVertically
@@ -217,6 +219,8 @@ class TetWidget : LichWidget() {
 class ThayWidget : LichWidget() {
     @Composable
     override fun Content(d: LocalDate, hour: Int, minute: Int, events: List<WidgetEventItem>) {
+        val context = LocalContext.current
+        val glass = isGlassWidget(context)
         val l = LunarCalendar.toLunar(d)
         val isGood = LunarCalendar.isGoodDay(d)
         val isSun = d.dayOfWeek.value == 7
@@ -228,15 +232,20 @@ class ThayWidget : LichWidget() {
         val weekRows = if (totalCells > 35) 6 else 5
 
         Row(
-            card(0).padding(horizontal = 16.dp, vertical = 12.dp),
+            card(context, 0).padding(horizontal = 16.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
+            val leftMod = GlanceModifier
+                .width(96.dp)
+                .fillMaxHeight()
+                .let {
+                    if (glass) it.background(BgGlassChip).cornerRadius(16.dp)
+                    else it.background(ImageProvider(R.drawable.bg_box_outline))
+                }
+                .padding(8.dp)
+
             Column(
-                GlanceModifier
-                    .width(96.dp)
-                    .fillMaxHeight()
-                    .background(ImageProvider(R.drawable.bg_box_outline))
-                    .padding(8.dp),
+                modifier = leftMod,
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
@@ -314,13 +323,14 @@ class ThayWidget : LichWidget() {
 class MonthWidget : LichWidget() {
     @Composable
     override fun Content(d: LocalDate, hour: Int, minute: Int, events: List<WidgetEventItem>) {
+        val context = LocalContext.current
         val first = d.withDayOfMonth(1)
         val start = first.minusDays(first.dayOfWeek.value - 1L)
         val a = LunarCalendar.toLunar(first)
         val b = LunarCalendar.toLunar(first.plusMonths(1).minusDays(1))
         val l = LunarCalendar.toLunar(d)
         val isGood = LunarCalendar.isGoodDay(d)
-        Column(card(0).padding(14.dp)) {
+        Column(card(context, 0).padding(14.dp)) {
             Row(GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Column(GlanceModifier.defaultWeight()) {
                     T("Tháng ${d.monthValue},${d.year}", 20, Ink, bold = true)
@@ -390,9 +400,20 @@ class MonthWidget : LichWidget() {
 class ClockWidget : LichWidget() {
     @Composable
     override fun Content(d: LocalDate, hour: Int, minute: Int, events: List<WidgetEventItem>) {
+        val context = LocalContext.current
+        val glass = isGlassWidget(context)
         val isSun = d.dayOfWeek.value == 7
-        val pkgName = LocalContext.current.packageName
+        val pkgName = context.packageName
         val compactDay = if (isSun) "CN" else "T${d.dayOfWeek.value + 1}"
+
+        val boxMod = GlanceModifier.width(66.dp).height(66.dp).let {
+            if (glass) it.background(BgGlass).cornerRadius(16.dp)
+            else it.background(ImageProvider(R.drawable.bg_box_outline))
+        }
+        val dateMod = GlanceModifier.width(140.dp).height(66.dp).let {
+            if (glass) it.background(BgGlass).cornerRadius(16.dp)
+            else it.background(ImageProvider(R.drawable.bg_box_outline))
+        }
 
         Column(
             modifier = GlanceModifier
@@ -404,17 +425,11 @@ class ClockWidget : LichWidget() {
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(
-                    GlanceModifier.width(66.dp).height(66.dp).background(ImageProvider(R.drawable.bg_box_outline)),
-                    Alignment.Center
-                ) {
+                Box(boxMod, Alignment.Center) {
                     AndroidRemoteViews(remoteViews = RemoteViews(pkgName, R.layout.widget_clock_hour))
                 }
                 Spacer(GlanceModifier.width(8.dp))
-                Box(
-                    GlanceModifier.width(66.dp).height(66.dp).background(ImageProvider(R.drawable.bg_box_outline)),
-                    Alignment.Center
-                ) {
+                Box(boxMod, Alignment.Center) {
                     AndroidRemoteViews(remoteViews = RemoteViews(pkgName, R.layout.widget_clock_minute))
                 }
             }
@@ -422,11 +437,7 @@ class ClockWidget : LichWidget() {
             Spacer(GlanceModifier.height(8.dp))
 
             Column(
-                GlanceModifier
-                    .width(140.dp)
-                    .height(66.dp)
-                    .background(ImageProvider(R.drawable.bg_box_outline))
-                    .padding(horizontal = 12.dp, vertical = 6.dp),
+                modifier = dateMod.padding(horizontal = 12.dp, vertical = 6.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Row(GlanceModifier.fillMaxWidth(), horizontalAlignment = Alignment.End) {
@@ -451,18 +462,22 @@ class ClockWidget : LichWidget() {
 class ClockPillWidget : LichWidget() {
     @Composable
     override fun Content(d: LocalDate, hour: Int, minute: Int, events: List<WidgetEventItem>) {
+        val context = LocalContext.current
+        val glass = isGlassWidget(context)
         val l = LunarCalendar.toLunar(d)
         val isGood = LunarCalendar.isGoodDay(d)
-        val pkgName = LocalContext.current.packageName
+        val pkgName = context.packageName
 
-        Row(
-            modifier = GlanceModifier
-                .fillMaxSize()
-                .background(ImageProvider(R.drawable.bg_pill_bar))
-                .clickable(actionStartActivity<MainActivity>(actionParametersOf(OPEN_TAB_KEY to 0)))
-                .padding(horizontal = 18.dp, vertical = 6.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
+        val pillMod = GlanceModifier
+            .fillMaxSize()
+            .let {
+                if (glass) it.background(BgGlass).cornerRadius(999.dp)
+                else it.background(ImageProvider(R.drawable.bg_pill_bar))
+            }
+            .clickable(actionStartActivity<MainActivity>(actionParametersOf(OPEN_TAB_KEY to 0)))
+            .padding(horizontal = 18.dp, vertical = 6.dp)
+
+        Row(modifier = pillMod, verticalAlignment = Alignment.CenterVertically) {
             Box(GlanceModifier.width(105.dp), Alignment.CenterStart) {
                 AndroidRemoteViews(remoteViews = RemoteViews(pkgName, R.layout.widget_clock_full))
             }
@@ -501,7 +516,13 @@ class ReceiverMonth : BaseReceiver() { override val glanceAppWidget = MonthWidge
 class ReceiverClock : BaseReceiver() { override val glanceAppWidget = ClockWidget() }
 class ReceiverClockPill : BaseReceiver() { override val glanceAppWidget = ClockPillWidget() }
 
-suspend fun refreshAllWidgets(context: Context) = listOf(
-    DayWidget(), TetWidget(), ThayWidget(), MonthWidget(),
-    ClockWidget(), ClockPillWidget()
-).forEach { it.refresh(context) }
+suspend fun refreshAllWidgets(context: Context) {
+    listOf(
+        DayWidget(), TetWidget(), ThayWidget(), MonthWidget(),
+        ClockWidget(), ClockPillWidget()
+    ).forEach { it.refresh(context) }
+    ReceiverWeather.updateAllWidgets(context)
+    val qrManager = AppWidgetManager.getInstance(context)
+    val qrIds = qrManager.getAppWidgetIds(ComponentName(context, ReceiverBankQr::class.java))
+    qrIds.forEach { ReceiverBankQr.updateAppWidget(context, qrManager, it) }
+}
