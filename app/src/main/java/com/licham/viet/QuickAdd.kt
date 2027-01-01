@@ -9,8 +9,7 @@ import android.speech.RecognizerIntent
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -21,10 +20,8 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
@@ -36,25 +33,16 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import java.time.LocalDate
 
-private val QuickGlassRed = Color(0xFFB91C1C)
-private val QuickGlassInk = Color(0xFF111827)
-private val QuickGlassSub = Color(0xFF6B7280)
-
-private val QuickGlassFillIdle = Brush.linearGradient(
-    listOf(Color(0x18FFFFFF), Color(0x06FFFFFF))
-)
-private val QuickGlassFillActive = Brush.linearGradient(
-    listOf(Color(0x30FFFFFF), Color(0x0EFFFFFF))
-)
-private val QuickGlassRimIdle = Brush.verticalGradient(
-    listOf(Color(0xB3FFFFFF), Color(0x26000000))
-)
-private val QuickGlassRimActive = Brush.verticalGradient(
-    listOf(Color(0xE6FFFFFF), QuickGlassRed.copy(alpha = 0.65f), Color(0x33FFFFFF))
-)
+private val FlatRed = Color(0xFFDC2626)
+private val FlatBgDark = Color(0xFF061529)
+private val FlatSheet = Color(0xFFF8FAFC)
+private val FlatBorder = Color(0xFFE2E8F0)
+private val FlatInk = Color(0xFF0F172A)
+private val FlatSub = Color(0xFF64748B)
+private val FlatOnDark = Color(0xFFF0F9FF)
 
 @Composable
-private fun QuickGlassSurface(
+private fun FlatActionSurface(
     modifier: Modifier = Modifier,
     active: Boolean = false,
     enabled: Boolean = true,
@@ -63,64 +51,67 @@ private fun QuickGlassSurface(
     contentPadding: PaddingValues = PaddingValues(horizontal = 14.dp, vertical = 10.dp),
     content: @Composable BoxScope.() -> Unit
 ) {
-    val alphaModifier = if (enabled) Modifier else Modifier.padding(0.dp)
-    Box(
-        modifier = modifier
-            .then(alphaModifier)
-            .clip(shape)
-            .background(if (active) QuickGlassFillActive else QuickGlassFillIdle)
-            .border(
-                width = if (active) 1.2.dp else 1.dp,
-                brush = if (active) QuickGlassRimActive else QuickGlassRimIdle,
-                shape = shape
-            )
-            .then(
-                if (onClick != null && enabled) Modifier.clickable(onClick = onClick) else Modifier
-            )
-            .padding(contentPadding),
-        contentAlignment = Alignment.Center,
-        content = content
-    )
+    Surface(
+        modifier = modifier.then(
+            if (onClick != null && enabled) Modifier.clickable(onClick = onClick) else Modifier
+        ),
+        shape = shape,
+        color = if (active) FlatRed else FlatSheet,
+        border = BorderStroke(1.dp, if (active) FlatRed else FlatBorder),
+        shadowElevation = 0.dp
+    ) {
+        Box(
+            modifier = Modifier.padding(contentPadding),
+            contentAlignment = Alignment.Center,
+            content = content
+        )
+    }
 }
 
-/** Khung toàn màn hình có nút đóng, dùng cho Tạo nhanh và Xem chi tiết. */
+/** Khung toàn màn hình nền phẳng đục, dùng cho Xem chi tiết. */
 @Composable
 fun FullScreen(title: String, onClose: () -> Unit, content: @Composable ColumnScope.() -> Unit) =
     Dialog(onClose, DialogProperties(usePlatformDefaultWidth = false)) {
-        BronzeDrumBackground {
-            Column(
-                Modifier
-                    .fillMaxSize()
-                    .safeDrawingPadding()
-                    .imePadding()
-                    .padding(horizontal = 16.dp)
-            ) {
-                Row(
-                    modifier = Modifier.padding(vertical = 8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    QuickGlassSurface(
-                        shape = CircleShape,
-                        onClick = onClose,
-                        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp)
-                    ) {
-                        Text("✕", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = QuickGlassInk)
-                    }
-                    Text(
-                        title,
-                        style = MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight.Bold,
-                        color = QuickGlassInk
-                    )
-                }
+        Surface(
+            modifier = Modifier.fillMaxSize(),
+            color = FlatBgDark,
+            shadowElevation = 0.dp
+        ) {
+            BronzeDrumBackground {
                 Column(
                     Modifier
-                        .verticalScroll(rememberScrollState())
-                        .padding(bottom = 24.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
-                    content = content
-                )
+                        .fillMaxSize()
+                        .safeDrawingPadding()
+                        .imePadding()
+                        .padding(horizontal = 16.dp)
+                ) {
+                    Row(
+                        modifier = Modifier.padding(vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        FlatActionSurface(
+                            shape = CircleShape,
+                            onClick = onClose,
+                            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp)
+                        ) {
+                            Text("✕", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = FlatInk)
+                        }
+                        Text(
+                            title,
+                            style = MaterialTheme.typography.titleLarge,
+                            fontWeight = FontWeight.Bold,
+                            color = FlatOnDark
+                        )
+                    }
+                    Column(
+                        Modifier
+                            .verticalScroll(rememberScrollState())
+                            .padding(bottom = 24.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                        content = content
+                    )
+                }
             }
         }
     }
@@ -169,7 +160,11 @@ fun QuickAdd(onClose: () -> Unit, onSave: (Event) -> Unit) {
 
     val focus = remember { FocusRequester() }
     Dialog(onClose, DialogProperties(usePlatformDefaultWidth = false)) {
-        BronzeDrumBackground {
+        Surface(
+            modifier = Modifier.fillMaxSize(),
+            color = FlatBgDark,
+            shadowElevation = 0.dp
+        ) {
             Column(
                 Modifier
                     .fillMaxSize()
@@ -181,18 +176,18 @@ fun QuickAdd(onClose: () -> Unit, onSave: (Event) -> Unit) {
             ) {
                 LaunchedEffect(Unit) { focus.requestFocus() }
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    QuickGlassSurface(
+                    FlatActionSurface(
                         modifier = Modifier.size(44.dp),
                         shape = CircleShape,
                         onClick = onClose,
                         contentPadding = PaddingValues(0.dp)
                     ) {
-                        Text("‹", fontSize = 24.sp, color = QuickGlassInk)
+                        Text("‹", fontSize = 24.sp, color = FlatInk)
                     }
                     Text(
-                        "Sự kiện",
+                        "Tạo nhanh sự kiện",
                         Modifier.padding(start = 14.dp),
-                        color = QuickGlassInk,
+                        color = FlatOnDark,
                         fontSize = 19.sp,
                         fontFamily = FontFamily.Serif,
                         fontWeight = FontWeight.Bold
@@ -208,14 +203,15 @@ fun QuickAdd(onClose: () -> Unit, onSave: (Event) -> Unit) {
                     minLines = 4,
                     shape = RoundedCornerShape(20.dp),
                     colors = OutlinedTextFieldDefaults.colors(
-                        focusedContainerColor = Color(0x28FFFFFF),
-                        unfocusedContainerColor = Color(0x18FFFFFF),
-                        focusedBorderColor = QuickGlassRed,
-                        unfocusedBorderColor = Color(0x88FFFFFF),
-                        focusedTextColor = QuickGlassInk,
-                        unfocusedTextColor = QuickGlassInk
+                        focusedContainerColor = FlatSheet,
+                        unfocusedContainerColor = FlatSheet,
+                        focusedBorderColor = FlatRed,
+                        unfocusedBorderColor = FlatBorder,
+                        focusedTextColor = FlatInk,
+                        unfocusedTextColor = FlatInk,
+                        cursorColor = FlatRed
                     ),
-                    placeholder = { Text("“Chủ nhật, đi xem phim…”", color = QuickGlassSub) }
+                    placeholder = { Text("“Chủ nhật, đi xem phim…”", color = FlatSub) }
                 )
 
                 Row(
@@ -223,7 +219,7 @@ fun QuickAdd(onClose: () -> Unit, onSave: (Event) -> Unit) {
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     val canAnalyze = input.isNotBlank()
-                    QuickGlassSurface(
+                    FlatActionSurface(
                         modifier = Modifier
                             .weight(1f)
                             .height(46.dp),
@@ -236,10 +232,10 @@ fun QuickAdd(onClose: () -> Unit, onSave: (Event) -> Unit) {
                             "Chi tiết",
                             fontSize = 16.sp,
                             fontWeight = FontWeight.SemiBold,
-                            color = if (canAnalyze) QuickGlassRed else QuickGlassSub
+                            color = if (canAnalyze) Color.White else FlatSub
                         )
                     }
-                    QuickGlassSurface(
+                    FlatActionSurface(
                         modifier = Modifier.size(46.dp),
                         shape = CircleShape,
                         onClick = {
@@ -252,19 +248,21 @@ fun QuickAdd(onClose: () -> Unit, onSave: (Event) -> Unit) {
                         },
                         contentPadding = PaddingValues(0.dp)
                     ) {
-                        Icon(painterResource(R.drawable.ic_mic), "Nói", Modifier.size(22.dp), tint = QuickGlassInk)
+                        Icon(painterResource(R.drawable.ic_mic), "Nói", Modifier.size(22.dp), tint = FlatInk)
                     }
                 }
 
                 if (parsed) {
                     Choices(listOf("Sự kiện", "Nhắc nhở"), if (reminder) 1 else 0) { reminder = it == 1 }
-                    QuickGlassSurface(
+                    Surface(
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(20.dp),
-                        contentPadding = PaddingValues(16.dp)
+                        color = FlatSheet,
+                        border = BorderStroke(1.dp, FlatBorder),
+                        shadowElevation = 0.dp
                     ) {
                         Column(
-                            modifier = Modifier.fillMaxWidth(),
+                            modifier = Modifier.fillMaxWidth().padding(16.dp),
                             verticalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
                             OutlinedTextField(
@@ -274,17 +272,19 @@ fun QuickAdd(onClose: () -> Unit, onSave: (Event) -> Unit) {
                                 singleLine = true,
                                 shape = RoundedCornerShape(14.dp),
                                 colors = OutlinedTextFieldDefaults.colors(
-                                    focusedContainerColor = Color(0x24FFFFFF),
-                                    unfocusedContainerColor = Color(0x14FFFFFF),
-                                    focusedBorderColor = QuickGlassRed,
-                                    unfocusedBorderColor = Color(0x88FFFFFF),
-                                    focusedTextColor = QuickGlassInk,
-                                    unfocusedTextColor = QuickGlassInk
+                                    focusedContainerColor = Color.White,
+                                    unfocusedContainerColor = Color.White,
+                                    focusedBorderColor = FlatRed,
+                                    unfocusedBorderColor = FlatBorder,
+                                    focusedTextColor = FlatInk,
+                                    unfocusedTextColor = FlatInk,
+                                    focusedLabelColor = FlatRed,
+                                    unfocusedLabelColor = FlatSub
                                 ),
                                 label = { Text(if (reminder) "Nội dung nhắc" else "Tên sự kiện") }
                             )
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                QuickGlassSurface(
+                                FlatActionSurface(
                                     modifier = Modifier.weight(1f),
                                     shape = RoundedCornerShape(12.dp),
                                     onClick = {
@@ -299,11 +299,11 @@ fun QuickAdd(onClose: () -> Unit, onSave: (Event) -> Unit) {
                                 ) {
                                     Text(
                                         "%02d/%02d/%d".format(date.dayOfMonth, date.monthValue, date.year),
-                                        color = QuickGlassInk,
+                                        color = FlatInk,
                                         fontWeight = FontWeight.Medium
                                     )
                                 }
-                                QuickGlassSurface(
+                                FlatActionSurface(
                                     modifier = Modifier.weight(1f),
                                     enabled = !allDay,
                                     shape = RoundedCornerShape(12.dp),
@@ -319,27 +319,27 @@ fun QuickAdd(onClose: () -> Unit, onSave: (Event) -> Unit) {
                                 ) {
                                     Text(
                                         hour?.let { "%02d:%02d".format(it, minute) } ?: "Chọn giờ",
-                                        color = if (!allDay) QuickGlassInk else QuickGlassSub,
+                                        color = if (!allDay) FlatInk else FlatSub,
                                         fontWeight = FontWeight.Medium
                                     )
                                 }
                             }
                             Row(verticalAlignment = Alignment.CenterVertically) {
-                                Text("Cả ngày", Modifier.weight(1f), color = QuickGlassInk)
+                                Text("Cả ngày", Modifier.weight(1f), color = FlatInk)
                                 Checkbox(
                                     checked = allDay,
                                     onCheckedChange = { allDay = it },
-                                    colors = CheckboxDefaults.colors(checkedColor = QuickGlassRed)
+                                    colors = CheckboxDefaults.colors(checkedColor = FlatRed)
                                 )
                             }
                             if (reminder && (allDay || hour == null)) {
-                                Text("Sẽ nhắc lúc 08:00.", color = QuickGlassSub, fontSize = 13.sp)
+                                Text("Sẽ nhắc lúc 08:00.", color = FlatSub, fontSize = 13.sp)
                             }
                         }
                     }
 
                     val canSave = title.isNotBlank()
-                    QuickGlassSurface(
+                    FlatActionSurface(
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(50.dp),
@@ -356,7 +356,7 @@ fun QuickAdd(onClose: () -> Unit, onSave: (Event) -> Unit) {
                         Text(
                             "✓ Xác nhận và lưu",
                             fontWeight = FontWeight.Bold,
-                            color = if (canSave) QuickGlassRed else QuickGlassSub
+                            color = if (canSave) Color.White else FlatSub
                         )
                     }
                 }
@@ -364,3 +364,23 @@ fun QuickAdd(onClose: () -> Unit, onSave: (Event) -> Unit) {
         }
     }
 }
+```[cite: 18]
+
+---
+
+### 2. `DayCard` trong `MainActivity_3.kt`
+Đổi `Surface` của `DayCard` sang nền phẳng sáng `#F8FAFC` + chữ tối để khi mở trong `FullScreen` tương phản rõ:
+```kotlin
+    val labelColor = Color(0xFF475569)
+    val valueColor = Color(0xFF0F172A)
+    val greenAccent = Color(0xFF15803D)
+    val highlightOrange = Color(0xFFB45309)
+    val redAccent = Color(0xFFDC2626)
+
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(24.dp),
+        color = Color(0xFFF8FAFC),
+        border = BorderStroke(1.dp, Color(0xFFE2E8F0)),
+        shadowElevation = 0.dp
+    ) {

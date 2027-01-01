@@ -33,16 +33,25 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 import kotlinx.coroutines.launch
 import java.time.LocalDate
 
+private val FlatRed = Color(0xFFDC2626)
+private val FlatNavBg = Color(0xFF071A33)
+private val FlatSheet = Color(0xFFF8FAFC)
+private val FlatSheetBorder = Color(0xFFE2E8F0)
+private val FlatInk = Color(0xFF0F172A)
+private val FlatSub = Color(0xFF475569)
+private val FlatGreen = Color(0xFF15803D)
+private val FlatAmber = Color(0xFFB45309)
+
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContent {
             val blueBronzeScheme = lightColorScheme(
-                primary = Color(0xFF38BDF8),
-                onPrimary = Color(0xFF061529),
-                primaryContainer = Color(0x24FFFFFF),
-                onPrimaryContainer = Color(0xFFE0F2FE),
-                secondary = Color(0xFF38BDF8),
+                primary = FlatRed,
+                onPrimary = Color.White,
+                primaryContainer = Color(0xFFFEE2E2),
+                onPrimaryContainer = FlatRed,
+                secondary = Color(0xFF0284C7),
                 surface = Color.Transparent,
                 background = Color.Transparent
             )
@@ -111,13 +120,13 @@ fun App() {
                 else -> LockScreen()
             }
         }
-        HorizontalDivider(color = Color.White.copy(alpha = 0.20f), thickness = 1.dp)
+        HorizontalDivider(color = Color(0xFF1E3A5F), thickness = 1.dp)
         NavigationBar(
             modifier = Modifier
-                .background(Color(0xFF071A33).copy(alpha = 0.85f))
+                .background(FlatNavBg)
                 .navigationBarsPadding()
                 .height(64.dp),
-            containerColor = Color.Transparent,
+            containerColor = FlatNavBg,
             tonalElevation = 0.dp,
             windowInsets = WindowInsets(0)
         ) {
@@ -144,11 +153,11 @@ fun App() {
                     },
                     alwaysShowLabel = true,
                     colors = NavigationBarItemDefaults.colors(
-                        selectedIconColor = Color(0xFF7DD3FC),
-                        selectedTextColor = Color(0xFF7DD3FC),
-                        indicatorColor = Color.White.copy(alpha = 0.12f),
-                        unselectedIconColor = Color.White.copy(alpha = 0.72f),
-                        unselectedTextColor = Color.White.copy(alpha = 0.72f)
+                        selectedIconColor = Color.White,
+                        selectedTextColor = Color.White,
+                        indicatorColor = FlatRed,
+                        unselectedIconColor = Color(0xFFCBD5E1),
+                        unselectedTextColor = Color(0xFFCBD5E1)
                     )
                 )
             }
@@ -166,17 +175,11 @@ fun DayCard(d: LocalDate) {
     var showDirectionDetail by remember(d) { mutableStateOf(false) }
     var showRatingInfo by remember { mutableStateOf(false) }
 
-    val labelColor = Color(0xCCFFFFFF)
-    val valueColor = Color(0xFFF0F9FF)
-    val greenAccent = Color(0xFF4ADE80)
-    val highlightOrange = Color(0xFFFBBF24)
-    val skyAccent = Color(0xFF7DD3FC)
-
     Surface(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(24.dp),
-        color = Color.White.copy(alpha = 0.14f),
-        border = BorderStroke(1.dp, CardBorder),
+        color = FlatSheet,
+        border = BorderStroke(1.dp, FlatSheetBorder),
         shadowElevation = 0.dp
     ) {
         Column(
@@ -188,7 +191,7 @@ fun DayCard(d: LocalDate) {
                     text = "Tóm tắt ngày",
                     fontSize = 19.sp,
                     fontWeight = FontWeight.Bold,
-                    color = valueColor
+                    color = FlatInk
                 )
                 Spacer(Modifier.width(8.dp))
                 Box(
@@ -198,14 +201,14 @@ fun DayCard(d: LocalDate) {
                         .clickable { showRatingInfo = !showRatingInfo },
                     contentAlignment = Alignment.Center
                 ) {
-                    Text("ⓘ", color = skyAccent, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                    Text("ⓘ", color = FlatRed, fontSize = 16.sp, fontWeight = FontWeight.Bold)
                 }
             }
 
             if (showRatingInfo) {
                 Text(
                     text = "Đánh giá tổng hợp dựa trên Hoàng đạo/Hắc đạo, Nhị thập bát tú, Thập nhị kiến trừ và các ngày kỵ dân gian.",
-                    color = labelColor,
+                    color = FlatSub,
                     fontSize = 12.sp
                 )
             }
@@ -223,7 +226,7 @@ fun DayCard(d: LocalDate) {
                         val activeCount = (summary.ratingPercent * segments).toInt().coerceIn(1, segments)
                         for (i in 0 until segments) {
                             drawArc(
-                                color = if (i < activeCount) ratingColor else Color.White.copy(alpha = 0.20f),
+                                color = if (i < activeCount) ratingColor else Color(0xFFCBD5E1),
                                 startAngle = -90f + i * (sweep + gap),
                                 sweepAngle = sweep,
                                 useCenter = false,
@@ -237,42 +240,42 @@ fun DayCard(d: LocalDate) {
                         text = "ĐÁNH GIÁ NGÀY",
                         fontSize = 11.sp,
                         fontWeight = FontWeight.SemiBold,
-                        color = labelColor,
+                        color = FlatSub,
                         letterSpacing = 0.8.sp
                     )
                     Text(
                         text = summary.ratingTitle,
                         fontSize = 18.sp,
                         fontWeight = FontWeight.Bold,
-                        color = valueColor
+                        color = FlatInk
                     )
                 }
             }
 
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(summary.subtitle, fontSize = 14.sp, color = valueColor)
-                Text(summary.adviceNote, fontSize = 14.sp, color = labelColor)
+                Text(summary.subtitle, fontSize = 14.sp, color = FlatInk)
+                Text(summary.adviceNote, fontSize = 14.sp, color = FlatSub)
             }
 
-            HorizontalDivider(color = CardBorder)
+            HorizontalDivider(color = FlatSheetBorder)
 
             val labelWidth = 96.dp
 
             Row(Modifier.fillMaxWidth()) {
-                Text("Nên làm", Modifier.width(labelWidth), color = labelColor, fontSize = 14.sp)
-                Text(summary.shouldDo, Modifier.weight(1f), color = valueColor, fontSize = 14.sp)
+                Text("Nên làm", Modifier.width(labelWidth), color = FlatSub, fontSize = 14.sp)
+                Text(summary.shouldDo, Modifier.weight(1f), color = FlatInk, fontSize = 14.sp)
             }
 
             Row(Modifier.fillMaxWidth()) {
-                Text("Việc kỵ", Modifier.width(labelWidth), color = labelColor, fontSize = 14.sp)
+                Text("Việc kỵ", Modifier.width(labelWidth), color = FlatSub, fontSize = 14.sp)
                 Column(Modifier.weight(1f)) {
                     Text(
                         text = buildAnnotatedString {
-                            pushStyle(SpanStyle(fontWeight = FontWeight.Bold, color = valueColor))
+                            pushStyle(SpanStyle(fontWeight = FontWeight.Bold, color = FlatInk))
                             append(summary.avoidMain)
                             pop()
                             append(" ")
-                            pushStyle(SpanStyle(color = labelColor))
+                            pushStyle(SpanStyle(color = FlatSub))
                             append(summary.avoidNote)
                             pop()
                         },
@@ -282,15 +285,15 @@ fun DayCard(d: LocalDate) {
             }
 
             Row(Modifier.fillMaxWidth()) {
-                Text("Ngày kỵ", Modifier.width(labelWidth), color = labelColor, fontSize = 14.sp)
+                Text("Ngày kỵ", Modifier.width(labelWidth), color = FlatSub, fontSize = 14.sp)
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     if (summary.badDays.isEmpty()) {
-                        Text("Không phạm ngày kỵ lớn", color = valueColor, fontSize = 14.sp)
+                        Text("Không phạm ngày kỵ lớn", color = FlatInk, fontSize = 14.sp)
                     } else {
                         Text(
                             text = summary.badDays.joinToString(", ") { it.first },
                             fontWeight = FontWeight.Bold,
-                            color = valueColor,
+                            color = FlatInk,
                             fontSize = 14.sp
                         )
                         Row(
@@ -299,43 +302,43 @@ fun DayCard(d: LocalDate) {
                         ) {
                             Text(
                                 text = if (showMeaning) "Ẩn ý nghĩa ⌃" else "Xem ý nghĩa ⌄",
-                                color = skyAccent,
+                                color = FlatRed,
                                 fontWeight = FontWeight.SemiBold,
                                 fontSize = 13.sp
                             )
                         }
                         if (showMeaning) {
                             summary.badDays.forEach { (name, desc) ->
-                                Text("• $name:$desc", color = labelColor, fontSize = 13.sp)
+                                Text("• $name:$desc", color = FlatSub, fontSize = 13.sp)
                             }
                         }
                     }
                 }
             }
 
-            HorizontalDivider(color = CardBorder)
+            HorizontalDivider(color = FlatSheetBorder)
 
             Column(Modifier.fillMaxWidth().clickable { showAllHours = !showAllHours }) {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Text("Giờ tốt", Modifier.width(labelWidth), color = labelColor, fontSize = 14.sp)
+                    Text("Giờ tốt", Modifier.width(labelWidth), color = FlatSub, fontSize = 14.sp)
                     Text(
                         text = buildAnnotatedString {
                             val firstParts = summary.goodHoursHighlight.first.split(" ")
-                            pushStyle(SpanStyle(fontWeight = FontWeight.Bold, color = highlightOrange))
+                            pushStyle(SpanStyle(fontWeight = FontWeight.Bold, color = FlatAmber))
                             append(firstParts.first())
                             pop()
                             if (firstParts.size > 1) {
-                                pushStyle(SpanStyle(color = labelColor))
+                                pushStyle(SpanStyle(color = FlatSub))
                                 append(" " + firstParts.drop(1).joinToString(" "))
                                 pop()
                             }
                             append(" · ")
                             val secondParts = summary.goodHoursHighlight.second.split(" ")
-                            pushStyle(SpanStyle(fontWeight = FontWeight.Bold, color = valueColor))
+                            pushStyle(SpanStyle(fontWeight = FontWeight.Bold, color = FlatInk))
                             append(secondParts.first())
                             pop()
                             if (secondParts.size > 1) {
-                                pushStyle(SpanStyle(color = labelColor))
+                                pushStyle(SpanStyle(color = FlatSub))
                                 append(" " + secondParts.drop(1).joinToString(" "))
                                 pop()
                             }
@@ -343,66 +346,66 @@ fun DayCard(d: LocalDate) {
                         modifier = Modifier.weight(1f),
                         fontSize = 14.sp
                     )
-                    Text(if (showAllHours) "⌄" else "›", color = labelColor, fontSize = 18.sp)
+                    Text(if (showAllHours) "⌄" else "›", color = FlatSub, fontSize = 18.sp)
                 }
                 if (showAllHours) {
                     Spacer(Modifier.height(6.dp))
                     Row {
                         Spacer(Modifier.width(labelWidth))
-                        Text("Tất cả: ${summary.allGoodHours}", color = labelColor, fontSize = 13.sp)
+                        Text("Tất cả: ${summary.allGoodHours}", color = FlatSub, fontSize = 13.sp)
                     }
                 }
             }
 
             Column(Modifier.fillMaxWidth().clickable { showDirectionDetail = !showDirectionDetail }) {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Text("Hướng tốt", Modifier.width(labelWidth), color = labelColor, fontSize = 14.sp)
+                    Text("Hướng tốt", Modifier.width(labelWidth), color = FlatSub, fontSize = 14.sp)
                     Text(
                         text = buildAnnotatedString {
-                            pushStyle(SpanStyle(fontWeight = FontWeight.Bold, color = valueColor))
+                            pushStyle(SpanStyle(fontWeight = FontWeight.Bold, color = FlatInk))
                             append(summary.goodDirections.first)
                             pop()
-                            pushStyle(SpanStyle(color = labelColor))
+                            pushStyle(SpanStyle(color = FlatSub))
                             append(" (Hỷ Thần) · ")
                             pop()
-                            pushStyle(SpanStyle(fontWeight = FontWeight.Bold, color = valueColor))
+                            pushStyle(SpanStyle(fontWeight = FontWeight.Bold, color = FlatInk))
                             append(summary.goodDirections.second)
                             pop()
-                            pushStyle(SpanStyle(color = labelColor))
+                            pushStyle(SpanStyle(color = FlatSub))
                             append(" (Tài Thần)")
                             pop()
                         },
                         modifier = Modifier.weight(1f),
                         fontSize = 14.sp
                     )
-                    Text(if (showDirectionDetail) "⌄" else "›", color = labelColor, fontSize = 18.sp)
+                    Text(if (showDirectionDetail) "⌄" else "›", color = FlatSub, fontSize = 18.sp)
                 }
                 if (showDirectionDetail) {
                     Spacer(Modifier.height(6.dp))
                     Row {
                         Spacer(Modifier.width(labelWidth))
-                        Text("Xuất hành hướng Hỷ Thần đón may mắn, Tài Thần đón tài lộc.", color = labelColor, fontSize = 13.sp)
+                        Text("Xuất hành hướng Hỷ Thần đón may mắn, Tài Thần đón tài lộc.", color = FlatSub, fontSize = 13.sp)
                     }
                 }
             }
 
             Row(Modifier.fillMaxWidth()) {
-                Text("Tuổi xung", Modifier.width(labelWidth), color = labelColor, fontSize = 14.sp)
+                Text("Tuổi xung", Modifier.width(labelWidth), color = FlatSub, fontSize = 14.sp)
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text("Ngày: ${summary.conflictDayAges}", color = valueColor, fontSize = 14.sp)
-                    Text("Tháng: ${summary.conflictMonthAges}", color = valueColor, fontSize = 14.sp)
+                    Text("Ngày: ${summary.conflictDayAges}", color = FlatInk, fontSize = 14.sp)
+                    Text("Tháng: ${summary.conflictMonthAges}", color = FlatInk, fontSize = 14.sp)
                 }
             }
 
             val dayEvents = Store(context).events.filter { it.on(d) }
             val holidayName = LunarCalendar.holiday(d)
             if (dayEvents.isNotEmpty() || holidayName != null) {
-                HorizontalDivider(color = CardBorder)
+                HorizontalDivider(color = FlatSheetBorder)
                 holidayName?.let {
-                    Text("Ngày lễ: $it", color = greenAccent, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
+                    Text("Ngày lễ: $it", color = FlatGreen, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
                 }
                 dayEvents.forEach {
-                    Text("Sự kiện: ${it.name}", color = greenAccent, fontSize = 14.sp)
+                    Text("Sự kiện: ${it.name}", color = FlatGreen, fontSize = 14.sp)
                 }
             }
         }
