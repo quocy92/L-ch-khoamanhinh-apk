@@ -64,8 +64,6 @@ object Painter {
         c.drawCircle(cx, cy, radius * 0.32f, paint(0xCCB71C1C.toInt()))
     }
 
-    
-
     /** Sự kiện của người dùng sắp tới; chưa có thì hiện ngày lễ (tối đa 3 mục). */
     private fun upcoming(store: Store, d: LocalDate): List<Pair<Event, LocalDate>> {
         fun next(list: List<Event>) = list.mapNotNull { e ->
@@ -221,13 +219,6 @@ object Painter {
             else -> {
                 gradient(0xFFB71C1C.toInt(), 0xFF3E0404.toInt())
 
-                drawFirework(c, w * 0.22f, h * 0.20f, w * 0.11f, 0x28FFD54F)
-                drawFirework(c, w * 0.80f, h * 0.24f, w * 0.09f, 0x24FFE082)
-                drawFirework(c, w * 0.16f, h * 0.52f, w * 0.08f, 0x1EFFD54F)
-
-                drawLantern(c, w * 0.13f, h * 0.045f, w * 0.048f)
-                drawLantern(c, w * 0.87f, h * 0.065f, w * 0.042f)
-
                 val dot = paint(0x55FFE082)
                 for (i in 0 until 42) {
                     val bx = ((i * 397 + 73) % w).toFloat()
@@ -254,7 +245,7 @@ object Painter {
         val sheetH = when (kind) {
             1 -> sheetW * 0.48f
             2 -> w * 0.25f
-            3 -> w * 0.37f
+            3 -> w * 0.22f
             else -> sheetW * 1.2f
         }
         val bottomEdge = if (kind >= 2) 0.86f else 0.9f
@@ -274,14 +265,11 @@ object Painter {
             }
             c.drawCircle(x, mascotCenterY, side * 0.56f, auraRing)
             c.drawCircle(x, mascotCenterY, side * 0.63f, auraRing.apply { strokeWidth = w * 0.002f })
-
-            drawLuckyCloud(c, x - side * 0.62f, bottom - side * 0.22f, side * 0.36f, flip = false)
-            drawLuckyCloud(c, x + side * 0.62f, bottom - side * 0.26f, side * 0.34f, flip = true)
         }
         val rect = RectF((w - sheetW) / 2, top, (w + sheetW) / 2, top + sheetH)
-        val round = w * 0.045f
-        if (paper == 2) glass(c, bmp, rect, if (kind == 0) sheetW * 0.055f else round * 1.4f)
-        if (paper == 0 && kind != 0) {
+        val round = if (kind == 3) rect.height() * 0.5f else w * 0.045f
+        if (paper == 2 && kind != 3) glass(c, bmp, rect, if (kind == 0) sheetW * 0.055f else round * 1.4f)
+        if (paper == 0 && kind != 0 && kind != 3) {
             c.drawRoundRect(rect, round, round, paint(pal.head))
             c.drawRoundRect(rect, round, round, paint(0x66E9C46A).apply {
                 style = Paint.Style.STROKE
@@ -433,7 +421,6 @@ object Painter {
         val evCountLabelPaint = makeTextPaint((cardH * 0.23f).coerceAtMost(w * 0.030f), secondaryTextColor, Paint.Align.RIGHT, bold = false)
         val evCountValuePaint = makeTextPaint((cardH * 0.30f).coerceAtMost(w * 0.038f), primaryTextColor, Paint.Align.RIGHT, bold = false)
 
-        // Cột trái: ngày âm + ÂL + tháng âm
         val leftW = (cardRect.width() * 0.23f).coerceAtLeast(w * 0.14f)
         val leftCenter = cardRect.left + leftW * 0.56f
         val dayStr = "${evLunar.day}"
@@ -443,14 +430,12 @@ object Painter {
         c.drawText("ÂL", leftCenter + dayW * 0.44f, dayBaseY - cardH * 0.20f, evAlPaint)
         c.drawText("Tháng ${evLunar.month}", leftCenter, cardRect.bottom - cardH * 0.16f, evMonthPaint)
 
-        // Vạch dọc
         val divX = cardRect.left + leftW + w * 0.014f
         c.drawLine(
             divX, cardRect.top + cardH * 0.24f, divX, cardRect.bottom - cardH * 0.24f,
             paint(dividerColor).apply { strokeWidth = (w * 0.003f).coerceAtLeast(2f); strokeCap = Paint.Cap.ROUND }
         )
 
-        // Cột phải: "Còn" / "X Ngày" hoặc "Hôm nay"
         val countX = cardRect.right - w * 0.036f
         val valueStr = if (days == 0L) "Hôm nay" else "$days Ngày"
         val rightW = maxOf(
@@ -466,7 +451,6 @@ object Painter {
             c.drawText(valueStr, countX, cardRect.bottom - cardH * 0.17f, evCountValuePaint)
         }
 
-        // Cột giữa: tên sự kiện + ngày dương
         val titleX = divX + w * 0.024f
         val maxTitleW = (countX - rightW - w * 0.026f - titleX).coerceAtLeast(w * 0.12f)
         var title = e.name
