@@ -180,15 +180,23 @@ fun TodayScreen() {
                         )
                         Button(
                             onClick = { detail = true },
-                            modifier = Modifier.padding(bottom = 14.dp),
-                            shape = RoundedCornerShape(14.dp),
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = FlatRed,
-                                contentColor = Color.White
+                            modifier = Modifier
+                                .padding(bottom = 14.dp)
+                                .heightIn(min = 48.dp),
+                            shape = RoundedCornerShape(18.dp),
+                            colors = ButtonDefaults.outlinedButtonColors(
+                                containerColor = Color.White,
+                                contentColor = FlatInk
                             ),
-                            elevation = ButtonDefaults.buttonElevation(0.dp, 0.dp, 0.dp)
+                            border = BorderStroke(1.dp, CardBorder),
+                            contentPadding = PaddingValues(horizontal = 28.dp, vertical = 12.dp)
                         ) {
-                            Text("Xem chi tiết", fontWeight = FontWeight.SemiBold)
+                            Text(
+                                "Xem chi tiết",
+                                fontSize = 16.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = FlatInk
+                            )
                         }
                     }
                 }
