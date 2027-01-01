@@ -202,10 +202,10 @@ fun LockScreen() {
         store.color
     ) {
         Painter.wallpaper(
-            context = context,
-            date = LocalDate.now(),
-            w = (w / 2).coerceAtLeast(360),
-            h = (h / 2).coerceAtLeast(640)
+            context,
+            LocalDate.now(),
+            (w / 2).coerceAtLeast(360),
+            (h / 2).coerceAtLeast(640)
         )
     }
 
