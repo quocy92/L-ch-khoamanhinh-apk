@@ -481,4 +481,151 @@ object Painter {
         // Cột trái trên: Thời tiết
         if (weather != null) {
             weatherIcon(c, leftCenter - w * 0.044f, r.top + r.height() * 0.22f, w * 0.046f, weather.code)
-            c.
+            c.text(
+                "${weather.temp}°",
+                leftCenter + w * 0.028f,
+                r.top + r.height() * 0.28f,
+                w * 0.050f,
+                Color.WHITE,
+                leftW * 0.55f,
+                bold = true,
+                shadow = true
+            )
+            c.text(
+                weather.desc,
+                leftCenter,
+                r.top + r.height() * 0.43f,
+                w * 0.026f,
+                Color.WHITE,
+                leftW * 0.9f,
+                bold = false,
+                shadow = true
+            )
+        } else {
+            c.text("—°", leftCenter, r.top + r.height() * 0.31f, w * 0.042f, Color.WHITE, shadow = true)
+        }
+
+        // Cột trái dưới: Ngày Âm lịch
+        val dayStr = "${l.day}"
+        val dayPaint = paint(Color.WHITE).apply {
+            textSize = w * 0.074f
+            textAlign = Paint.Align.CENTER
+            typeface = Typeface.create("sans-serif", Typeface.BOLD)
+            setShadowLayer(w * 0.01f, 0f, w * 0.003f, 0x99000000.toInt())
+        }
+        val dayX = leftCenter - w * 0.014f
+        val dayY = r.top + r.height() * 0.75f
+        c.drawText(dayStr, dayX, dayY, dayPaint)
+
+        val alX = dayX + dayPaint.measureText(dayStr) / 2f + w * 0.015f
+        c.text("ÂL", alX, dayY - w * 0.034f, w * 0.022f, GOLD, bold = true, shadow = true)
+        c.text(
+            "Tháng ${l.month}",
+            leftCenter,
+            r.top + r.height() * 0.88f,
+            w * 0.027f,
+            Color.WHITE,
+            leftW * 0.9f,
+            bold = false,
+            shadow = true
+        )
+
+        // Cột phải: Tối đa 3 sự kiện gần nhất + ngày dưới tên sự kiện
+        val listLeft = colSplit + w * 0.028f
+        val listRight = r.right - w * 0.032f
+        val rightColW = w * 0.16f
+        val nameMaxW = (listRight - listLeft - rightColW - w * 0.025f).coerceAtLeast(w * 0.2f)
+
+        val shown = events.take(3)
+        if (shown.isEmpty()) {
+            c.text("Chưa có sự kiện", (listLeft + listRight) / 2f, r.centerY(), w * 0.036f, Color.WHITE, shadow = true)
+            return
+        }
+
+        val rowStep = r.height() / (shown.size + 0.25f)
+        val firstTitleY = r.top + rowStep * 0.56f
+        val textPaint = paint(Color.WHITE).apply {
+            textSize = w * 0.036f
+            textAlign = Paint.Align.LEFT
+            typeface = Typeface.create("sans-serif", Typeface.BOLD)
+            setShadowLayer(w * 0.008f, 0f, w * 0.002f, 0x99000000.toInt())
+        }
+        val datePaint = paint(0xFFE5E7EB.toInt()).apply {
+            textSize = w * 0.025f
+            textAlign = Paint.Align.LEFT
+            typeface = Typeface.create("sans-serif", Typeface.NORMAL)
+            setShadowLayer(w * 0.007f, 0f, w * 0.002f, 0x99000000.toInt())
+        }
+        val rightPaint = paint(GOLD).apply {
+            textSize = w * 0.031f
+            textAlign = Paint.Align.RIGHT
+            typeface = Typeface.create("sans-serif", Typeface.BOLD)
+            setShadowLayer(w * 0.008f, 0f, w * 0.002f, 0x99000000.toInt())
+        }
+
+        shown.forEachIndexed { i, (e, date) ->
+            val titleY = firstTitleY + rowStep * i
+            val dateY = titleY + w * 0.030f
+            val days = date.toEpochDay() - d.toEpochDay()
+            val rightLabel = if (days == 0L) "Hôm nay" else "${days}d"
+            val dateText = formatEventDate(e, date)
+
+            c.drawCircle(listLeft, titleY - w * 0.011f, w * 0.0055f, paint(GOLD))
+
+            var title = e.name
+            while (title.length > 1 && textPaint.measureText(title) > nameMaxW) {
+                title = title.dropLast(2) + "…"
+            }
+            c.drawText(title, listLeft + w * 0.022f, titleY, textPaint)
+            c.drawText(dateText, listLeft + w * 0.022f, dateY, datePaint)
+            c.drawText(rightLabel, listRight, titleY + w * 0.008f, rightPaint)
+        }
+    }
+
+    /** Kính lỏng: làm mờ mịn và phóng nhẹ phần nền phía sau, phủ ánh sáng và viền bắt sáng. */
+    private fun glass(c: Canvas, source: Bitmap, r: RectF, radius: Float) {
+        val left = r.left.toInt().coerceIn(0, source.width - 1)
+        val top = r.top.toInt().coerceIn(0, source.height - 1)
+        val cw = r.width().toInt().coerceIn(1, source.width - left)
+        val ch = r.height().toInt().coerceIn(1, source.height - top)
+        val crop = Bitmap.createBitmap(source, left, top, cw, ch)
+        val unit = max(1, source.width / 100)
+        val tiny = Bitmap.createScaledBitmap(crop, max(4, cw / unit), max(4, ch / unit), true)
+        val soft = Bitmap.createScaledBitmap(tiny, max(8, cw / 10), max(8, ch / 10), true)
+        val shape = Path().apply { addRoundRect(r, radius, radius, Path.Direction.CW) }
+        c.save()
+        c.clipPath(shape)
+        val grow = r.width() * 0.03f
+        c.drawBitmap(soft, null, RectF(r.left - grow, r.top - grow, r.right + grow, r.bottom + grow),
+            Paint(Paint.FILTER_BITMAP_FLAG))
+        c.drawRect(r, paint(0x30000000))
+        c.drawRect(r, paint(Color.WHITE).apply {
+            shader = LinearGradient(r.left, r.top, r.left, r.bottom, intArrayOf(0x4DFFFFFF, 0x0DFFFFFF, 0x26FFFFFF),
+                null, Shader.TileMode.CLAMP)
+        })
+        c.drawRoundRect(r, radius, radius, paint(0x18FFFFFF).apply {
+            style = Paint.Style.STROKE
+            strokeWidth = source.width * 0.018f
+        })
+        c.restore()
+        c.drawRoundRect(r, radius, radius, paint(Color.WHITE).apply {
+            style = Paint.Style.STROKE
+            strokeWidth = source.width * 0.005f
+            shader = LinearGradient(r.left, r.top, r.right, r.bottom,
+                intArrayOf(0xF2FFFFFF.toInt(), 0x26FFFFFF, 0x26FFFFFF, 0xB3FFFFFF.toInt()), null,
+                Shader.TileMode.CLAMP)
+        })
+        crop.recycle()
+        tiny.recycle()
+        soft.recycle()
+    }
+
+    private fun decodePhoto(store: Store, target: Int): Bitmap? {
+        if (!store.photo.exists()) return null
+        val o = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        BitmapFactory.decodeFile(store.photo.path, o)
+        var sample = 1
+        while (max(o.outWidth, o.outHeight) / (sample * 2) >= target) sample *= 2
+        return BitmapFactory.decodeFile(store.photo.path, BitmapFactory.Options().apply { inSampleSize = sample })
+    }
+}
