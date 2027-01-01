@@ -21,7 +21,7 @@ object LockWallpaper {
         if (!manager.isWallpaperSupported || !manager.isSetWallpaperAllowed) return false
         val today = LunarCalendar.today()
         val (w, h) = screenSize(context)
-        if (Store(context).style == 2) LockWeather.fetch(context)
+        if (Store(context).style in 2..3) LockWeather.fetch(context)
         val id = manager.setBitmap(Painter.wallpaper(context, today, w, h), null, true, WallpaperManager.FLAG_LOCK)
         if (id != 0) Store(context).apply {
             appliedDay = today.toEpochDay()
@@ -35,7 +35,7 @@ object LockWallpaper {
         val store = Store(context)
         // Kiểu Thời tiết vẽ lại khoảng mỗi giờ, các kiểu khác mỗi ngày một lần
         val stale = store.appliedDay != LunarCalendar.today().toEpochDay() ||
-            (store.style == 2 && System.currentTimeMillis() - store.appliedAt > 55 * 60_000L)
+            (store.style in 2..3 && System.currentTimeMillis() - store.appliedAt > 55 * 60_000L)
         if (store.auto && store.appliedDay >= 0 && stale) apply(context)
     }
 }
