@@ -364,4 +364,3 @@ fun QuickAdd(onClose: () -> Unit, onSave: (Event) -> Unit) {
         }
     }
 }
-```[cite: 2, 3, 10]
