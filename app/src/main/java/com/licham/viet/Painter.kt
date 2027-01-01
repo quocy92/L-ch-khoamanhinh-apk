@@ -18,7 +18,6 @@ val PALETTES = listOf(
     Palette("Hồng đào", 0xFFBE185D.toInt(), 0xFF831843.toInt(), 0xFFFFFFFF.toInt()),
 )
 val TEMPLATES = listOf("Cổ điển", "Âm lịch lớn")
-)
 
 private val QUOTES = listOf(
     "Thất bại là mẹ thành công.", "Chị ngã em nâng.", "Có công mài sắt, có ngày nên kim.",
@@ -133,6 +132,14 @@ object Painter {
             RectF(cx - scale * 0.55f, cy + scale * 0.08f, cx + scale * 0.55f, cy + scale * 0.26f),
             scale * 0.1f, scale * 0.1f, p
         )
+    }
+
+    /** Sự kiện của người dùng sắp tới; chưa có thì hiện ngày lễ (tối đa 3 mục). */
+    private fun upcoming(store: Store, d: LocalDate): List<Pair<Event, LocalDate>> {
+        fun next(list: List<Event>) = list.mapNotNull { e ->
+            (0L..400L).asSequence().map { d.plusDays(it) }.firstOrNull { e.on(it) }?.let { e to it }
+        }.sortedBy { it.second }
+        return next(store.events).ifEmpty { next(HOLIDAYS) }.take(3)
     }
 
     /** Một tờ lịch đơn lẻ, tỉ lệ rộng:cao = 5:6 (hoặc mở rộng đáy cho nút Xem chi tiết). */
@@ -322,8 +329,6 @@ object Painter {
         val top = if (store.center) (h - sheetH) / 2 + h * 0.07f else h * bottomEdge - sheetH
         val x = w / 2f
         if (store.background == 0 && kind < 2) {
-            val chi = if (store.zodiac >= 0) store.zodiac
-            else (LunarCalendar.toLunar(d).year + 8) % 12
             val side = w * 0.34f
             val bottom = top - w * 0.015f
             val mascotCenterY = bottom - side * 0.5f
@@ -340,13 +345,6 @@ object Painter {
 
             drawLuckyCloud(c, x - side * 0.62f, bottom - side * 0.22f, side * 0.36f, flip = false)
             drawLuckyCloud(c, x + side * 0.62f, bottom - side * 0.26f, side * 0.34f, flip = true)
-
-            val art = BitmapFactory.decodeResource(context.resources, ZODIAC_ART[chi])
-            c.drawBitmap(
-                art, null,
-                RectF(x - side / 2, bottom - side, x + side / 2, bottom),
-                Paint(Paint.FILTER_BITMAP_FLAG)
-            )
         }
         val rect = RectF((w - sheetW) / 2, top, (w + sheetW) / 2, top + sheetH)
         val round = w * 0.045f
@@ -361,7 +359,7 @@ object Painter {
         when (kind) {
             0 -> drawSheet(c, store, d, rect, clear = paper != 0, outline = paper == 1)
             2 -> drawWeather(c, LockWeather.cached(context), d, rect, w.toFloat())
-            3 -> drawEvents(c, events, LockWeather.cached(context), d, rect, w.toFloat())
+            3 -> drawEvents(c, events, d, rect, w.toFloat(), bgMode = paper)
             else -> drawMinimal(c, d, rect)
         }
         return bmp
@@ -434,7 +432,7 @@ object Painter {
         }
     }
 
-    /** Sự kiện của người dùng sắp tới; chưa có thì hiện ngày lễ (tối đa 3 mục). */
+    /** Sự kiện sắp tới gần nhất ở màn hình khóa (hỗ trợ Đặc / Trong suốt / Kính lỏng). */
     private fun drawEvents(
         c: Canvas,
         events: List<Pair<Event, LocalDate>>,
@@ -452,7 +450,6 @@ object Painter {
         val isTransparent = bgMode == 1
         val useShadow = !isSolid
 
-        // Vạch chia cột trái (Âm lịch) và cột phải (1 sự kiện gần nhất)
         c.drawLine(
             colSplit,
             r.top + r.height() * 0.14f,
@@ -461,7 +458,6 @@ object Painter {
             paint(if (isSolid) 0xFFCBD5E1.toInt() else 0x55FFFFFF).apply { strokeWidth = w * 0.0025f }
         )
 
-        // Cột trái: Ngày Âm lịch
         val dayStr = "${l.day}"
         val dayPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             color = if (isSolid) 0xFF0F172A.toInt() else Color.WHITE
@@ -495,7 +491,6 @@ object Painter {
             shadow = useShadow
         )
 
-        // Cột phải: Chỉ 1 thẻ sự kiện gần nhất
         val listLeft = colSplit + w * 0.022f
         val listRight = r.right - w * 0.016f
         val listW = (listRight - listLeft).coerceAtLeast(1f)
@@ -521,9 +516,9 @@ object Painter {
         val evLunar = LunarCalendar.toLunar(date)
 
         val cardFillColor = when (bgMode) {
-            0 -> 0xFFF8FAFC.toInt()    // Đặc
-            1 -> Color.TRANSPARENT      // Trong suốt
-            else -> 0x26FFFFFF.toInt()  // Kính lỏng
+            0 -> 0xFFF8FAFC.toInt()
+            1 -> Color.TRANSPARENT
+            else -> 0x26FFFFFF.toInt()
         }
         val cardBorderColor = when (bgMode) {
             0 -> 0xFFE2E8F0.toInt()
@@ -571,7 +566,6 @@ object Painter {
         }
         c.drawRoundRect(cardRect, radius, radius, strokePaint)
 
-        // Cột trái thẻ: ngày âm + ÂL + tháng âm
         val leftWCard = (listW * 0.22f).coerceAtLeast(w * 0.135f)
         val leftCenterCard = cardRect.left + leftWCard * 0.52f
         val dayStrCard = "${evLunar.day}"
@@ -582,11 +576,9 @@ object Painter {
         c.drawText("ÂL", leftCenterCard + dayWCard * 0.44f, dayBaseY - cardH * 0.20f, evAlPaint)
         c.drawText("Tháng ${evLunar.month}", leftCenterCard, cardRect.bottom - cardH * 0.16f, evMonthPaint)
 
-        // Vạch dọc ngăn cách
         val divX = cardRect.left + leftWCard + w * 0.012f
         c.drawLine(divX, cardRect.top + cardH * 0.24f, divX, cardRect.bottom - cardH * 0.24f, dividerPaint)
 
-        // Cột phải thẻ: "Còn" / "X Ngày" (hoặc "Hôm nay")
         val countX = cardRect.right - w * 0.030f
         val valueStr = if (days == 0L) "Hôm nay" else "$days Ngày"
         val rightW = maxOf(
@@ -602,7 +594,6 @@ object Painter {
             c.drawText(valueStr, countX, cardRect.bottom - cardH * 0.17f, evCountValuePaint)
         }
 
-        // Cột giữa thẻ: tên sự kiện + ngày dương (d/M)
         val titleX = divX + w * 0.022f
         val maxTitleW = (countX - rightW - w * 0.024f - titleX).coerceAtLeast(w * 0.12f)
         var title = e.name
