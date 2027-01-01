@@ -31,22 +31,22 @@ import kotlinx.coroutines.withContext
 import java.text.Normalizer
 import java.time.LocalDate
 
-private val GlassRed = Color(0xFFB91C1C)
-private val GlassInk = Color(0xFF111827)
-private val GlassSub = Color(0xFF6B7280)
-private val GlassGreen = Color(0xFF15803D)
+private val GlassAccent = Color(0xFF7DD3FC)
+private val GlassInk = Color(0xFFF0F9FF)
+private val GlassSub = Color(0xCCFFFFFF)
+private val GlassGreen = Color(0xFF4ADE80)
 
 private val GlassFillIdle = Brush.linearGradient(
-    listOf(Color(0x18FFFFFF), Color(0x06FFFFFF))
+    listOf(Color(0x1CFFFFFF), Color(0x0AFFFFFF))
 )
 private val GlassFillActive = Brush.linearGradient(
-    listOf(Color(0x30FFFFFF), Color(0x0EFFFFFF))
+    listOf(Color(0x33FFFFFF), Color(0x14FFFFFF))
 )
 private val GlassRimIdle = Brush.verticalGradient(
-    listOf(Color(0xB3FFFFFF), Color(0x26000000))
+    listOf(Color(0x66FFFFFF), Color(0x1EFFFFFF))
 )
 private val GlassRimActive = Brush.verticalGradient(
-    listOf(Color(0xE6FFFFFF), GlassRed.copy(alpha = 0.65f), Color(0x33FFFFFF))
+    listOf(Color(0xE6FFFFFF), GlassAccent.copy(alpha = 0.70f), Color(0x33FFFFFF))
 )
 
 /** Bỏ dấu để gõ "tet" vẫn tìm được "Tết". */
@@ -79,7 +79,7 @@ private fun GlassChip(
             text = label,
             fontSize = 13.sp,
             fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
-            color = if (selected) GlassRed else Color(0xFF374151),
+            color = if (selected) GlassAccent else GlassInk,
             maxLines = 1,
             softWrap = false,
             overflow = TextOverflow.Ellipsis
@@ -162,7 +162,7 @@ fun EventsScreen() {
                         if (query == null) "Tìm" else "Huỷ",
                         fontSize = 13.sp,
                         fontWeight = FontWeight.Medium,
-                        color = Color(0xFF374151)
+                        color = GlassInk
                     )
                 }
                 Box(
@@ -173,7 +173,7 @@ fun EventsScreen() {
                         .clickable { quickAdding = true }
                         .padding(horizontal = 11.dp, vertical = 7.dp)
                 ) {
-                    Text("Nhanh", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = GlassRed)
+                    Text("Nhanh", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = GlassAccent)
                 }
                 Box(
                     modifier = Modifier
@@ -183,7 +183,7 @@ fun EventsScreen() {
                         .clickable { editing = null; adding = true }
                         .padding(horizontal = 11.dp, vertical = 7.dp)
                 ) {
-                    Text("＋", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = GlassRed)
+                    Text("＋", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = GlassAccent)
                 }
             }
 
@@ -196,10 +196,12 @@ fun EventsScreen() {
                     singleLine = true,
                     shape = RoundedCornerShape(16.dp),
                     colors = OutlinedTextFieldDefaults.colors(
-                        focusedContainerColor = Color(0x28FFFFFF),
-                        unfocusedContainerColor = Color(0x18FFFFFF),
-                        focusedBorderColor = GlassRed,
-                        unfocusedBorderColor = Color(0x66FFFFFF)
+                        focusedContainerColor = Color.White.copy(alpha = 0.16f),
+                        unfocusedContainerColor = Color.White.copy(alpha = 0.10f),
+                        focusedBorderColor = GlassAccent,
+                        unfocusedBorderColor = Color.White.copy(alpha = 0.35f),
+                        focusedTextColor = GlassInk,
+                        unfocusedTextColor = GlassInk
                     ),
                     placeholder = { Text("Tìm sự kiện...", color = GlassSub) }
                 )
@@ -228,14 +230,14 @@ fun EventsScreen() {
                             Uri.parse("package:${context.packageName}")
                         )
                     )
-                }) { Text("Cho phép nhắc đúng giờ", color = GlassRed) }
+                }) { Text("Cho phép nhắc đúng giờ", color = GlassAccent) }
             }
 
             Spacer(Modifier.height(8.dp))
 
             if (shown == null) {
                 Box(Modifier.weight(1f).fillMaxWidth(), Alignment.Center) {
-                    CircularProgressIndicator(color = GlassRed)
+                    CircularProgressIndicator(color = GlassAccent)
                 }
             } else if (shown.isEmpty()) {
                 Box(Modifier.weight(1f).fillMaxWidth(), Alignment.Center) {
@@ -278,7 +280,7 @@ fun EventsScreen() {
                                     )
                                     Text(
                                         text = if (isToday) "Hôm nay" else "$left ngày nữa",
-                                        color = if (isToday) GlassRed else GlassSub,
+                                        color = if (isToday) Color(0xFFFBBF24) else GlassSub,
                                         fontWeight = if (isToday) FontWeight.Bold else FontWeight.Normal,
                                         fontSize = 13.sp,
                                         modifier = Modifier.padding(top = 2.dp)
