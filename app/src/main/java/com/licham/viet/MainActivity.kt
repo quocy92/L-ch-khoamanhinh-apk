@@ -94,12 +94,9 @@ fun App() {
     var tab by rememberSaveable { mutableIntStateOf(initialTab) }
     val scope = rememberCoroutineScope()
     LifecycleResumeEffect(Unit) {
-        Scheduler.schedule(context)
-        scope.launch(Dispatchers.Default) {
-            refreshAllWidgets(context.applicationContext)
-            LockWallpaper.refresh(context.applicationContext)
-            Reminders.sync(context.applicationContext)
-        }
+        AppSync.onResume(scope, context)
+        onPauseOrDispose { }
+    }
         onPauseOrDispose { }
     }
     Column(Modifier.fillMaxSize().background(AppBgColor)) {
