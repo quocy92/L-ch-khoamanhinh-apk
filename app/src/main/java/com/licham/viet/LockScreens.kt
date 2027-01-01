@@ -345,8 +345,7 @@ fun LockScreen() {
         ) {
             Text("Đặt màn hình khoá", fontWeight = FontWeight.Bold, fontSize = 15.sp)        
     
-                }
             }
-        )
+        }       
     }
 }
