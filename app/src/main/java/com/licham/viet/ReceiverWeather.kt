@@ -348,7 +348,7 @@ class ReceiverWeather : AppWidgetProvider() {
             if (isGlass) {
                 views.setInt(R.id.weather_widget_root, "setBackgroundResource", R.drawable.bg_widget_glass)
             } else {
-                views.setInt(R.id.weather_widget_root, "setBackgroundResource", R.drawable.bg_widget_card)
+                views.setInt(R.id.weather_widget_root, "setBackgroundColor", Color.WHITE)
             }
             views.setInt(R.id.weather_forecast_row, "setBackgroundColor", Color.TRANSPARENT)
 
