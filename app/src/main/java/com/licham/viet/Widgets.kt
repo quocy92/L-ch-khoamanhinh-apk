@@ -1151,8 +1151,3 @@ object Painter {
         return BitmapFactory.decodeFile(store.photo.path, BitmapFactory.Options().apply { inSampleSize = sample })
     }
 }
-```[cite: 10]
-
-### Lưu ý khi push & build
-* Trong `Widgets.kt` ở trên có dùng `LocalContext.current` bên trong `DayWidget.Content` — giữ nguyên các import Glance hiện có của file bạn (nếu compiler báo thiếu `LocalContext`, thêm `import androidx.glance.LocalContext`).
-* Chạy `./gradlew testDebugUnitTest assembleDebug` sau khi commit để xác nhận không còn lỗi biên dịch.
