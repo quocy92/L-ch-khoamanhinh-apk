@@ -19,6 +19,7 @@ import androidx.glance.text.*
 import androidx.glance.unit.ColorProvider
 import java.time.LocalDate
 import java.time.LocalDateTime
+import androidx.compose.runtime.remember
 
 private val TICK = longPreferencesKey("tick")
 val OPEN_TAB_KEY = ActionParameters.Key<Int>("open_tab")
@@ -478,47 +479,6 @@ class ClockPillWidget : LichWidget() {
     }
 }
 
-class ClockPillWidget : LichWidget() {
-    @Composable
-    override fun Content(d: LocalDate, hour: Int, minute: Int, events: List<WidgetEventItem>) {
-        val l = LunarCalendar.toLunar(d)
-        val isGood = LunarCalendar.isGoodDay(d)
-        val pkgName = LocalContext.current.packageName
-
-        Row(
-            modifier = GlanceModifier
-                .fillMaxSize()
-                .background(ImageProvider(CardBg))
-                .cornerRadius(24.dp)
-                .clickable(actionStartActivity<MainActivity>(actionParametersOf(OPEN_TAB_KEY to 0)))
-                .padding(horizontal = 18.dp, vertical = 6.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Box(GlanceModifier.width(105.dp), Alignment.CenterStart) {
-                AndroidRemoteViews(remoteViews = RemoteViews(pkgName,
-                    if (glass) R.layout.widget_clock_full_glass else R.layout.widget_clock_full))
-            }
-
-            Box(GlanceModifier.width(1.5.dp).height(30.dp).background(Ink)) {}
-            Spacer(GlanceModifier.width(14.dp))
-
-            Column(GlanceModifier.defaultWeight()) {
-                T("${shortDay(d)},${d.dayOfMonth}/${d.monthValue}/${d.year}", 13, Ink, bold = true)
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    T("${l.day}/${l.month} ÂL", 12, SoftRedText, bold = true)
-                    T("  •  ", 12, Gray)
-                    T(
-                        text = if (isGood) "Hoàng đạo" else "Hắc đạo",
-                        size = 12,
-                        color = if (isGood) SoftGreenText else Gray,
-                        bold = isGood
-                    )
-                }
-            }
-        }
-    }
-}
-
 abstract class BaseReceiver : GlanceAppWidgetReceiver() {
     override fun onEnabled(context: Context) {
         super.onEnabled(context)
@@ -530,10 +490,8 @@ class ReceiverDay : BaseReceiver() { override val glanceAppWidget = DayWidget() 
 class ReceiverTet : BaseReceiver() { override val glanceAppWidget = TetWidget() }
 class ReceiverThay : BaseReceiver() { override val glanceAppWidget = ThayWidget() }
 class ReceiverMonth : BaseReceiver() { override val glanceAppWidget = MonthWidget() }
-class ReceiverClock : BaseReceiver() { override val glanceAppWidget = ClockWidget() }
 class ReceiverClockPill : BaseReceiver() { override val glanceAppWidget = ClockPillWidget() }
 
 suspend fun refreshAllWidgets(context: Context) = listOf(
-    DayWidget(), TetWidget(), ThayWidget(), MonthWidget(),
-    ClockWidget(), ClockPillWidget()
+    DayWidget(), TetWidget(), ThayWidget(), MonthWidget(), ClockPillWidget()
 ).forEach { it.refresh(context) }
