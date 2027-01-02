@@ -33,15 +33,14 @@ private data class UtilityMenuItem(
     val tag: String,
     val badge: String
 )
-
-private val UTILITY_ITEMS = listOf(
-    private data class UtilityMenuItem(
+   private data class UtilityMenuItem(
     val id: Int,
     val title: String,
     val icon: String,
     val tag: String
 )
-    UtilityMenuItem(0, "Ngày tốt xấu", "17", "Lịch"),
+private val UTILITY_ITEMS = listOf(
+     UtilityMenuItem(0, "Ngày tốt xấu", "17", "Lịch"),
     UtilityMenuItem(1, "Tử Vi", "🔮", "Luận giải"),
     UtilityMenuItem(2, "Văn Khấn", "🙏", "Nghi lễ"),
     UtilityMenuItem(3, "Phong thủy", "🧭", "Hướng"),
