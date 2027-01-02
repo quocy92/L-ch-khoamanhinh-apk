@@ -50,6 +50,14 @@ private val UTILITY_ITEMS = listOf(
 
 @Composable
 fun UtilitiesScreen() {
+    val hasSubSelection = (activeTool == 2 && prayerSelected >= 0) || (activeTool == 8 && zodiacSelected >= 0)
+        BackHandler(enabled = activeTool >= 0 || hasSubSelection) {
+            when {
+                activeTool == 2 && prayerSelected >= 0 -> prayerSelected = -1
+                activeTool == 8 && zodiacSelected >= 0 -> zodiacSelected = -1
+                else -> activeTool = -1
+            }
+        }
     var activeTool by rememberSaveable { mutableIntStateOf(-1) }
     var prayerSelected by rememberSaveable { mutableIntStateOf(-1) }
     var zodiacSelected by rememberSaveable { mutableIntStateOf(-1) }
