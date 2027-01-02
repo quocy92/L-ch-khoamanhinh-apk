@@ -35,16 +35,16 @@ import android.content.Intent
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsControllerCompat
 
-// Trong onCreate(...)
-enableEdgeToEdge()
-WindowCompat.setDecorFitsSystemWindows(window, false)
-val controller = WindowInsetsControllerCompat(window, window.decorView)
-controller.isAppearanceLightStatusBars = true
-controller.isAppearanceLightNavigationBars = true // giữ icon thanh điều hướng dưới cũng tối màu
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        enableEdgeToEdge()
+        WindowCompat.setDecorFitsSystemWindows(window, false)
+        val controller = WindowInsetsControllerCompat(window, window.decorView)
+        controller.isAppearanceLightStatusBars = true
+        controller.isAppearanceLightNavigationBars = true
+
         setContent {
             MaterialTheme(
                 lightColorScheme(
