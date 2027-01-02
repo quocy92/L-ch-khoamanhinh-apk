@@ -44,6 +44,7 @@ private val UTILITY_ITEMS = listOf(
     UtilityMenuItem(6, "Xem tuổi", "🤝", "Hợp xung"),
     UtilityMenuItem(7, "Thần số học", "1234", "Số học"),
     UtilityMenuItem(8, "12 Cung Hoàng đạo", "♈", "Cung")
+    UtilityMenuItem(9, "Gia phả", "🌳", "Dòng tộc")
 )
 
 @Composable
@@ -136,6 +137,7 @@ fun UtilitiesScreen() {
                 6 -> AgeTool()
                 7 -> NumerologyTool()
                 8 -> ZodiacTool(zodiacSelected) { zodiacSelected = it }
+                9 -> GiaPhaTool()
             }
         }
     }
