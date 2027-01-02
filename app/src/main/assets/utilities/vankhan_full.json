@@ -2,20 +2,130 @@
   "version": 1,
   "prayers": [
     {
-      "id": "gia-tien-soc-vong",
+      "id": "gia_tien_soc_vong",
       "category": "Gia tiên",
       "title": "Gia tiên mùng 1, ngày rằm",
-      "regionNote": "Phù hợp bàn thờ gia tiên tại gia; điều chỉnh xưng hô theo gia phả.",
-      "offerings": "Hương, hoa tươi, ngũ quả, trầu cau, nước sạch; có thể thêm mâm cơm chay hoặc mặn.",
+      "offerings": "Hương, hoa tươi, quả, trầu cau, nước sạch.",
       "body": "Nam mô A Di Đà Phật! (3 lần)\n\nCon lạy chín phương Trời, mười phương Chư Phật, Chư Phật mười phương.\nCon kính lạy Hoàng Thiên Hậu Thổ, chư vị Tôn thần.\nCon kính lạy Cao Tằng Tổ khảo, Cao Tằng Tổ tỷ, Thúc Bá Đệ Huynh, Cô Di Tỷ Muội nội ngoại hai bên.\n\nTín chủ con là {ten}, ngụ tại {diachi}.\n\nHôm nay là {ngay}. Nhân ngày sóc vọng, con nhớ đến công đức sinh thành của tiên tổ.\n\nTín chủ con cùng toàn gia thành tâm sửa soạn hương hoa, phẩm vật, thắp nén tâm hương dâng lên trước án. Kính mời các cụ về chứng giám và thụ hưởng.\n\nXin phù hộ cho con cháu mạnh khỏe, gia đạo thuận hòa, trên kính dưới nhường, công việc hanh thông.\n\nChúng con người trần mắt thịt, lễ bạc tâm thành, nếu có điều gì sơ suất, cúi xin được lượng thứ. Cúi xin chứng giám lòng thành, phù hộ độ trì cho toàn gia.\n\nNam mô A Di Đà Phật! (3 lần)"
     },
     {
-      "id": "nhap-trach",
+      "id": "than_linh_tho_cong",
+      "category": "Thần linh",
+      "title": "Thần linh, Thổ công mùng 1, rằm",
+      "offerings": "Hương, hoa, quả, trầu cau, đèn nến, nước sạch.",
+      "body": "Nam mô A Di Đà Phật! (3 lần)\n\nCon lạy chín phương Trời, mười phương Chư Phật, Chư Phật mười phương.\nCon kính lạy Hoàng Thiên Hậu Thổ, chư vị Tôn thần.\nCon kính lạy ngài Bản cảnh Thành Hoàng, ngài Bản xứ Thổ địa, ngài Đông Trù Tư Mệnh Táo Phủ Thần Quân cùng chư vị Tôn thần cai quản trong khu vực này.\n\nTín chủ con là {ten}, ngụ tại {diachi}.\n\nHôm nay là {ngay}. Nhân ngày sóc vọng, con xin tạ ơn chư vị đã che chở bấy lâu.\n\nTín chủ con cùng toàn gia thành tâm sửa soạn hương hoa, phẩm vật, thắp nén tâm hương dâng lên trước án. Kính mời chư vị giáng lâm thụ hưởng.\n\nXin ban cho toàn gia bình an, tai qua nạn khỏi, làm ăn thuận lợi, bốn mùa không hạn ách.\n\nChúng con người trần mắt thịt, lễ bạc tâm thành, nếu có điều gì sơ suất, cúi xin được lượng thứ. Cúi xin chứng giám lòng thành, phù hộ độ trì cho toàn gia.\n\nNam mô A Di Đà Phật! (3 lần)"
+    },
+    {
+      "id": "than_tai_tho_dia",
+      "category": "Tài lộc",
+      "title": "Thần Tài, Thổ Địa hằng ngày và mùng 10",
+      "offerings": "Hoa tươi, quả, nước, trà; mùng 10 tháng Giêng thêm bộ tam sên.",
+      "body": "Nam mô A Di Đà Phật! (3 lần)\n\nCon lạy chín phương Trời, mười phương Chư Phật, Chư Phật mười phương.\nCon kính lạy Hoàng Thiên Hậu Thổ, chư vị Tôn thần.\nCon kính lạy ngài Thần Tài vị tiền, ngài Thổ Địa cùng các vị Thần linh cai quản nơi đây.\n\nTín chủ con là {ten}, ngụ tại {diachi}.\n\nHôm nay là {ngay}. Con xin dâng lễ cầu an, cầu tài.\n\nTín chủ con cùng toàn gia thành tâm sửa soạn hương hoa, phẩm vật, thắp nén tâm hương dâng lên trước án. Kính mời hai ngài chứng giám.\n\nXin cho buôn may bán đắt, khách đến đông vui, làm ăn ngay thẳng mà phát đạt.\n\nChúng con người trần mắt thịt, lễ bạc tâm thành, nếu có điều gì sơ suất, cúi xin được lượng thứ. Cúi xin chứng giám lòng thành, phù hộ độ trì cho toàn gia.\n\nNam mô A Di Đà Phật! (3 lần)"
+    },
+    {
+      "id": "ong_cong_ong_tao",
+      "category": "Lễ Tết",
+      "title": "Cúng ông Công ông Táo",
+      "offerings": "Mũ áo ông Táo, cá chép, xôi, gà hoặc mâm cỗ, hương hoa.",
+      "body": "Nam mô A Di Đà Phật! (3 lần)\n\nCon lạy chín phương Trời, mười phương Chư Phật, Chư Phật mười phương.\nCon kính lạy Hoàng Thiên Hậu Thổ, chư vị Tôn thần.\nCon kính lạy ngài Đông Trù Tư Mệnh Táo Phủ Thần Quân.\n\nTín chủ con là {ten}, ngụ tại {diachi}.\n\nHôm nay là {ngay}. Là ngày tiễn Táo quân về chầu Trời (23 tháng Chạp).\n\nTín chủ con cùng toàn gia thành tâm sửa soạn hương hoa, phẩm vật, thắp nén tâm hương dâng lên trước án. Kính tiễn ngài lên đường bình an.\n\nXin ngài tâu những điều lành, lượng thứ điều thiếu sót, để năm mới gia đình ấm no, yên vui.\n\nChúng con người trần mắt thịt, lễ bạc tâm thành, nếu có điều gì sơ suất, cúi xin được lượng thứ. Cúi xin chứng giám lòng thành, phù hộ độ trì cho toàn gia.\n\nNam mô A Di Đà Phật! (3 lần)"
+    },
+    {
+      "id": "tat_nien",
+      "category": "Lễ Tết",
+      "title": "Tất niên",
+      "offerings": "Mâm cơm cuối năm, bánh chưng, hoa quả, rượu, trà.",
+      "body": "Nam mô A Di Đà Phật! (3 lần)\n\nCon lạy chín phương Trời, mười phương Chư Phật, Chư Phật mười phương.\nCon kính lạy Hoàng Thiên Hậu Thổ, chư vị Tôn thần.\nCon kính lạy ngài Bản cảnh Thành Hoàng, ngài Bản xứ Thổ địa, ngài Đông Trù Tư Mệnh Táo Phủ Thần Quân cùng chư vị Tôn thần cai quản trong khu vực này.\nCon kính lạy Cao Tằng Tổ khảo, Cao Tằng Tổ tỷ, Thúc Bá Đệ Huynh, Cô Di Tỷ Muội nội ngoại hai bên.\n\nTín chủ con là {ten}, ngụ tại {diachi}.\n\nHôm nay là {ngay}. Là ngày cuối năm, gia đình sum họp làm lễ Tất niên.\n\nTín chủ con cùng toàn gia thành tâm sửa soạn hương hoa, phẩm vật, thắp nén tâm hương dâng lên trước án. Kính mời chư vị và các cụ về chung vui, chứng giám một năm đã qua.\n\nXin tạ ơn một năm được che chở; cầu cho năm mới an khang, mọi việc như ý.\n\nChúng con người trần mắt thịt, lễ bạc tâm thành, nếu có điều gì sơ suất, cúi xin được lượng thứ. Cúi xin chứng giám lòng thành, phù hộ độ trì cho toàn gia.\n\nNam mô A Di Đà Phật! (3 lần)"
+    },
+    {
+      "id": "giao_thua",
+      "category": "Lễ Tết",
+      "title": "Giao thừa ngoài trời",
+      "offerings": "Gà, xôi, bánh chưng, hoa quả, rượu, vàng mã theo phong tục.",
+      "body": "Nam mô A Di Đà Phật! (3 lần)\n\nCon lạy chín phương Trời, mười phương Chư Phật, Chư Phật mười phương.\nCon kính lạy Hoàng Thiên Hậu Thổ, chư vị Tôn thần.\nCon kính lạy ngài Cựu niên Hành khiển, ngài Đương niên Hành khiển, chư vị Phán quan cùng Thần linh.\n\nTín chủ con là {ten}, ngụ tại {diachi}.\n\nHôm nay là {ngay}. Đang phút giao thừa, tiễn năm cũ, đón năm mới.\n\nTín chủ con cùng toàn gia thành tâm sửa soạn hương hoa, phẩm vật, thắp nén tâm hương dâng lên trước án. Kính tiễn quan cũ, kính đón quan mới giáng lâm.\n\nXin cho năm mới mưa thuận gió hòa, người người khỏe mạnh, nhà nhà an khang, vạn sự cát tường.\n\nChúng con người trần mắt thịt, lễ bạc tâm thành, nếu có điều gì sơ suất, cúi xin được lượng thứ. Cúi xin chứng giám lòng thành, phù hộ độ trì cho toàn gia.\n\nNam mô A Di Đà Phật! (3 lần)"
+    },
+    {
+      "id": "xuat_hanh",
+      "category": "Đi lại",
+      "title": "Xuất hành đầu năm / đi xa",
+      "offerings": "Hương, hoa, trà, quả hoặc lễ vật gọn nhẹ.",
+      "body": "Nam mô A Di Đà Phật! (3 lần)\n\nCon lạy chín phương Trời, mười phương Chư Phật, Chư Phật mười phương.\nCon kính lạy Hoàng Thiên Hậu Thổ, chư vị Tôn thần.\nCon kính lạy ngài Bản cảnh Thành Hoàng, ngài Bản xứ Thổ địa, ngài Đông Trù Tư Mệnh Táo Phủ Thần Quân cùng chư vị Tôn thần cai quản trong khu vực này.\n\nTín chủ con là {ten}, ngụ tại {diachi}.\n\nHôm nay là {ngay}. Con chuẩn bị lên đường, xin trình báo chư vị.\n\nTín chủ con cùng toàn gia thành tâm sửa soạn hương hoa, phẩm vật, thắp nén tâm hương dâng lên trước án. Kính xin chứng giám lòng thành.\n\nXin cho đi đến nơi về đến chốn, gặp quý nhân trợ giúp, công việc hanh thông, bình an.\n\nChúng con người trần mắt thịt, lễ bạc tâm thành, nếu có điều gì sơ suất, cúi xin được lượng thứ. Cúi xin chứng giám lòng thành, phù hộ độ trì cho toàn gia.\n\nNam mô A Di Đà Phật! (3 lần)"
+    },
+    {
+      "id": "hoa_vang",
+      "category": "Lễ Tết",
+      "title": "Hóa vàng đầu năm",
+      "offerings": "Mâm cơm, hoa quả, tiền vàng.",
+      "body": "Nam mô A Di Đà Phật! (3 lần)\n\nCon lạy chín phương Trời, mười phương Chư Phật, Chư Phật mười phương.\nCon kính lạy Hoàng Thiên Hậu Thổ, chư vị Tôn thần.\nCon kính lạy Cao Tằng Tổ khảo, Cao Tằng Tổ tỷ, Thúc Bá Đệ Huynh, Cô Di Tỷ Muội nội ngoại hai bên.\n\nTín chủ con là {ten}, ngụ tại {diachi}.\n\nHôm nay là {ngay}. Là ngày làm lễ tạ, tiễn đưa tiên tổ sau những ngày Tết.\n\nTín chủ con cùng toàn gia thành tâm sửa soạn hương hoa, phẩm vật, thắp nén tâm hương dâng lên trước án. Kính xin các cụ lưu phúc lưu ân trước khi về cõi âm.\n\nXin cho con cháu một năm mạnh khỏe, học hành tấn tới, làm ăn phát đạt.\n\nChúng con người trần mắt thịt, lễ bạc tâm thành, nếu có điều gì sơ suất, cúi xin được lượng thứ. Cúi xin chứng giám lòng thành, phù hộ độ trì cho toàn gia.\n\nNam mô A Di Đà Phật! (3 lần)"
+    },
+    {
+      "id": "thanh_minh",
+      "category": "Gia tiên",
+      "title": "Tiết Thanh minh, tảo mộ",
+      "offerings": "Hương, hoa, quả, trầu cau, nước.",
+      "body": "Nam mô A Di Đà Phật! (3 lần)\n\nCon lạy chín phương Trời, mười phương Chư Phật, Chư Phật mười phương.\nCon kính lạy Hoàng Thiên Hậu Thổ, chư vị Tôn thần.\nCon kính lạy Cao Tằng Tổ khảo, Cao Tằng Tổ tỷ, Thúc Bá Đệ Huynh, Cô Di Tỷ Muội nội ngoại hai bên.\n\nTín chủ con là {ten}, ngụ tại {diachi}.\n\nHôm nay là {ngay}. Nhân tiết Thanh minh, con cháu sửa sang phần mộ.\n\nTín chủ con cùng toàn gia thành tâm sửa soạn hương hoa, phẩm vật, thắp nén tâm hương dâng lên trước án. Kính cáo Thổ thần nơi đây cho phép được dọn cỏ, đắp mộ.\n\nXin cho vong linh được yên ổn, con cháu được bình an, đoàn kết.\n\nChúng con người trần mắt thịt, lễ bạc tâm thành, nếu có điều gì sơ suất, cúi xin được lượng thứ. Cúi xin chứng giám lòng thành, phù hộ độ trì cho toàn gia.\n\nNam mô A Di Đà Phật! (3 lần)"
+    },
+    {
+      "id": "doan_ngo",
+      "category": "Lễ Tết",
+      "title": "Tết Đoan Ngọ",
+      "offerings": "Cơm rượu nếp, hoa quả đầu mùa, bánh tro.",
+      "body": "Nam mô A Di Đà Phật! (3 lần)\n\nCon lạy chín phương Trời, mười phương Chư Phật, Chư Phật mười phương.\nCon kính lạy Hoàng Thiên Hậu Thổ, chư vị Tôn thần.\nCon kính lạy ngài Bản cảnh Thành Hoàng, ngài Bản xứ Thổ địa, ngài Đông Trù Tư Mệnh Táo Phủ Thần Quân cùng chư vị Tôn thần cai quản trong khu vực này.\nCon kính lạy Cao Tằng Tổ khảo, Cao Tằng Tổ tỷ, Thúc Bá Đệ Huynh, Cô Di Tỷ Muội nội ngoại hai bên.\n\nTín chủ con là {ten}, ngụ tại {diachi}.\n\nHôm nay là {ngay}. Nhân Tết Đoan Ngọ mùng 5 tháng 5.\n\nTín chủ con cùng toàn gia thành tâm sửa soạn hương hoa, phẩm vật, thắp nén tâm hương dâng lên trước án. Kính dâng hoa trái đầu mùa.\n\nXin trừ sâu bọ, bệnh tật; cho người khỏe, mùa màng tốt tươi.\n\nChúng con người trần mắt thịt, lễ bạc tâm thành, nếu có điều gì sơ suất, cúi xin được lượng thứ. Cúi xin chứng giám lòng thành, phù hộ độ trì cho toàn gia.\n\nNam mô A Di Đà Phật! (3 lần)"
+    },
+    {
+      "id": "vu_lan",
+      "category": "Gia tiên",
+      "title": "Rằm tháng Bảy, Vu Lan",
+      "offerings": "Mâm chay hoặc mặn, hoa quả; mâm cúng chúng sinh để ngoài sân.",
+      "body": "Nam mô A Di Đà Phật! (3 lần)\n\nCon lạy chín phương Trời, mười phương Chư Phật, Chư Phật mười phương.\nCon kính lạy Hoàng Thiên Hậu Thổ, chư vị Tôn thần.\nCon kính lạy Cao Tằng Tổ khảo, Cao Tằng Tổ tỷ, Thúc Bá Đệ Huynh, Cô Di Tỷ Muội nội ngoại hai bên.\n\nTín chủ con là {ten}, ngụ tại {diachi}.\n\nHôm nay là {ngay}. Nhân tiết Vu Lan báo hiếu.\n\nTín chủ con cùng toàn gia thành tâm sửa soạn hương hoa, phẩm vật, thắp nén tâm hương dâng lên trước án. Con xin tưởng nhớ công ơn cha mẹ, ông bà nhiều đời.\n\nXin hồi hướng cho người đã khuất được siêu sinh, cha mẹ hiện tiền được mạnh khỏe sống lâu.\n\nChúng con người trần mắt thịt, lễ bạc tâm thành, nếu có điều gì sơ suất, cúi xin được lượng thứ. Cúi xin chứng giám lòng thành, phù hộ độ trì cho toàn gia.\n\nNam mô A Di Đà Phật! (3 lần)"
+    },
+    {
+      "id": "trung_thu",
+      "category": "Lễ Tết",
+      "title": "Tết Trung Thu",
+      "offerings": "Bánh nướng, bánh dẻo, trái cây, trà.",
+      "body": "Nam mô A Di Đà Phật! (3 lần)\n\nCon lạy chín phương Trời, mười phương Chư Phật, Chư Phật mười phương.\nCon kính lạy Hoàng Thiên Hậu Thổ, chư vị Tôn thần.\nCon kính lạy ngài Bản cảnh Thành Hoàng, ngài Bản xứ Thổ địa, ngài Đông Trù Tư Mệnh Táo Phủ Thần Quân cùng chư vị Tôn thần cai quản trong khu vực này.\nCon kính lạy Cao Tằng Tổ khảo, Cao Tằng Tổ tỷ, Thúc Bá Đệ Huynh, Cô Di Tỷ Muội nội ngoại hai bên.\n\nTín chủ con là {ten}, ngụ tại {diachi}.\n\nHôm nay là {ngay}. Nhân Tết Trung Thu, trăng tròn sum họp.\n\nTín chủ con cùng toàn gia thành tâm sửa soạn hương hoa, phẩm vật, thắp nén tâm hương dâng lên trước án. Kính mời các cụ cùng thưởng trăng.\n\nXin cho gia đình viên mãn, trẻ nhỏ hay ăn chóng lớn, học hành sáng dạ.\n\nChúng con người trần mắt thịt, lễ bạc tâm thành, nếu có điều gì sơ suất, cúi xin được lượng thứ. Cúi xin chứng giám lòng thành, phù hộ độ trì cho toàn gia.\n\nNam mô A Di Đà Phật! (3 lần)"
+    },
+    {
+      "id": "ngay_gio",
+      "category": "Gia tiên",
+      "title": "Ngày giỗ",
+      "offerings": "Mâm cơm có món người mất ưa thích, hoa quả, rượu, trà.",
+      "body": "Nam mô A Di Đà Phật! (3 lần)\n\nCon lạy chín phương Trời, mười phương Chư Phật, Chư Phật mười phương.\nCon kính lạy Hoàng Thiên Hậu Thổ, chư vị Tôn thần.\nCon kính lạy Cao Tằng Tổ khảo, Cao Tằng Tổ tỷ, Thúc Bá Đệ Huynh, Cô Di Tỷ Muội nội ngoại hai bên.\n\nTín chủ con là {ten}, ngụ tại {diachi}.\n\nHôm nay là {ngay}. Là ngày giỗ của (danh xưng và tên người mất).\n\nTín chủ con cùng toàn gia thành tâm sửa soạn hương hoa, phẩm vật, thắp nén tâm hương dâng lên trước án. Kính mời hương linh cùng các cụ về hưởng lễ.\n\nXin phù hộ cho con cháu bình an, biết thương yêu đùm bọc nhau, giữ nếp nhà.\n\nChúng con người trần mắt thịt, lễ bạc tâm thành, nếu có điều gì sơ suất, cúi xin được lượng thứ. Cúi xin chứng giám lòng thành, phù hộ độ trì cho toàn gia.\n\nNam mô A Di Đà Phật! (3 lần)"
+    },
+    {
+      "id": "day_thang_thoi_noi",
+      "category": "Gia đạo",
+      "title": "Đầy tháng, thôi nôi",
+      "offerings": "Xôi, chè, gà, trầu cau, hoa quả, lễ vật cúng Mụ.",
+      "body": "Nam mô A Di Đà Phật! (3 lần)\n\nCon lạy chín phương Trời, mười phương Chư Phật, Chư Phật mười phương.\nCon kính lạy Hoàng Thiên Hậu Thổ, chư vị Tôn thần.\nCon kính lạy mười hai Bà Mụ, ba Đức Ông cùng chư vị Tôn thần.\n\nTín chủ con là {ten}, ngụ tại {diachi}.\n\nHôm nay là {ngay}. Là ngày lễ mừng của cháu (tên bé).\n\nTín chủ con cùng toàn gia thành tâm sửa soạn hương hoa, phẩm vật, thắp nén tâm hương dâng lên trước án. Con xin tạ ơn đã cho cháu chào đời mạnh khỏe.\n\nXin che chở cho cháu hay ăn, chóng lớn, thông minh, hiếu thuận.\n\nChúng con người trần mắt thịt, lễ bạc tâm thành, nếu có điều gì sơ suất, cúi xin được lượng thứ. Cúi xin chứng giám lòng thành, phù hộ độ trì cho toàn gia.\n\nNam mô A Di Đà Phật! (3 lần)"
+    },
+    {
+      "id": "dong_tho",
+      "category": "Nhà cửa",
+      "title": "Động thổ, khởi công",
+      "offerings": "Gà, xôi, hoa quả, rượu, gạo muối, vàng mã.",
+      "body": "Nam mô A Di Đà Phật! (3 lần)\n\nCon lạy chín phương Trời, mười phương Chư Phật, Chư Phật mười phương.\nCon kính lạy Hoàng Thiên Hậu Thổ, chư vị Tôn thần.\nCon kính lạy ngài Bản cảnh Thành Hoàng, ngài Bản xứ Thổ địa, ngài Đông Trù Tư Mệnh Táo Phủ Thần Quân cùng chư vị Tôn thần cai quản trong khu vực này.\n\nTín chủ con là {ten}, ngụ tại {diachi}.\n\nHôm nay là {ngay}. Con xin khởi công xây dựng tại mảnh đất này.\n\nTín chủ con cùng toàn gia thành tâm sửa soạn hương hoa, phẩm vật, thắp nén tâm hương dâng lên trước án. Kính xin chư vị cho phép được động thổ.\n\nXin cho công trình thuận lợi, thợ thầy bình an, hoàn thành đúng hẹn.\n\nChúng con người trần mắt thịt, lễ bạc tâm thành, nếu có điều gì sơ suất, cúi xin được lượng thứ. Cúi xin chứng giám lòng thành, phù hộ độ trì cho toàn gia.\n\nNam mô A Di Đà Phật! (3 lần)"
+    },
+    {
+      "id": "nhap_trach",
       "category": "Nhà cửa",
       "title": "Nhập trạch về nhà mới",
-      "regionNote": "Mang bếp lửa, gạo, nước và bát hương vào trước; tránh để người xung tuổi trực tiếp bưng lễ.",
-      "offerings": "Mâm ngũ quả, hoa tươi, hương đèn, trầu cau, gạo muối, nước, mâm cơm cúng gia tiên và Thổ công.",
+      "offerings": "Mâm ngũ quả, hoa, mâm cơm; bếp lửa, gạo, nước mang vào đầu tiên.",
       "body": "Nam mô A Di Đà Phật! (3 lần)\n\nCon lạy chín phương Trời, mười phương Chư Phật, Chư Phật mười phương.\nCon kính lạy Hoàng Thiên Hậu Thổ, chư vị Tôn thần.\nCon kính lạy ngài Bản cảnh Thành Hoàng, ngài Bản xứ Thổ địa, ngài Đông Trù Tư Mệnh Táo Phủ Thần Quân cùng chư vị Tôn thần cai quản trong khu vực này.\n\nTín chủ con là {ten}, ngụ tại {diachi}.\n\nHôm nay là {ngay}. Gia đình con dọn về nhà mới.\n\nTín chủ con cùng toàn gia thành tâm sửa soạn hương hoa, phẩm vật, thắp nén tâm hương dâng lên trước án. Xin được phép an cư, lập bát hương thờ phụng.\n\nXin cho nhà cửa yên ổn, người người hòa thuận, tài lộc dồi dào.\n\nChúng con người trần mắt thịt, lễ bạc tâm thành, nếu có điều gì sơ suất, cúi xin được lượng thứ. Cúi xin chứng giám lòng thành, phù hộ độ trì cho toàn gia.\n\nNam mô A Di Đà Phật! (3 lần)"
+    },
+    {
+      "id": "khai_truong",
+      "category": "Tài lộc",
+      "title": "Khai trương",
+      "offerings": "Gà, xôi, hoa quả, rượu, trà, vàng mã.",
+      "body": "Nam mô A Di Đà Phật! (3 lần)\n\nCon lạy chín phương Trời, mười phương Chư Phật, Chư Phật mười phương.\nCon kính lạy Hoàng Thiên Hậu Thổ, chư vị Tôn thần.\nCon kính lạy ngài Bản cảnh Thành Hoàng, ngài Bản xứ Thổ địa, ngài Đông Trù Tư Mệnh Táo Phủ Thần Quân cùng chư vị Tôn thần cai quản trong khu vực này.\n\nTín chủ con là {ten}, ngụ tại {diachi}.\n\nHôm nay là {ngay}. Con làm lễ khai trương, mở hàng.\n\nTín chủ con cùng toàn gia thành tâm sửa soạn hương hoa, phẩm vật, thắp nén tâm hương dâng lên trước án. Kính xin chư vị chứng giám ngày đầu mở cửa.\n\nXin cho buôn bán hanh thông, khách đến đông vui, làm ăn phát đạt, trong ngoài thuận hòa.\n\nChúng con người trần mắt thịt, lễ bạc tâm thành, nếu có điều gì sơ suất, cúi xin được lượng thứ. Cúi xin chứng giám lòng thành, phù hộ độ trì cho toàn gia.\n\nNam mô A Di Đà Phật! (3 lần)"
+    },
+    {
+      "id": "cung_xe_moi",
+      "category": "Đi lại",
+      "title": "Cúng xe mới",
+      "offerings": "Hoa, quả, xôi, gà, gạo muối, nước.",
+      "body": "Nam mô A Di Đà Phật! (3 lần)\n\nCon lạy chín phương Trời, mười phương Chư Phật, Chư Phật mười phương.\nCon kính lạy Hoàng Thiên Hậu Thổ, chư vị Tôn thần.\nCon kính lạy ngài Bản cảnh Thành Hoàng, ngài Bản xứ Thổ địa, ngài Đông Trù Tư Mệnh Táo Phủ Thần Quân cùng chư vị Tôn thần cai quản trong khu vực này.\n\nTín chủ con là {ten}, ngụ tại {diachi}.\n\nHôm nay là {ngay}. Con vừa rước xe mới (biển số) về.\n\nTín chủ con cùng toàn gia thành tâm sửa soạn hương hoa, phẩm vật, thắp nén tâm hương dâng lên trước án. Xin làm lễ trình diện.\n\nXin cho đi đến nơi về đến chốn, thượng lộ bình an.\n\nChúng con người trần mắt thịt, lễ bạc tâm thành, nếu có điều gì sơ suất, cúi xin được lượng thứ. Cúi xin chứng giám lòng thành, phù hộ độ trì cho toàn gia.\n\nNam mô A Di Đà Phật! (3 lần)"
     }
   ]
 }
