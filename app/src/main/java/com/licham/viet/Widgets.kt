@@ -115,22 +115,22 @@ class DayWidget : LichWidget() {
                 .padding(horizontal = 16.dp, vertical = 14.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            // Hàng trên: "Tháng 12" bên trái, "T4" / "CN" bên phải
+            // Hàng trên: "Thứ 4" / "CN" bên trái, "Tháng 12" bên phải
             Row(
                 modifier = GlanceModifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 T(
-                    text = "Tháng ${d.monthValue}",
+                    text = shortDay(d),
                     size = 12,
-                    color = Ink,
+                    color = Gray,
                     bold = true
                 )
                 Spacer(GlanceModifier.defaultWeight())
                 T(
-                    text = shortDay(d),
+                    text = "Tháng ${d.monthValue}",
                     size = 12,
-                    color = if (isSun) SoftRedText else Accent,
+                    color = Color(0xFF111827),
                     bold = true
                 )
             }
@@ -164,7 +164,7 @@ class DayWidget : LichWidget() {
                 T(
                     text = "${l.day} tháng ${l.month} - ÂL",
                     size = 13,
-                    color = Accent,
+                    color = SoftRedText,
                     bold = true
                 )
             }
