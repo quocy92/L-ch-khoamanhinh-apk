@@ -7,7 +7,6 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.shape.CircleShape
 import android.Manifest
-import android.app.DatePickerDialog
 import android.app.TimePickerDialog
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -66,6 +65,10 @@ fun QuickAdd(onClose: () -> Unit, onSave: (Event) -> Unit) {
 
     val red = Color(0xFFB00000)
     val border = BorderStroke(1.dp, Color(0xFFE3D5C3))
+    var pickingDate by remember { mutableStateOf(false) }
+    if (pickingDate) WheelDateDialog(date, { pickingDate = false }, allowLunar = true) {
+        pickedDay = it.toEpochDay(); pickingDate = false
+    }
     val focus = remember { FocusRequester() }
     Dialog(onClose, DialogProperties(usePlatformDefaultWidth = false)) {
         Surface(Modifier.fillMaxSize(), color = Color(0xFFFFF7EC)) {
@@ -85,10 +88,7 @@ fun QuickAdd(onClose: () -> Unit, onSave: (Event) -> Unit) {
                         unfocusedBorderColor = Color(0xFFE3D5C3), focusedBorderColor = Color(0xFFE3D5C3)),
                     placeholder = { Text("“ Chủ nhật, đi xem phim...”", color = Color.Gray) })
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedButton({
-                        DatePickerDialog(context, { _, y, m, d -> pickedDay = LocalDate.of(y, m + 1, d).toEpochDay() },
-                            date.year, date.monthValue - 1, date.dayOfMonth).show()
-                    }, Modifier.weight(1f), border = border) {
+                    OutlinedButton({ pickingDate = true }, Modifier.weight(1f), border = border) {
                         Text("%02d-%02d-%d".format(date.dayOfMonth, date.monthValue, date.year),
                             color = red, fontWeight = FontWeight.Bold)
                     }

@@ -336,22 +336,21 @@ fun EventsScreen() {
 /** Sự kiện Việt Nam, quốc tế và của bạn trong một ngày bất kỳ. */
 @Composable
 private fun DayEvents(events: List<Event>, today: LocalDate, modifier: Modifier) {
-    val context = LocalContext.current
     var epoch by rememberSaveable { mutableStateOf(today.toEpochDay()) }
     val date = LocalDate.ofEpochDay(epoch)
     val l = LunarCalendar.toLunar(date)
     val list = remember(epoch) { observancesOn(date) }
+    var picking by remember { mutableStateOf(false) }
+    if (picking) WheelDateDialog(date, { picking = false }, allowLunar = true) {
+        epoch = it.toEpochDay(); picking = false
+    }
     val own = events.filter { it.on(date) }.map { it.name }
 
     Column(modifier.verticalScroll(rememberScrollState()).padding(vertical = 10.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             TextButton({ epoch-- }) { Text("←", fontSize = 22.sp) }
-            TextButton({
-                android.app.DatePickerDialog(context,
-                    { _, y, m, d -> epoch = LocalDate.of(y, m + 1, d).toEpochDay() },
-                    date.year, date.monthValue - 1, date.dayOfMonth).show()
-            }, Modifier.weight(1f)) {
+            TextButton({ picking = true }, Modifier.weight(1f)) {
                 Text("${if (date == today) "Hôm nay, " else ""}${date.dayOfMonth}/${date.monthValue}/${date.year} ▾",
                     fontSize = 17.sp, fontWeight = FontWeight.Bold)
             }

@@ -1,7 +1,6 @@
 package com.licham.viet
 
 import android.Manifest
-import android.app.DatePickerDialog
 import android.app.TimePickerDialog
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -304,15 +303,12 @@ fun EventForm(
                                     Text(secondaryDate, fontSize = 12.sp, color = FormMuted, modifier = Modifier.padding(top = 2.dp))
                                 }
                             }
+                            var picking by remember { mutableStateOf(false) }
+                            if (picking) WheelDateDialog(solar ?: date, { picking = false }) {
+                                setDate(it, lunar); picking = false
+                            }
                             TextButton(
-                                onClick = {
-                                    val d = solar ?: date
-                                    DatePickerDialog(
-                                        context,
-                                        { _, y, m, dd -> setDate(LocalDate.of(y, m + 1, dd), lunar) },
-                                        d.year, d.monthValue - 1, d.dayOfMonth
-                                    ).show()
-                                },
+                                onClick = { picking = true },
                                 colors = ButtonDefaults.textButtonColors(contentColor = FormAccent)
                             ) {
                                 Text("Chọn ngày", fontWeight = FontWeight.SemiBold, fontSize = 13.sp)

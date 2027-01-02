@@ -30,7 +30,7 @@ fun CalendarHeader(selected: LocalDate, today: LocalDate, color: Color, events: 
                    onPick: (LocalDate) -> Unit) {
     var expanded by rememberSaveable { mutableStateOf(false) }
     var picking by remember { mutableStateOf(false) }
-    if (picking) DatePickDialog(selected, { picking = false }) { onPick(it); picking = false }
+    if (picking) WheelDateDialog(selected, { picking = false }, allowLunar = true) { onPick(it); picking = false }
 
     val box = RoundedCornerShape(24.dp)
     Column(Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp).fillMaxWidth().clip(box)
@@ -108,68 +108,3 @@ private fun DayCell(date: LocalDate, selected: Boolean, today: Boolean, inMonth:
     }
 }
 
-/** Cột cuộn chọn số: vuốt lên/xuống hoặc chạm vào số bên trên, bên dưới. */
-@Composable
-private fun Wheel(value: Int, range: IntRange, label: (Int) -> String, modifier: Modifier,
-                  onChange: (Int) -> Unit) {
-    val current by rememberUpdatedState(value)
-    val bounds by rememberUpdatedState(range)
-    val change by rememberUpdatedState(onChange)
-    fun wrap(v: Int) = bounds.first + Math.floorMod(v - bounds.first, bounds.last - bounds.first + 1)
-    Column(modifier.pointerInput(Unit) {
-        var moved = 0f
-        detectVerticalDragGestures { event, amount ->
-            event.consume()
-            moved += amount
-            val step = 28.dp.toPx()
-            if (moved > step) { change(wrap(current - 1)); moved = 0f }
-            if (moved < -step) { change(wrap(current + 1)); moved = 0f }
-        }
-    }, horizontalAlignment = Alignment.CenterHorizontally) {
-        listOf(-1, 0, 1).forEach { d ->
-            Text(label(wrap(value + d)), Modifier.clickable { onChange(wrap(value + d)) }.padding(10.dp),
-                color = if (d == 0) Color.Black else Color.LightGray,
-                fontWeight = if (d == 0) FontWeight.Bold else FontWeight.Normal)
-        }
-    }
-}
-
-@Composable
-private fun DatePickDialog(current: LocalDate, onClose: () -> Unit, onPick: (LocalDate) -> Unit) {
-    var lunar by remember { mutableStateOf(false) }
-    var day by remember { mutableStateOf(current.dayOfMonth) }
-    var month by remember { mutableStateOf(current.monthValue) }
-    var year by remember { mutableStateOf(current.year) }
-    val maxDay = if (lunar) 30 else YearMonth.of(year, month).lengthOfMonth()
-    val d = minOf(day, maxDay)
-    val result = if (lunar) LunarCalendar.toSolar(d, month, year, false) else LocalDate.of(year, month, d)
-
-    fun show(date: LocalDate, asLunar: Boolean) {
-        val l = LunarCalendar.toLunar(date)
-        lunar = asLunar
-        day = if (asLunar) l.day else date.dayOfMonth
-        month = if (asLunar) l.month else date.monthValue
-        year = if (asLunar) l.year else date.year
-    }
-
-    AlertDialog(
-        onDismissRequest = onClose,
-        title = { Text("Chọn ngày") },
-        text = {
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Choices(listOf("Dương Lịch", "Âm Lịch"), if (lunar) 1 else 0) {
-                    val asLunar = it == 1
-                    if (asLunar != lunar) show(result ?: current, asLunar)
-                }
-                TextButton({ show(LunarCalendar.today(), lunar) }) { Text("Hôm nay") }
-                Row {
-                    Wheel(d, 1..maxDay, { "$it" }, Modifier.weight(1f)) { day = it }
-                    Wheel(month, 1..12, { "Tháng $it" }, Modifier.weight(1.4f)) { month = it }
-                    Wheel(year, 1900..2100, { "$it" }, Modifier.weight(1f)) { year = it }
-                }
-                if (result == null) Text("Ngày âm này không có.")
-            }
-        },
-        confirmButton = { Button({ result?.let(onPick) }, enabled = result != null) { Text("Chọn") } },
-        dismissButton = { TextButton(onClose) { Text("Đóng") } })
-}

@@ -10,8 +10,8 @@ android {
         applicationId = "com.licham.viet"
         minSdk = 26
         targetSdk = 35
-        versionCode = 14
-        versionName = "9.0"
+        versionCode = 15
+        versionName = "10.0"
         ndk {
             // Chỉ giữ kiến trúc ARM cho điện thoại; thêm "armeabi-v7a" nếu còn máy 32-bit
             abiFilters += listOf("arm64-v8a")
