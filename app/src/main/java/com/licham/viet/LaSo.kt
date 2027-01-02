@@ -88,8 +88,7 @@ private val TU_HOA = listOf(
 
 /** Bảng miếu/vượng/đắc/hãm rút gọn theo địa chi (0=Tý .. 11=Hợi). */
 private val BRIGHTNESS_TABLE: Map<String, List<StarBrightness>> = mapOf(
-    "Tử Vi" to listOf(B, D, M, V, V, M, M, D, M, V, V, B).let {
-        listOf(
+    "Tử Vi" to listOf(
             StarBrightness.B, StarBrightness.D, StarBrightness.M, StarBrightness.V,
             StarBrightness.V, StarBrightness.M, StarBrightness.M, StarBrightness.D,
             StarBrightness.M, StarBrightness.V, StarBrightness.V, StarBrightness.B
