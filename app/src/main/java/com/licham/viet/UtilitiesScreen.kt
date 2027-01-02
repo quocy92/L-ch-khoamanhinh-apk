@@ -32,7 +32,45 @@ private val TOOLS = listOf(
     "📅" to "Ngày tốt xấu", "🔮" to "Tử Vi", "🙏" to "Văn Khấn", "🧭" to "Phong thủy", "☯" to "Bát trạch",
     "📏" to "Thước Lỗ Ban", "🤝" to "Xem tuổi", "🔢" to "Thần số học", "♈" to "12 Cung Hoàng đạo",
 )
+private data class CustomTaskMatch(
+    val label: String,
+    val goodTruc: Set<Int>,
+    val badTruc: Set<Int>,
+    val houseCheck: Boolean
+)
 
+private fun matchCustomTask(raw: String): CustomTaskMatch? {
+    val q = raw.trim().lowercase()
+    if (q.isEmpty()) return null
+    val p = PURPOSES.firstOrNull { q in it.name.lowercase() || it.name.lowercase() in q }
+    if (p != null) return CustomTaskMatch(raw.trim(), p.good, p.bad, p.house)
+
+    return when {
+        listOf("nhập trạch", "dọn nhà", "chuyển nhà", "về nhà mới").any { it in q } ->
+            CustomTaskMatch(raw.trim(), setOf(2, 4, 8, 10), setOf(6, 7, 11), true)
+        listOf("động thổ", "xây", "sửa nhà", "khởi công").any { it in q } ->
+            CustomTaskMatch(raw.trim(), setOf(2, 4, 8, 10), setOf(0, 6, 11), true)
+        listOf("khai trương", "mở hàng", "mở bán", "bán hàng").any { it in q } ->
+            CustomTaskMatch(raw.trim(), setOf(2, 8, 10), setOf(6, 7, 11), false)
+        listOf("hợp đồng", "ký", "đàm phán", "thương lượng").any { it in q } ->
+            CustomTaskMatch(raw.trim(), setOf(4, 5, 8), setOf(6, 7), false)
+        listOf("đi xa", "xuất hành", "du lịch", "bay").any { it in q } ->
+            CustomTaskMatch(raw.trim(), setOf(0, 2, 8, 10), setOf(6, 11), false)
+        listOf("cưới", "dạm ngõ", "ăn hỏi").any { it in q } ->
+            CustomTaskMatch(raw.trim(), setOf(4, 8, 10), setOf(6, 7, 11), false)
+        else -> CustomTaskMatch(raw.trim(), setOf(2, 4, 8, 10), setOf(6, 7), false)
+    }
+}
+
+private fun scoreForTask(date: LocalDate, birth: Int, task: CustomTaskMatch): DayScore {
+    val base = scoreDay(date, birth, Purpose(task.label, task.goodTruc, task.badTruc, task.houseCheck))
+    val truc = LunarCalendar.truc(date)
+    val extra = mutableListOf<String>()
+    var delta = 0
+    if (truc in task.goodTruc) { delta += 1; extra += "Hợp việc \"${task.label}\"" }
+    if (truc in task.badTruc) { delta -= 1; extra += "Kỵ việc \"${task.label}\"" }
+    return base.copy(score = base.score + delta, reasons = base.reasons + extra)
+}
 @Composable
 fun UtilitiesScreen() {
     var open by rememberSaveable { mutableIntStateOf(-1) }
@@ -125,6 +163,16 @@ internal fun GoodDayTool() {
     Text(LUNAR_NOTE, color = ToolSub, fontSize = 12.sp)
     Text("Mục đích", fontWeight = FontWeight.SemiBold)
     Choices(PURPOSES.map { it.name }, purpose) { purpose = it }
+    var customTask by rememberSaveable { mutableStateOf("") }
+    OutlinedTextField(
+        value = customTask,
+        onValueChange = { customTask = it },
+        modifier = Modifier.fillMaxWidth(),
+        label = { Text("Việc cụ thể cần xem (tùy chọn)") },
+        placeholder = { Text("VD: chuyển nhà, ký hợp đồng, mở bán...") },
+        singleLine = true
+    )
+    val matchedTask = remember(customTask) { matchCustomTask(customTask) }
 
     Row(verticalAlignment = Alignment.CenterVertically) {
         TextButton({ offset-- }) { Text("←", fontSize = 20.sp) }
@@ -142,9 +190,13 @@ internal fun GoodDayTool() {
         }
     }
     Choices(listOf("Ngày tốt", "Tất cả"), if (onlyGood) 0 else 1) { onlyGood = it == 0 }
-    val days = remember(month, birth, purpose) {
-        (1..month.lengthOfMonth()).map { scoreDay(month.atDay(it), birth, p) }
+    val days = remember(month, birth, purpose, matchedTask) {
+        (1..month.lengthOfMonth()).map { dayNum ->
+            val d = month.atDay(dayNum)
+            matchedTask?.let { scoreForTask(d, birth, it) } ?: scoreDay(d, birth, p)
+        }
     }
+    val taskLabel = matchedTask?.label ?: p.name.lowercase()
     val shown = days.filter { (offset != 0 || it.date >= today) && (!onlyGood || it.isGood) }
     if (shown.isEmpty()) Text("Không còn ngày phù hợp trong tháng này, hãy xem tháng sau.", color = ToolSub)
     shown.forEach { d ->
@@ -153,7 +205,7 @@ internal fun GoodDayTool() {
                 "${weekday(d.date)}, ${d.date.show()} (âm ${LunarCalendar.toLunar(d.date).text})",
                 fontWeight = FontWeight.Bold
             )
-            Text("${d.verdict} cho việc ${p.name.lowercase()}", color = if (d.isGood) ToolGreen else ToolRed)
+            Text("${d.verdict} cho việc $taskLabel", color = if (d.isGood) ToolGreen else ToolRed)
             Text(d.reasons.joinToString(" · "), color = ToolSub, fontSize = 13.sp)
             Text("Giờ tốt: ${LunarCalendar.goodHours(d.date)}", fontSize = 13.sp)
         }
