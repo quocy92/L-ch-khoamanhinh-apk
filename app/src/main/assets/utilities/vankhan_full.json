@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "prayers": [
+    {
+      "id": "gia-tien-soc-vong",
+      "category": "Gia tiên",
+      "title": "Gia tiên mùng 1, ngày rằm",
+      "regionNote": "Phù hợp bàn thờ gia tiên tại gia; điều chỉnh xưng hô theo gia phả.",
+      "offerings": "Hương, hoa tươi, ngũ quả, trầu cau, nước sạch; có thể thêm mâm cơm chay hoặc mặn.",
+      "body": "Nam mô A Di Đà Phật! (3 lần)\n\nCon lạy chín phương Trời, mười phương Chư Phật, Chư Phật mười phương.\nCon kính lạy Hoàng Thiên Hậu Thổ, chư vị Tôn thần.\nCon kính lạy Cao Tằng Tổ khảo, Cao Tằng Tổ tỷ, Thúc Bá Đệ Huynh, Cô Di Tỷ Muội nội ngoại hai bên.\n\nTín chủ con là {ten}, ngụ tại {diachi}.\n\nHôm nay là {ngay}. Nhân ngày sóc vọng, con nhớ đến công đức sinh thành của tiên tổ.\n\nTín chủ con cùng toàn gia thành tâm sửa soạn hương hoa, phẩm vật, thắp nén tâm hương dâng lên trước án. Kính mời các cụ về chứng giám và thụ hưởng.\n\nXin phù hộ cho con cháu mạnh khỏe, gia đạo thuận hòa, trên kính dưới nhường, công việc hanh thông.\n\nChúng con người trần mắt thịt, lễ bạc tâm thành, nếu có điều gì sơ suất, cúi xin được lượng thứ. Cúi xin chứng giám lòng thành, phù hộ độ trì cho toàn gia.\n\nNam mô A Di Đà Phật! (3 lần)"
+    },
+    {
+      "id": "nhap-trach",
+      "category": "Nhà cửa",
+      "title": "Nhập trạch về nhà mới",
+      "regionNote": "Mang bếp lửa, gạo, nước và bát hương vào trước; tránh để người xung tuổi trực tiếp bưng lễ.",
+      "offerings": "Mâm ngũ quả, hoa tươi, hương đèn, trầu cau, gạo muối, nước, mâm cơm cúng gia tiên và Thổ công.",
+      "body": "Nam mô A Di Đà Phật! (3 lần)\n\nCon lạy chín phương Trời, mười phương Chư Phật, Chư Phật mười phương.\nCon kính lạy Hoàng Thiên Hậu Thổ, chư vị Tôn thần.\nCon kính lạy ngài Bản cảnh Thành Hoàng, ngài Bản xứ Thổ địa, ngài Đông Trù Tư Mệnh Táo Phủ Thần Quân cùng chư vị Tôn thần cai quản trong khu vực này.\n\nTín chủ con là {ten}, ngụ tại {diachi}.\n\nHôm nay là {ngay}. Gia đình con dọn về nhà mới.\n\nTín chủ con cùng toàn gia thành tâm sửa soạn hương hoa, phẩm vật, thắp nén tâm hương dâng lên trước án. Xin được phép an cư, lập bát hương thờ phụng.\n\nXin cho nhà cửa yên ổn, người người hòa thuận, tài lộc dồi dào.\n\nChúng con người trần mắt thịt, lễ bạc tâm thành, nếu có điều gì sơ suất, cúi xin được lượng thứ. Cúi xin chứng giám lòng thành, phù hộ độ trì cho toàn gia.\n\nNam mô A Di Đà Phật! (3 lần)"
+    }
+  ]
+}
