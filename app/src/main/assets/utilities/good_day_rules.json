@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "rules": {
+    "nhap_trach": { "good_truc": [2, 4, 8, 10], "bad_truc": [6, 7, 11], "house_check": true, "note": "Ưu tiên ngày có trực Khai/Thành/Định/Mãn, tránh Phá/Nguy/Bế." },
+    "dong_tho": { "good_truc": [2, 4, 8, 10], "bad_truc": [0, 6, 11], "house_check": true, "note": "Cần đối chiếu thêm tuổi gia chủ và tránh xung Thái Tuế." },
+    "khai_truong": { "good_truc": [2, 8, 10], "bad_truc": [6, 7, 11], "house_check": false, "note": "Chọn khung giờ hoàng đạo đầu ngày để mở hàng thuận lợi." },
+    "hop_dong": { "good_truc": [4, 5, 8], "bad_truc": [6, 7], "house_check": false, "note": "Rà soát kỹ điều khoản, ưu tiên ngày ít biến động." },
+    "xuat_hanh": { "good_truc": [0, 2, 8, 10], "bad_truc": [6, 11], "house_check": false, "note": "Kiểm tra thời tiết và lịch trình dự phòng trước khi đi." },
+    "default": { "good_truc": [2, 4, 8, 10], "bad_truc": [6, 7], "house_check": false, "note": "Dùng làm tham chiếu nhanh; việc lớn nên đối chiếu lịch âm chi tiết." }
+  }
+}
