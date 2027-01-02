@@ -1,0 +1,100 @@
+{
+  "version": 1,
+  "numbers": {
+    "1": {
+      "title": "Người tiên phong & độc lập",
+      "overview": "Mang năng lượng khởi đầu, tự chủ cao, dám đi trước mở đường khi người khác còn do dự.",
+      "career": "Phù hợp lãnh đạo, sáng lập, quản lý dự án, kinh doanh độc lập hoặc vị trí cần ra quyết định nhanh.",
+      "love": "Yêu thẳng thắn, bảo vệ người thương; cần tránh áp đặt hoặc thiếu kiên nhẫn khi bất đồng.",
+      "challenge_fix": "Dễ cô độc hoặc cứng nhắc. Cách hóa giải: tập lắng nghe đủ ý trước khi phản hồi, chia quyền cho đồng đội."
+    },
+    "2": {
+      "title": "Người kết nối & hòa giải",
+      "overview": "Nhạy bén cảm xúc, giỏi quan sát sắc thái, đóng vai trò cầu nối giữ cân bằng cho tập thể.",
+      "career": "Mạnh về đàm phán, chăm sóc khách hàng, nhân sự, tư vấn, vận hành hậu cần và phối hợp đa phòng ban.",
+      "love": "Tình cảm sâu sắc, tinh tế; dễ tự ái ngầm nếu không nói rõ ranh giới nhu cầu của bản thân.",
+      "challenge_fix": "Dễ do dự hoặc cả nể. Cách hóa giải: đặt tiêu chí quyết định rõ ràng và luyện nói 'không' đúng lúc."
+    },
+    "3": {
+      "title": "Người sáng tạo & truyền cảm hứng",
+      "overview": "Hoạt ngôn, giàu ý tưởng, có khả năng biến thông tin khô khan thành câu chuyện dễ nhớ.",
+      "career": "Hợp truyền thông, nội dung, bán hàng, đào tạo, thiết kế, thương hiệu và các công việc linh hoạt.",
+      "love": "Mang lại niềm vui, cởi mở; cần giữ sự nhất quán trong lời hứa dài hạn.",
+      "challenge_fix": "Dễ phân tán, làm nhiều nhưng thiếu hoàn tất. Cách hóa giải: chốt 1–2 đầu việc trọng tâm mỗi ngày."
+    },
+    "4": {
+      "title": "Người kiến tạo & kỷ luật",
+      "overview": "Đề cao tính thực tế, quy trình, sự bền bỉ và độ tin cậy qua thời gian.",
+      "career": "Xuất sắc ở kỹ thuật, tài chính, kiểm soát chất lượng, chuỗi cung ứng, pháp chế và xây dựng hệ thống.",
+      "love": "Thể hiện tình yêu bằng hành động chăm lo thiết thực; cần dành thêm thời gian chia sẻ cảm xúc.",
+      "challenge_fix": "Dễ bảo thủ hoặc ôm việc quá sức. Cách hóa giải: chừa biên độ nghỉ ngơi và thử nghiệm có kiểm soát."
+    },
+    "5": {
+      "title": "Người chuyển dịch & thích nghi",
+      "overview": "Ham học hỏi, phản xạ nhanh với biến động, không hợp môi trường gò bó kéo dài.",
+      "career": "Phù hợp phát triển thị trường, du lịch, công nghệ, sản phẩm mới, đa nhiệm và tư vấn chiến lược.",
+      "love": "Cuốn hút, phóng khoáng; cần sự đồng điệu về nhịp sống để tránh cảm giác bị trói buộc.",
+      "challenge_fix": "Dễ bốc đồng hoặc thiếu kiên nhẫn với khâu hậu kỳ. Cách hóa giải: khóa mốc thời gian và ngân sách trước khi đổi hướng."
+    },
+    "6": {
+      "title": "Người phụng sự & trách nhiệm",
+      "overview": "Lấy gia đình, uy tín và sự chu toàn làm trục; có gu thẩm mỹ và tinh thần bảo bọc.",
+      "career": "Hợp giáo dục, y tế, dịch vụ cao cấp, quản trị nhân sự, ẩm thực/tiêu dùng và điều hành đội ngũ.",
+      "love": "Chung thủy, hết lòng vì tổ ấm; dễ kiểm soát quá mức vì lo lắng cho người thân.",
+      "challenge_fix": "Dễ hy sinh phần mình rồi sinh oán trách. Cách hóa giải: phân định rõ việc của mình và việc người khác tự chịu."
+    },
+    "7": {
+      "title": "Người chiêm nghiệm & chuyên sâu",
+      "overview": "Tư duy phân tích sắc bén, thích đi tới bản chất vấn đề hơn là chạy theo bề nổi.",
+      "career": "Hợp nghiên cứu, dữ liệu, kiến trúc hệ thống, kiểm toán, cố vấn độc lập và chuyên môn sâu.",
+      "love": "Cần không gian riêng để nạp lại năng lượng; nên giải thích nhịp lặng để đối phương không hiểu lầm.",
+      "challenge_fix": "Dễ khép kín hoặc hoài nghi thái quá. Cách hóa giải: duy trì 1–2 kênh trao đổi tin cậy và thực hành tổng kết ngắn."
+    },
+    "8": {
+      "title": "Người kiến tạo giá trị & quyền lực",
+      "overview": "Nhạy bén với nguồn lực, quy mô và hiệu quả; có bản lĩnh chịu trách nhiệm lớn.",
+      "career": "Hợp điều hành doanh nghiệp, đầu tư, kinh doanh tổng lực, bất động sản và quản trị tăng trưởng.",
+      "love": "Trọng cam kết và sự vững vàng; cần cân bằng giữa áp lực công việc và sự hiện diện tại nhà.",
+      "challenge_fix": "Dễ cứng rắn hoặc đo lường mọi thứ bằng kết quả. Cách hóa giải: giữ chuẩn mực đạo đức và kiểm soát đòn bẩy rủi ro."
+    },
+    "9": {
+      "title": "Người nhân văn & tổng kết",
+      "overview": "Tầm nhìn rộng, dễ đồng cảm với cộng đồng, có năng lực khép lại chu kỳ cũ để mở tầm nhìn mới.",
+      "career": "Hợp hoạt động xã hội, nghệ thuật, cố vấn vĩ mô, giảng dạy, truyền thông cộng đồng.",
+      "love": "Rộng lượng, sâu sắc; dễ ôm kỳ vọng quá cao vào sự thay đổi của người khác.",
+      "challenge_fix": "Dễ quên nhu cầu cá nhân hoặc nuối tiếc quá khứ. Cách hóa giải: học cách buông bỏ đúng lúc và giữ kỷ luật tài chính."
+    },
+    "11": {
+      "title": "Số Master trực giác & dẫn dắt",
+      "overview": "Khuếch đại năng lượng số 2: nhạy cảm cao, tầm nhìn sớm, dễ tạo ảnh hưởng tinh thần.",
+      "career": "Phù hợp diễn giả, cố vấn sáng tạo, lãnh đạo định hướng giá trị, nghệ thuật.",
+      "love": "Đòi hỏi sự thấu hiểu sâu; dễ căng thẳng thần kinh nếu thiếu nhịp nghỉ.",
+      "challenge_fix": "Neo lại bằng việc cụ thể hóa từng bước nhỏ thay vì chỉ giữ ý tưởng trong đầu."
+    },
+    "22": {
+      "title": "Số Master kiến tạo quy mô lớn",
+      "overview": "Khuếch đại năng lượng số 4: kết hợp tầm nhìn xa với khả năng tổ chức thực thi bền vững.",
+      "career": "Phù hợp xây dựng tổ chức, hạ tầng, chương trình dài hạn, quản trị liên ngành.",
+      "love": "Trách nhiệm cao, ít phô trương; cần giữ sự ấm áp trong giao tiếp thường ngày.",
+      "challenge_fix": "Tránh tự tạo áp lực hoàn hảo tuyệt đối; phân tầng mục tiêu theo quý."
+    },
+    "33": {
+      "title": "Số Master phụng sự & chữa lành",
+      "overview": "Khuếch đại năng lượng số 6: giàu lòng trắc ẩn, có sức nâng đỡ tinh thần cho nhiều người.",
+      "career": "Phù hợp đào tạo, trị liệu, lãnh đạo cộng đồng, phát triển con người.",
+      "love": "Cho đi nhiều; cần giữ ranh giới cảm xúc để không kiệt sức.",
+      "challenge_fix": "Ưu tiên chăm sóc sức khỏe nền tảng trước khi gánh thêm vấn đề của người khác."
+    }
+  },
+  "nine_year_cycle": {
+    "1": { "theme": "Khởi đầu mới", "advice": "Đặt mục tiêu gốc, mở kênh mới, thử nghiệm có giới hạn." },
+    "2": { "theme": "Hợp tác & kiên nhẫn", "advice": "Củng cố quan hệ, lắng nghe, tránh ép tiến độ gấp." },
+    "3": { "theme": "Kết nối & biểu đạt", "advice": "Đẩy mạnh truyền thông, học kỹ năng giao tiếp, mở rộng tệp." },
+    "4": { "theme": "Nền móng & kỷ luật", "advice": "Chuẩn hóa quy trình, xử lý nợ việc, tích lũy dự phòng." },
+    "5": { "theme": "Chuyển dịch & cơ hội", "advice": "Linh hoạt thích nghi, rà soát danh mục, giữ thanh khoản." },
+    "6": { "theme": "Trách nhiệm & gia đạo", "advice": "Chăm sóc gia đình, hoàn thiện cam kết, tối ưu không gian sống." },
+    "7": { "theme": "Chiêm nghiệm & chiều sâu", "advice": "Tạm chậm để kiểm toán năng lực, học chuyên sâu, giữ sức." },
+    "8": { "theme": "Thành tựu & quản trị", "advice": "Tập trung nguồn lực vào mảng sinh lời, siết kỷ luật tài chính." },
+    "9": { "theme": "Tổng kết & chuyển giao", "advice": "Chốt sổ dự án cũ, thanh lọc thói quen dư thừa, chuẩn bị vòng 1." }
+  }
+}
