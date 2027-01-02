@@ -42,6 +42,25 @@ data class WidgetEventItem(val name: String, val date: LocalDate, val daysLeft: 
 private fun shortDay(d: LocalDate) = if (d.dayOfWeek.value == 7) "CN"
 else "Thứ ${d.dayOfWeek.value + 1}"
 
+private data class PillWeatherInfo(
+    val tempText: String,
+    val label: String,
+    val iconRes: Int
+)
+
+private fun loadPillWeather(context: Context): PillWeatherInfo {
+    val prefs = context.getSharedPreferences("weather_cache", Context.MODE_PRIVATE)
+    val temp = prefs.getString("temp_text", null) ?: "--°"
+    val label = prefs.getString("weather_label", null) ?: ReceiverWeather.getSavedCity(context)
+    val iconRes = when (prefs.getString("weather_kind", "cloud_sun")) {
+        "sun" -> R.drawable.ic_weather_sun
+        "cloud" -> R.drawable.ic_weather_cloud
+        "rain" -> R.drawable.ic_weather_rain
+        else -> R.drawable.ic_weather_cloud_sun
+    }
+    return PillWeatherInfo(tempText = temp, label = label, iconRes = iconRes)
+}
+
 @Composable
 private fun T(
     text: String,
@@ -393,62 +412,67 @@ class MonthWidget : LichWidget() {
     }
 }
 
-class ClockWidget : LichWidget() {
+class ClockPillWidget : LichWidget() {
     @Composable
     override fun Content(d: LocalDate, hour: Int, minute: Int, events: List<WidgetEventItem>) {
-        val isSun = d.dayOfWeek.value == 7
-        val pkgName = LocalContext.current.packageName
-        val compactDay = if (isSun) "CN" else "T${d.dayOfWeek.value + 1}"
+        val context = LocalContext.current
+        val l = LunarCalendar.toLunar(d)
+        val isGood = LunarCalendar.isGoodDay(d)
+        val pkgName = context.packageName
+        val weather = remember(d, hour, minute) { loadPillWeather(context) }
 
-        Column(
+        Row(
             modifier = GlanceModifier
                 .fillMaxSize()
-                .background(Color.Transparent)
+                .background(ImageProvider(CardBg))
+                .cornerRadius(24.dp)
                 .clickable(actionStartActivity<MainActivity>(actionParametersOf(OPEN_TAB_KEY to 0)))
-                .padding(horizontal = 6.dp, vertical = 6.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalAlignment = Alignment.CenterHorizontally
+                .padding(horizontal = 16.dp, vertical = 6.dp),
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(
-                    GlanceModifier.width(66.dp).height(66.dp).background(ImageProvider(InnerBg)),
-                    Alignment.Center
-                ) {
-                    AndroidRemoteViews(remoteViews = RemoteViews(pkgName, R.layout.widget_clock_hour))
-                }
-                Spacer(GlanceModifier.width(8.dp))
-                Box(
-                    GlanceModifier.width(66.dp).height(66.dp).background(ImageProvider(InnerBg)),
-                    Alignment.Center
-                ) {
-                    AndroidRemoteViews(remoteViews = RemoteViews(pkgName, R.layout.widget_clock_minute))
+            Box(GlanceModifier.width(105.dp), Alignment.CenterStart) {
+                AndroidRemoteViews(
+                    remoteViews = RemoteViews(
+                        pkgName,
+                        if (glass) R.layout.widget_clock_full_glass else R.layout.widget_clock_full
+                    )
+                )
+            }
+
+            Box(GlanceModifier.width(1.5.dp).height(30.dp).background(Ink)) {}
+            Spacer(GlanceModifier.width(12.dp))
+
+            Column(GlanceModifier.defaultWeight()) {
+                T("${shortDay(d)}, ${d.dayOfMonth}/${d.monthValue}/${d.year}", 13, Ink, bold = true)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    T("${l.day}/${l.month} ÂL", 12, SoftRedText, bold = true)
+                    T("  •  ", 12, Gray)
+                    T(
+                        text = if (isGood) "Hoàng đạo" else "Hắc đạo",
+                        size = 12,
+                        color = if (isGood) SoftGreenText else Gray,
+                        bold = isGood
+                    )
                 }
             }
 
-            Spacer(GlanceModifier.height(8.dp))
+            Spacer(GlanceModifier.width(10.dp))
 
+            // Cột thời tiết bên phải
             Column(
-                GlanceModifier
-                    .width(140.dp)
-                    .height(66.dp)
-                    .background(ImageProvider(InnerBg))
-                    .padding(horizontal = 12.dp, vertical = 6.dp),
+                horizontalAlignment = Alignment.End,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Row(GlanceModifier.fillMaxWidth(), horizontalAlignment = Alignment.End) {
-                    T(text = compactDay, size = 15, color = if (isSun) SoftRedText else Ink, bold = true)
-                }
-                Row(GlanceModifier.fillMaxWidth().defaultWeight(), verticalAlignment = Alignment.Bottom) {
-                    T(text = "${d.dayOfMonth}", size = 30, color = if (isSun) SoftRedText else Ink, bold = true)
-                    Spacer(GlanceModifier.width(6.dp))
-                    T(
-                        text = "Thg ${d.monthValue}",
-                        size = 12,
-                        color = Ink,
-                        bold = true,
-                        modifier = GlanceModifier.padding(bottom = 4.dp)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Image(
+                        provider = ImageProvider(weather.iconRes),
+                        contentDescription = "Thời tiết",
+                        modifier = GlanceModifier.size(18.dp)
                     )
+                    Spacer(GlanceModifier.width(4.dp))
+                    T(weather.tempText, 14, Ink, bold = true)
                 }
+                T(weather.label, 10, Gray, lines = 1)
             }
         }
     }
