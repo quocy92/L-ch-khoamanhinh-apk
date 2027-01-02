@@ -61,7 +61,7 @@
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_tet" />
         </receiver>
 
-        <receiver android:name=".ReceiverThay" android:exported="true" android:label="Lịch 4x2">
+        <receiver android:name=".ReceiverThay" android:exported="true" android:label="Lịch Tháng 4x2">
             <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_thay" />
         </receiver>
@@ -71,14 +71,14 @@
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_thang" />
         </receiver>
 
-        <receiver android:name=".ReceiverClockPill" android:exported="true" android:label="Đồng hồ Viên Thuốc 4x1">
+        <receiver android:name=".ReceiverClockPill" android:exported="true" android:label="Đồng hồ 4x1">
             <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_clock_pill" />
         </receiver>
 
         <receiver
             android:name=".ReceiverWeather"
-            android:exported="true">
+            android:exported="true" android:label="Thời tiết">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>
@@ -89,7 +89,7 @@
 
         <receiver
             android:name=".ReceiverBankQr"
-            android:exported="true">
+            android:exported="true" android:label="QR">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>
