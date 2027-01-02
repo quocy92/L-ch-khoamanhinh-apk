@@ -3,16 +3,31 @@ package com.licham.viet
 import android.content.Context
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.material3.Button
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -49,6 +64,15 @@ data class FamilyMember(
     val note: String = ""
 )
 
+private fun JSONObject.optNullableInt(key: String): Int? {
+    if (!has(key) || isNull(key)) return null
+    return when (val v = opt(key)) {
+        is Number -> v.toInt()
+        is String -> v.trim().toIntOrNull()
+        else -> null
+    }
+}
+
 private object GiaPhaStore {
     private const val ASSET_PATH = "utilities/giapha_sample.json"
     private const val OVERRIDE_FILE = "utilities_override/giapha_current.json"
@@ -63,64 +87,83 @@ private object GiaPhaStore {
 
     fun load(context: Context): Pair<String, List<FamilyMember>> {
         val overrideFile = File(context.filesDir, OVERRIDE_FILE)
-        val raw = when {
-            overrideFile.exists() -> runCatching { overrideFile.readText() }.getOrNull()
-            else -> runCatching {
-                context.assets.open(ASSET_PATH).bufferedReader().use { it.readText() }
-            }.getOrNull()
-        } ?: return "Gia phả dòng tộc" to defaultMembers()
+        val overrideParsed = if (overrideFile.exists()) {
+            runCatching { parseJson(overrideFile.readText()) }.getOrNull()
+        } else {
+            null
+        }
+        if (overrideParsed != null && overrideParsed.second.isNotEmpty()) {
+            return overrideParsed
+        }
 
-        return runCatching {
-            val root = JSONObject(raw)
-            val clan = root.optString("clanName", "Gia phả dòng tộc")
-            val arr = root.optJSONArray("members") ?: JSONArray()
-            val list = buildList {
-                for (i in 0 until arr.length()) {
-                    val o = arr.optJSONObject(i) ?: continue
-                    add(
-                        FamilyMember(
-                            id = o.optString("id", "m_$i"),
-                            name = o.optString("name", "Không rõ tên"),
-                            spouse = o.optString("spouse").takeIf { it.isNotBlank() && it != "null" },
-                            generation = o.optInt("generation", 1).coerceAtLeast(1),
-                            parentId = o.optString("parentId").takeIf { it.isNotBlank() && it != "null" },
-                            birthYear = if (o.has("birthYear") && !o.isNull("birthYear")) o.optInt("birthYear") else null,
-                            deathYear = if (o.has("deathYear") && !o.isNull("deathYear")) o.optInt("deathYear") else null,
-                            branch = o.optString("branch", "Chính chi"),
-                            note = o.optString("note", "")
-                        )
+        val assetParsed = runCatching {
+            val raw = context.assets.open(ASSET_PATH).bufferedReader().use { it.readText() }
+            parseJson(raw)
+        }.getOrNull()
+        if (assetParsed != null && assetParsed.second.isNotEmpty()) {
+            return assetParsed
+        }
+
+        return "Gia phả dòng tộc" to defaultMembers()
+    }
+
+    private fun parseJson(raw: String): Pair<String, List<FamilyMember>> {
+        val root = JSONObject(raw)
+        val clan = root.optString("clanName", "Gia phả dòng tộc").ifBlank { "Gia phả dòng tộc" }
+        val arr = root.optJSONArray("members") ?: JSONArray()
+        val list = buildList {
+            for (i in 0 until arr.length()) {
+                val o = arr.optJSONObject(i) ?: continue
+                val rawSpouse = o.optString("spouse", "").trim()
+                val rawParent = o.optString("parentId", "").trim()
+                add(
+                    FamilyMember(
+                        id = o.optString("id", "m_$i").ifBlank { "m_$i" },
+                        name = o.optString("name", "Không rõ tên").ifBlank { "Không rõ tên" },
+                        spouse = rawSpouse.takeIf { it.isNotEmpty() && !it.equals("null", ignoreCase = true) },
+                        generation = (o.optNullableInt("generation") ?: 1).coerceAtLeast(1),
+                        parentId = rawParent.takeIf { it.isNotEmpty() && !it.equals("null", ignoreCase = true) },
+                        birthYear = o.optNullableInt("birthYear"),
+                        deathYear = o.optNullableInt("deathYear"),
+                        branch = o.optString("branch", "Chính chi").ifBlank { "Chính chi" },
+                        note = o.optString("note", "")
                     )
-                }
+                )
             }
-            clan to if (list.isEmpty()) defaultMembers() else list
-        }.getOrElse { "Gia phả dòng tộc" to defaultMembers() }
+        }
+        return clan to list
     }
 
     fun save(context: Context, clanName: String, members: List<FamilyMember>) {
-        val arr = JSONArray()
-        members.forEach { m ->
-            arr.put(
-                JSONObject().apply {
-                    put("id", m.id)
-                    put("name", m.name)
-                    put("spouse", m.spouse ?: JSONObject.NULL)
-                    put("generation", m.generation)
-                    put("parentId", m.parentId ?: JSONObject.NULL)
-                    put("birthYear", m.birthYear ?: JSONObject.NULL)
-                    put("deathYear", m.deathYear ?: JSONObject.NULL)
-                    put("branch", m.branch)
-                    put("note", m.note)
-                }
-            )
+        runCatching {
+            val arr = JSONArray()
+            members.forEach { m ->
+                arr.put(
+                    JSONObject().apply {
+                        put("id", m.id)
+                        put("name", m.name)
+                        put("spouse", m.spouse ?: JSONObject.NULL)
+                        put("generation", m.generation)
+                        put("parentId", m.parentId ?: JSONObject.NULL)
+                        put("birthYear", m.birthYear ?: JSONObject.NULL)
+                        put("deathYear", m.deathYear ?: JSONObject.NULL)
+                        put("branch", m.branch)
+                        put("note", m.note)
+                    }
+                )
+            }
+            val root = JSONObject().apply {
+                put("version", 1)
+                put("clanName", clanName)
+                put("members", arr)
+            }
+            val target = File(context.filesDir, OVERRIDE_FILE)
+            target.parentFile?.mkdirs()
+            val temp = File(target.parentFile, "${target.name}.tmp")
+            temp.writeText(root.toString(2))
+            if (target.exists()) target.delete()
+            temp.renameTo(target)
         }
-        val root = JSONObject().apply {
-            put("version", 1)
-            put("clanName", clanName)
-            put("members", arr)
-        }
-        val file = File(context.filesDir, OVERRIDE_FILE)
-        file.parentFile?.mkdirs()
-        file.writeText(root.toString(2))
     }
 }
 
@@ -152,7 +195,7 @@ private fun computeTreeLayout(members: List<FamilyMember>): List<TreeNodeLayout>
             val childXs = kids.map { dfs(it, depth + 1) }
             childXs.average().toFloat()
         }
-        result += TreeNodeLayout(node, xPos, depth)
+        result += TreeNodeLayout(node, xPos, depth.coerceAtLeast(0))
         return xPos
     }
 
@@ -177,28 +220,50 @@ fun GiaPhaTool() {
     }
 
     var clanName by rememberSaveable { mutableStateOf(loaded.first) }
-    var members by remember { mutableStateOf(loaded.second) }
+    var members by remember { mutableStateOf(loaded.second.ifEmpty { GiaPhaStore.defaultMembers() }) }
+    val safeMembers = members.ifEmpty { GiaPhaStore.defaultMembers() }
+
     var query by rememberSaveable { mutableStateOf("") }
-    var selectedId by rememberSaveable { mutableStateOf(loaded.second.firstOrNull()?.id.orEmpty()) }
+    var selectedId by rememberSaveable { mutableStateOf(safeMembers.firstOrNull()?.id.orEmpty()) }
     var showAddForm by rememberSaveable { mutableStateOf(false) }
 
     var newName by rememberSaveable { mutableStateOf("") }
     var newSpouse by rememberSaveable { mutableStateOf("") }
-    var newParentId by rememberSaveable { mutableStateOf(loaded.second.firstOrNull()?.id.orEmpty()) }
+    var newParentId by rememberSaveable { mutableStateOf(safeMembers.firstOrNull()?.id.orEmpty()) }
     var newBranch by rememberSaveable { mutableStateOf("Chi trưởng") }
     var newBirth by rememberSaveable { mutableStateOf("") }
     var newNote by rememberSaveable { mutableStateOf("") }
 
-    val matchedIds = remember(query, members) {
+    LaunchedEffect(safeMembers) {
+        if (safeMembers.isNotEmpty()) {
+            if (selectedId.isBlank() || safeMembers.none { it.id == selectedId }) {
+                selectedId = safeMembers.first().id
+            }
+            if (newParentId.isBlank() || safeMembers.none { it.id == newParentId }) {
+                newParentId = safeMembers.first().id
+            }
+        }
+    }
+
+    val matchedIds = remember(query, safeMembers) {
         val q = query.trim().lowercase()
         if (q.isEmpty()) emptySet()
-        else members.filter {
-            q in it.name.lowercase() || (it.spouse?.lowercase()?.contains(q) == true) || q in it.branch.lowercase()
+        else safeMembers.filter {
+            q in it.name.lowercase() ||
+                (it.spouse?.lowercase()?.contains(q) == true) ||
+                q in it.branch.lowercase()
         }.map { it.id }.toSet()
     }
 
-    val selectedMember = members.firstOrNull { it.id == selectedId } ?: members.firstOrNull()
-    val layouts = remember(members) { computeTreeLayout(members) }
+    val selectedMember = safeMembers.firstOrNull { it.id == selectedId } ?: safeMembers.firstOrNull()
+    val layouts = remember(safeMembers) {
+        runCatching { computeTreeLayout(safeMembers) }
+            .getOrElse {
+                safeMembers.mapIndexed { idx, m ->
+                    TreeNodeLayout(m, idx.toFloat(), (m.generation - 1).coerceAtLeast(0))
+                }
+            }
+    }
     val layoutById = remember(layouts) { layouts.associateBy { it.member.id } }
 
     val nodeWidth: Dp = 176.dp
@@ -216,7 +281,7 @@ fun GiaPhaTool() {
             Column(Modifier.weight(1f)) {
                 Text(clanName, fontWeight = FontWeight.Bold, fontSize = 17.sp, color = TreeBlue)
                 Text(
-                    "${members.size} thành viên · ${members.maxOfOrNull { it.generation } ?: 1} đời",
+                    "${safeMembers.size} thành viên · ${safeMembers.maxOfOrNull { it.generation } ?: 1} đời",
                     fontSize = 12.sp,
                     color = ToolSub
                 )
@@ -269,18 +334,28 @@ fun GiaPhaTool() {
                 )
             }
 
-            Text("Cha/Mẹ trực hệ:", fontSize = 12.sp, color = ToolSub)
-            Row(
-                modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-                horizontalArrangement = Arrangement.spacedBy(6.dp)
-            ) {
-                members.forEach { m ->
-                    val active = m.id == newParentId
-                    FilterChip(
-                        selected = active,
-                        onClick = { newParentId = m.id },
-                        label = { Text("Đ${m.generation} · ${m.name}", maxLines = 1, overflow = TextOverflow.Ellipsis) }
-                    )
+            if (safeMembers.isNotEmpty()) {
+                Text("Cha/Mẹ trực hệ:", fontSize = 12.sp, color = ToolSub)
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    safeMembers.forEach { m ->
+                        val active = m.id == newParentId
+                        FilterChip(
+                            selected = active,
+                            onClick = { newParentId = m.id },
+                            label = {
+                                Text(
+                                    "Đ${m.generation} · ${m.name}",
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+                        )
+                    }
                 }
             }
 
@@ -295,7 +370,7 @@ fun GiaPhaTool() {
                 onClick = {
                     val clean = newName.trim()
                     if (clean.isEmpty()) return@Button
-                    val parent = members.firstOrNull { it.id == newParentId }
+                    val parent = safeMembers.firstOrNull { it.id == newParentId }
                     val gen = (parent?.generation ?: 0) + 1
                     val created = FamilyMember(
                         id = "m_${System.currentTimeMillis()}",
@@ -307,7 +382,7 @@ fun GiaPhaTool() {
                         branch = newBranch.trim().ifEmpty { "Chính chi" },
                         note = newNote.trim()
                     )
-                    val updated = members + created
+                    val updated = safeMembers + created
                     members = updated
                     selectedId = created.id
                     GiaPhaStore.save(context, clanName, updated)
@@ -333,7 +408,6 @@ fun GiaPhaTool() {
         Box(
             modifier = Modifier
                 .horizontalScroll(rememberScrollState())
-                .verticalScroll(rememberScrollState())
                 .size(width = canvasWidth, height = canvasHeight)
         ) {
             Canvas(modifier = Modifier.matchParentSize()) {
@@ -429,8 +503,8 @@ fun GiaPhaTool() {
     }
 
     selectedMember?.let { m ->
-        val parent = members.firstOrNull { it.id == m.parentId }
-        val children = members.filter { it.parentId == m.id }
+        val parent = safeMembers.firstOrNull { it.id == m.parentId }
+        val children = safeMembers.filter { it.parentId == m.id }
         Rows(
             listOf(
                 "Họ tên" to "${m.name} (Đời ${m.generation} · ${m.branch})",
