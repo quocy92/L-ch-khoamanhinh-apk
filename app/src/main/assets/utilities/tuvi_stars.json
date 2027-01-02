@@ -1,0 +1,24 @@
+{
+  "version": 1,
+  "stars": {
+    "Tử Vi": {
+      "element": "Thổ",
+      "meaning": "Đế tinh chủ về lãnh đạo, bản lĩnh, trọng danh dự và khả năng quy tụ nguồn lực.",
+      "career": "Hợp quản lý, điều hành, hoạch định chiến lược, vị trí đứng đầu.",
+      "finance": "Tích lũy bền khi có kỷ luật; kỵ sĩ diện quá mức gây hao hụt.",
+      "health": "Chú ý dạ dày, huyết áp và căng thẳng do ôm việc."
+    },
+    "Thiên Lương": {
+      "element": "Mộc",
+      "meaning": "Thọ tinh chủ về che chở, cố vấn, đạo đức nghề nghiệp và hóa giải rủi ro.",
+      "career": "Hợp y dược, giáo dục, pháp lý, kiểm toán, cố vấn.",
+      "finance": "Ổn định, ít biến động cực đoan; hợp đầu tư dài hạn.",
+      "health": "Chú ý hệ tiêu hóa, gan mật và thói quen ăn uống."
+    }
+  },
+  "palaces": {
+    "Mệnh": "Bản thân, khí chất, nền tảng tư duy và cách ứng xử cốt lõi.",
+    "Quan Lộc": "Sự nghiệp, hướng đi nghề nghiệp, chức vụ và năng lực thực thi.",
+    "Tài Bạch": "Dòng tiền, cách tạo thu nhập, đầu tư và quản lý tài chính."
+  }
+}
