@@ -1,0 +1,17 @@
+{
+  "version": 1,
+  "tips": {
+    "Bạch Dương": { "work": "Ưu tiên việc mở màn, chốt nhanh đầu việc.", "money": "Tránh mua sắm bốc đồng theo cảm xúc.", "love": "Nói thẳng mong muốn, giảm tranh hơn thua." },
+    "Kim Ngưu": { "work": "Giữ nhịp ổn định, hoàn thiện phần đang dở.", "money": "Hợp kiểm soát chi phí, so sánh kỹ giá trị.", "love": "Thể hiện sự quan tâm bằng hành động cụ thể." },
+    "Song Tử": { "work": "Tận dụng trao đổi, ghi chép lại ý tưởng phát sinh.", "money": "Cẩn trọng các cam kết miệng chưa rõ điều khoản.", "love": "Lắng nghe trọn vẹn trước khi kết luận." },
+    "Cự Giải": { "work": "Làm việc nhóm nhỏ, chú ý chi tiết hậu cần.", "money": "Ưu tiên quỹ dự phòng và chi tiêu thiết yếu.", "love": "Chia sẻ nỗi lo sớm để tránh hiểu lầm tích tụ." },
+    "Sư Tử": { "work": "Phù hợp trình bày, dẫn dắt cuộc họp ngắn.", "money": "Tránh chi mạnh cho sĩ diện hoặc nâng cấp quá tay.", "love": "Nhường một bước nhỏ để giữ không khí ấm áp." },
+    "Xử Nữ": { "work": "Rà soát lỗi nhỏ, chuẩn hóa checklist.", "money": "Hợp lập ngân sách, cắt dịch vụ ít dùng.", "love": "Giảm soi xét chi tiết, ghi nhận nỗ lực của đối phương." },
+    "Thiên Bình": { "work": "Hợp thương lượng, cân bằng lợi ích các bên.", "money": "Cân nhắc kỹ trước khi chia sẻ chi phí chung.", "love": "Chủ động đưa ra lựa chọn rõ ràng hơn." },
+    "Bọ Cạp": { "work": "Tập trung xử lý bài toán hóc búa, giữ kín kế hoạch.", "money": "Tránh đầu tư thiếu minh bạch hoặc vay mượn nóng.", "love": "Kiểm soát tính chiếm hữu, tăng đối thoại tin cậy." },
+    "Nhân Mã": { "work": "Mở rộng góc nhìn, thử nghiệm phương án mới.", "money": "Đặt trần chi tiêu cho di chuyển và trải nghiệm.", "love": "Giữ đúng lịch hẹn để củng cố niềm tin." },
+    "Ma Kết": { "work": "Bám sát KPI, xử lý việc có tính kỷ luật cao.", "money": "Thuận lợi cho tích lũy và tái cấu trúc dài hạn.", "love": "Dành thời gian nghỉ ngơi cùng người thân." },
+    "Bảo Bình": { "work": "Đề xuất cải tiến quy trình, làm việc độc lập.", "money": "Cẩn trọng công cụ tài chính lạ chưa kiểm chứng.", "love": "Kết nối cảm xúc thay vì chỉ lý giải logic." },
+    "Song Ngư": { "work": "Chọn việc cần thẩm mỹ, đồng cảm; tránh ôm đồm.", "money": "Kiểm tra hóa đơn, tránh cho vay cảm tính.", "love": "Giữ ranh giới lành mạnh, ưu tiên giấc ngủ." }
+  }
+}
