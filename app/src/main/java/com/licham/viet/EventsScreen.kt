@@ -12,9 +12,11 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -100,6 +102,7 @@ fun EventsScreen() {
     var quickAdding by remember { mutableStateOf(false) }
     var editing by remember { mutableStateOf<Event?>(null) }
     val today = LunarCalendar.today()
+    var byDate by rememberSaveable { mutableStateOf(false) }
 
     val all by produceState<List<Upcoming>?>(null, events, today) {
         value = withContext(Dispatchers.Default) {
@@ -155,7 +158,7 @@ fun EventsScreen() {
                         .clip(RoundedCornerShape(12.dp))
                         .background(GlassFillIdle)
                         .border(1.dp, GlassRimIdle, RoundedCornerShape(12.dp))
-                        .clickable { query = if (query == null) "" else null }
+                        .clickable { byDate = false; query = if (query == null) "" else null }
                         .padding(horizontal = 11.dp, vertical = 7.dp)
                 ) {
                     Text(
@@ -187,6 +190,10 @@ fun EventsScreen() {
                 }
             }
 
+            Spacer(Modifier.height(8.dp))
+            Choices(listOf("Sắp tới", "Theo ngày"), if (byDate) 1 else 0) { byDate = it == 1 }
+
+            if (byDate) DayEvents(events, today, Modifier.weight(1f)) else {
             query?.let { q ->
                 Spacer(Modifier.height(8.dp))
                 OutlinedTextField(
@@ -303,6 +310,7 @@ fun EventsScreen() {
                     }
                 }
             }
+            }
         }
     }
 
@@ -322,5 +330,44 @@ fun EventsScreen() {
             onClose = { quickAdding = false },
             onSave = { e -> save(events + e) }
         )
+    }
+}
+
+/** Sự kiện Việt Nam, quốc tế và của bạn trong một ngày bất kỳ. */
+@Composable
+private fun DayEvents(events: List<Event>, today: LocalDate, modifier: Modifier) {
+    val context = LocalContext.current
+    var epoch by rememberSaveable { mutableStateOf(today.toEpochDay()) }
+    val date = LocalDate.ofEpochDay(epoch)
+    val l = LunarCalendar.toLunar(date)
+    val list = remember(epoch) { observancesOn(date) }
+    val own = events.filter { it.on(date) }.map { it.name }
+
+    Column(modifier.verticalScroll(rememberScrollState()).padding(vertical = 10.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            TextButton({ epoch-- }) { Text("←", fontSize = 22.sp) }
+            TextButton({
+                android.app.DatePickerDialog(context,
+                    { _, y, m, d -> epoch = LocalDate.of(y, m + 1, d).toEpochDay() },
+                    date.year, date.monthValue - 1, date.dayOfMonth).show()
+            }, Modifier.weight(1f)) {
+                Text("${if (date == today) "Hôm nay, " else ""}${date.dayOfMonth}/${date.monthValue}/${date.year} ▾",
+                    fontSize = 17.sp, fontWeight = FontWeight.Bold)
+            }
+            TextButton({ epoch++ }) { Text("→", fontSize = 22.sp) }
+        }
+        Text("Âm lịch: ${l.text}, ngày ${LunarCalendar.canChiDay(date)}", color = GlassGreen, fontSize = 13.sp)
+        if (date != today) TextButton({ epoch = today.toEpochDay() }) { Text("Về hôm nay") }
+        listOf("Của bạn" to own, "Việt Nam" to list.filter { it.vietnam }.map { it.name },
+            "Quốc tế" to list.filter { !it.vietnam }.map { it.name }).forEach { (title, names) ->
+            Surface(Modifier.fillMaxWidth(), shape = RoundedCornerShape(20.dp), color = Color.White) {
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text(title, fontWeight = FontWeight.Bold, color = GlassRed)
+                    if (names.isEmpty()) Text("Chưa có sự kiện trong dữ liệu.", color = GlassSub, fontSize = 14.sp)
+                    names.forEach { Text("• $it", color = GlassInk, fontSize = 15.sp) }
+                }
+            }
+        }
     }
 }

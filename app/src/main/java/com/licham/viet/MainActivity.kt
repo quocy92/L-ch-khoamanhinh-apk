@@ -107,6 +107,7 @@ fun App() {
             when (tab) {
                 0 -> TodayScreen()
                 1 -> EventsScreen()
+                3 -> UtilitiesScreen()
                 else -> LockScreen()
             }
         }
@@ -120,6 +121,7 @@ fun App() {
             listOf(
                 Triple(R.drawable.tab_day, "Lịch", 0),
                 Triple(R.drawable.tab_event, "Sự kiện", 1),
+                Triple(R.drawable.tab_tools, "Tiện ích", 3),
                 Triple(R.drawable.tab_lock, "Màn khóa", 2)
             ).forEach { (icon, name, i) ->
                 val selected = tab == i

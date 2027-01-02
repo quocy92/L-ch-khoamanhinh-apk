@@ -168,6 +168,18 @@ object LunarCalendar {
         )
     }
 
+    /** Chi của ngày (0 = Tý). */
+    fun dayChi(d: LocalDate) = (jdn(d) + 1) % 12
+
+    /** Trực của ngày: 0 Kiến, 1 Trừ ... 11 Bế. */
+    fun truc(d: LocalDate): Int {
+        val monthChi = (((sunLongitude(jdn(d) + 1) + 45) % 360 / 30).toInt() + 2) % 12
+        return (dayChi(d) - monthChi + 12) % 12
+    }
+
+    fun trucName(d: LocalDate) = TRUC[truc(d)].first
+    fun duongCongKy(l: LunarDate) = (l.month to l.day) in DUONG_CONG_KY
+
     /** Lời dặn theo Trực: chi ngày so với chi tháng tiết khí. */
     fun advice(d: LocalDate): String {
         val monthChi = (((sunLongitude(jdn(d) + 1) + 45) % 360 / 30).toInt() + 2) % 12
