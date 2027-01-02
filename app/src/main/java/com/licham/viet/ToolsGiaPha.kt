@@ -171,7 +171,10 @@ private fun computeTreeLayout(members: List<FamilyMember>): List<TreeNodeLayout>
 fun GiaPhaTool() {
     val context = LocalContext.current
     val density = LocalDensity.current
-    val loaded = remember(context) { GiaPhaStore.load(context) }
+    val loaded = remember(context) {
+        runCatching { GiaPhaStore.load(context) }
+            .getOrElse { "Gia phả dòng tộc" to GiaPhaStore.defaultMembers() }
+    }
 
     var clanName by rememberSaveable { mutableStateOf(loaded.first) }
     var members by remember { mutableStateOf(loaded.second) }
