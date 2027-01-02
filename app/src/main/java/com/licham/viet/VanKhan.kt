@@ -20,7 +20,7 @@ private fun prayer(title: String, offerings: String, invoke: String, occasion: S
         "Tín chủ con là {ten}, ngụ tại {diachi}.",
         "Hôm nay là {ngay}. $occasion",
         "Tín chủ con cùng toàn gia thành tâm sửa soạn hương hoa, phẩm vật, thắp nén tâm hương dâng lên trước án. $report",
-        "$wish",
+        wish,
         "Chúng con người trần mắt thịt, lễ bạc tâm thành, nếu có điều gì sơ suất, cúi xin được lượng thứ. " +
             "Cúi xin chứng giám lòng thành, phù hộ độ trì cho toàn gia.",
         "Nam mô A Di Đà Phật! (3 lần)",
@@ -48,6 +48,9 @@ val PRAYERS = listOf(
         "Con kính lạy ngài Cựu niên Hành khiển, ngài Đương niên Hành khiển, chư vị Phán quan cùng Thần linh.",
         "Đang phút giao thừa, tiễn năm cũ, đón năm mới.", "Kính tiễn quan cũ, kính đón quan mới giáng lâm.",
         "Xin cho năm mới mưa thuận gió hòa, người người khỏe mạnh, nhà nhà an khang, vạn sự cát tường."),
+    prayer("Xuất hành đầu năm / đi xa", "Hương, hoa, trà, quả hoặc lễ vật gọn nhẹ.", DEITIES,
+        "Con chuẩn bị lên đường, xin trình báo chư vị.", "Kính xin chứng giám lòng thành.",
+        "Xin cho đi đến nơi về đến chốn, gặp quý nhân trợ giúp, công việc hanh thông, bình an."),
     prayer("Hóa vàng đầu năm", "Mâm cơm, hoa quả, tiền vàng.", ANCESTORS,
         "Là ngày làm lễ tạ, tiễn đưa tiên tổ sau những ngày Tết.", "Kính xin các cụ lưu phúc lưu ân trước khi về cõi âm.",
         "Xin cho con cháu một năm mạnh khỏe, học hành tấn tới, làm ăn phát đạt."),
