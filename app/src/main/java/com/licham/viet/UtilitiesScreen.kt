@@ -18,6 +18,11 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import java.time.LocalDate
 import java.time.YearMonth
+import java.time.format.DateTimeFormatter
+
+private val VN_DATE_FMT: DateTimeFormatter = DateTimeFormatter.ofPattern("dd/MM/yyyy")
+
+fun LocalDate.show(): String = format(VN_DATE_FMT)
 
 internal val ToolRed = Color(0xFFB91C1C)
 internal val ToolSub = Color(0xFF6B7280)
