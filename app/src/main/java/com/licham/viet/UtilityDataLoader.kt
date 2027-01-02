@@ -4,7 +4,20 @@ import android.content.Context
 import org.json.JSONObject
 import java.io.File
 
-data class StarDetail(
+data class PrayerItem(
+    val id: String,
+    val category: String,
+    val title: String,
+    val offerings: String,
+    val content: String
+) {
+    fun fill(name: String, address: String, today: String): String = content
+        .replace("{ten}", name.trim().ifEmpty { "(họ và tên)" })
+        .replace("{diachi}", address.trim().ifEmpty { "(địa chỉ)" })
+        .replace("{ngay}", today)
+}
+
+data class JsonStarDetail(
     val element: String,
     val meaning: String,
     val career: String,
@@ -18,10 +31,10 @@ object UtilityDataLoader {
     private const val OVERRIDE_DIR = "utilities_override"
 
     @Volatile
-    private var cachedPrayers: List<Prayer>? = null
+    private var cachedPrayerItems: List<PrayerItem>? = null
 
     @Volatile
-    private var cachedStars: Map<String, StarDetail>? = null
+    private var cachedStars: Map<String, JsonStarDetail>? = null
 
     private fun readJson(context: Context, fileName: String, assetPath: String): JSONObject? {
         val overrideFile = File(context.filesDir, "$OVERRIDE_DIR/$fileName")
@@ -34,27 +47,57 @@ object UtilityDataLoader {
         return runCatching { JSONObject(raw) }.getOrNull()
     }
 
-    fun prayers(context: Context): List<Prayer> {
-        cachedPrayers?.let { return it }
-        val obj = readJson(context, "vankhan_full.json", ASSET_PRAYERS) ?: return PRAYERS
-        val arr = obj.optJSONArray("prayers") ?: return PRAYERS
-        val parsed = buildList {
-            for (i in 0 until arr.length()) {
-                val item = arr.optJSONObject(i) ?: continue
-                val title = item.optString("title").trim()
-                val offerings = item.optString("offerings").trim()
-                val body = item.optString("body").trim()
-                if (title.isNotEmpty() && body.isNotEmpty()) {
-                    add(Prayer(title, offerings, body))
+    private fun fallbackPrayerItems(): List<PrayerItem> = PRAYERS.mapIndexed { idx, p ->
+        val category = when {
+            "gia tiên" in p.title.lowercase() || "giỗ" in p.title.lowercase() || "hóa vàng" in p.title.lowercase() || "thanh minh" in p.title.lowercase() -> "Gia tiên"
+            "thần tài" in p.title.lowercase() || "khai trương" in p.title.lowercase() || "xe" in p.title.lowercase() -> "Tài lộc"
+            "động thổ" in p.title.lowercase() || "nhập trạch" in p.title.lowercase() || "thần linh" in p.title.lowercase() -> "Nhà cửa"
+            else -> "Lễ tiết"
+        }
+        PrayerItem(
+            id = "prayer-$idx",
+            category = category,
+            title = p.title,
+            offerings = p.offerings,
+            content = p.body
+        )
+    }
+
+    fun prayerItems(context: Context): List<PrayerItem> {
+        cachedPrayerItems?.let { return it }
+        val obj = readJson(context, "vankhan_full.json", ASSET_PRAYERS)
+        val arr = obj?.optJSONArray("prayers")
+        val parsed = if (arr != null) {
+            buildList {
+                for (i in 0 until arr.length()) {
+                    val item = arr.optJSONObject(i) ?: continue
+                    val title = item.optString("title").trim()
+                    val offerings = item.optString("offerings").trim()
+                    val body = item.optString("body").trim()
+                    if (title.isEmpty() || body.isEmpty()) continue
+                    add(
+                        PrayerItem(
+                            id = item.optString("id").trim().ifEmpty { "json-$i" },
+                            category = item.optString("category").trim().ifEmpty { "Lễ tiết" },
+                            title = title,
+                            offerings = offerings,
+                            content = body
+                        )
+                    )
                 }
             }
+        } else {
+            emptyList()
         }
-        val result = if (parsed.isNotEmpty()) parsed else PRAYERS
-        cachedPrayers = result
+        val result = if (parsed.isNotEmpty()) parsed else fallbackPrayerItems()
+        cachedPrayerItems = result
         return result
     }
 
-    fun starDetails(context: Context): Map<String, StarDetail> {
+    fun prayers(context: Context): List<Prayer> =
+        prayerItems(context).map { Prayer(it.title, it.offerings, it.content) }
+
+    fun starDetails(context: Context): Map<String, JsonStarDetail> {
         cachedStars?.let { return it }
         val obj = readJson(context, "tuvi_stars.json", ASSET_STARS) ?: return emptyMap()
         val starsObj = obj.optJSONObject("stars") ?: return emptyMap()
@@ -67,7 +110,7 @@ object UtilityDataLoader {
                 if (meaning.isEmpty()) continue
                 put(
                     key,
-                    StarDetail(
+                    JsonStarDetail(
                         element = item.optString("element").trim(),
                         meaning = meaning,
                         career = item.optString("career").trim(),
@@ -81,7 +124,6 @@ object UtilityDataLoader {
         return parsed
     }
 
-    /** Ghi đè gói JSON tải về (từ GitHub/CDN hoặc SAF import) sau khi đã kiểm tra hợp lệ. */
     fun installOverrideJson(context: Context, fileName: String, rawJson: String): Boolean {
         val safeName = when (fileName) {
             "vankhan_full.json", "tuvi_stars.json" -> fileName
@@ -93,7 +135,7 @@ object UtilityDataLoader {
 
         val dir = File(context.filesDir, OVERRIDE_DIR).apply { mkdirs() }
         File(dir, safeName).writeText(rawJson)
-        cachedPrayers = null
+        cachedPrayerItems = null
         cachedStars = null
         return true
     }
