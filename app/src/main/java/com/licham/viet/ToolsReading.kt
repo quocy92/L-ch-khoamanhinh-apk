@@ -104,6 +104,40 @@ fun PrayerTool(selected: Int, onSelect: (Int) -> Unit) {
 
 @Composable
 fun ZodiacTool(selected: Int, onSelect: (Int) -> Unit) {
+    var mode by rememberSaveable { mutableIntStateOf(0) } // 0: Theo ngày sinh, 1: Theo ngày xem
+        Choices(listOf("Theo ngày sinh", "Xem theo ngày"), mode) { mode = it }
+
+        if (mode == 1) {
+            var viewEpoch by rememberSaveable { mutableStateOf(LunarCalendar.today().toEpochDay()) }
+            val viewDate = LocalDate.ofEpochDay(viewEpoch)
+            DatePickButton("Ngày xem vận cung", viewDate) { viewEpoch = it.toEpochDay() }
+            val z = zodiacOf(viewDate)
+            val idx = ZODIACS.indexOf(z)
+            val dayElement = listOf("Mộc", "Hỏa", "Thổ", "Kim", "Thủy")[
+                CAN_NAMES.indexOf(LunarCalendar.canChiDay(viewDate).substringBefore(' ')) / 2
+            ]
+            val zElement = when (z.element) {
+                "Lửa" -> "Hỏa"
+                "Đất" -> "Thổ"
+                "Nước" -> "Thủy"
+                else -> "Kim"
+            }
+            val vibe = when (elementScore(zElement, dayElement)) {
+                2 -> "Thuận khí — dễ gặp cơ hội, hợp giao tiếp và triển khai kế hoạch."
+                1 -> "Cân bằng — giữ nhịp ổn định, ưu tiên việc quen tay."
+                else -> "Dễ hao sức — tránh quyết định vội, chú ý nghỉ ngơi."
+            }
+            Panel {
+                Text("${z.symbol} ${z.name} · ${viewDate.dayOfMonth}/${viewDate.monthValue}/${viewDate.year}",
+                    fontWeight = FontWeight.Bold, fontSize = 18.sp, color = ToolRed)
+                Text("Nguyên tố ${z.element} · Ngày ${LunarCalendar.canChiDay(viewDate)} (hành $dayElement)",
+                    color = ToolSub, fontSize = 13.sp)
+                Text(vibe, fontSize = 14.sp)
+                Button({ onSelect(idx) }, Modifier.fillMaxWidth()) {
+                    Text("Xem chi tiết ${z.name}")
+                }
+            }
+        }
     if (selected < 0) {
         var epoch by rememberSaveable { mutableStateOf(LocalDate.of(1992, 1, 1).toEpochDay()) }
         val date = LocalDate.ofEpochDay(epoch)
