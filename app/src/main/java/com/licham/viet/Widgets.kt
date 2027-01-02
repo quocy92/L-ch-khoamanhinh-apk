@@ -98,6 +98,7 @@ private fun loadUpcomingEvents(context: Context): List<WidgetEventItem> {
                 ?.let { d -> WidgetEventItem(e.name, d, d.toEpochDay() - today.toEpochDay()) }
         }
         .sortedBy { it.daysLeft }
+        .distinctBy { "${it.date.toEpochDay()}_${it.name.trim().lowercase()}" }
         .take(3)
 }
 
