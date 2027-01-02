@@ -89,11 +89,10 @@ private val TU_HOA = listOf(
 /** Bảng miếu/vượng/đắc/hãm rút gọn theo địa chi (0=Tý .. 11=Hợi). */
 private val BRIGHTNESS_TABLE: Map<String, List<StarBrightness>> = mapOf(
     "Tử Vi" to listOf(
-            StarBrightness.B, StarBrightness.D, StarBrightness.M, StarBrightness.V,
-            StarBrightness.V, StarBrightness.M, StarBrightness.M, StarBrightness.D,
-            StarBrightness.M, StarBrightness.V, StarBrightness.V, StarBrightness.B
-        )
-    },
+        StarBrightness.B, StarBrightness.D, StarBrightness.M, StarBrightness.V,
+        StarBrightness.V, StarBrightness.M, StarBrightness.M, StarBrightness.D,
+        StarBrightness.M, StarBrightness.V, StarBrightness.V, StarBrightness.B
+    ),
     "Thiên Cơ" to listOf(
         StarBrightness.M, StarBrightness.H, StarBrightness.V, StarBrightness.V,
         StarBrightness.D, StarBrightness.H, StarBrightness.M, StarBrightness.H,
