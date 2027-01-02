@@ -3,7 +3,6 @@ package com.licham.viet
 import android.content.Context
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -21,14 +20,17 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
+import kotlin.math.roundToInt
 
 private val TreeBlue = Color(0xFF004AAD)
 private val TreeGold = Color(0xFFFBBF24)
@@ -159,7 +161,6 @@ private fun computeTreeLayout(members: List<FamilyMember>): List<TreeNodeLayout>
         leafCounter += 0.6f
     }
 
-    // Bổ sung thành viên mồ côi/vòng lặp nếu có
     members.filter { it.id !in visited }.forEachIndexed { idx, m ->
         result += TreeNodeLayout(m, leafCounter + idx, (m.generation - 1).coerceAtLeast(0))
     }
@@ -169,6 +170,7 @@ private fun computeTreeLayout(members: List<FamilyMember>): List<TreeNodeLayout>
 @Composable
 fun GiaPhaTool() {
     val context = LocalContext.current
+    val density = LocalDensity.current
     val loaded = remember(context) { GiaPhaStore.load(context) }
 
     var clanName by rememberSaveable { mutableStateOf(loaded.first) }
@@ -177,7 +179,6 @@ fun GiaPhaTool() {
     var selectedId by rememberSaveable { mutableStateOf(loaded.second.firstOrNull()?.id.orEmpty()) }
     var showAddForm by rememberSaveable { mutableStateOf(false) }
 
-    // Form thêm thành viên
     var newName by rememberSaveable { mutableStateOf("") }
     var newSpouse by rememberSaveable { mutableStateOf("") }
     var newParentId by rememberSaveable { mutableStateOf(loaded.second.firstOrNull()?.id.orEmpty()) }
@@ -204,8 +205,8 @@ fun GiaPhaTool() {
 
     val maxX = (layouts.maxOfOrNull { it.xIndex } ?: 0f) + 1f
     val maxDepth = (layouts.maxOfOrNull { it.depth } ?: 0) + 1
-    val canvasWidth = (maxX * (nodeWidth + colGap) + colGap).coerceAtLeast(360.dp)
-    val canvasHeight = (maxDepth * (nodeHeight + rowGap) + rowGap).coerceAtLeast(240.dp)
+    val canvasWidth = ((nodeWidth + colGap).value * maxX + colGap.value).dp.coerceAtLeast(360.dp)
+    val canvasHeight = ((nodeHeight + rowGap).value * maxDepth + rowGap.value).dp.coerceAtLeast(240.dp)
 
     Panel {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -320,7 +321,6 @@ fun GiaPhaTool() {
         }
     }
 
-    // Khung vẽ cây gia phả nhiều đời
     Surface(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(16.dp),
@@ -362,12 +362,12 @@ fun GiaPhaTool() {
                 val m = node.member
                 val isSelected = m.id == selectedId
                 val isMatch = m.id in matchedIds
-                val offsetX = colGap + (nodeWidth + colGap) * node.xIndex
-                val offsetY = (rowGap / 2) + (nodeHeight + rowGap) * node.depth
+                val offsetXPx = with(density) { (colGap + (nodeWidth + colGap) * node.xIndex).roundToPx() }
+                val offsetYPx = with(density) { ((rowGap / 2) + (nodeHeight + rowGap) * node.depth).roundToPx() }
 
                 Surface(
                     modifier = Modifier
-                        .offset(x = offsetX, y = offsetY)
+                        .offset { IntOffset(offsetXPx, offsetYPx) }
                         .size(width = nodeWidth, height = nodeHeight)
                         .clip(RoundedCornerShape(14.dp))
                         .clickable { selectedId = m.id },
