@@ -1,0 +1,94 @@
+{
+  "version": 1,
+  "clanName": "Gia phả họ mẫu (nhiều đời)",
+  "members": [
+    {
+      "id": "g1_1",
+      "name": "Cụ Tổ Nguyễn Văn A",
+      "spouse": "Cụ Bà Trần Thị B",
+      "generation": 1,
+      "parentId": null,
+      "birthYear": 1910,
+      "deathYear": 1988,
+      "branch": "Chi trưởng",
+      "note": "Thủy tổ lập nghiệp tại quê nhà."
+    },
+    {
+      "id": "g2_1",
+      "name": "Nguyễn Văn C",
+      "spouse": "Lê Thị D",
+      "generation": 2,
+      "parentId": "g1_1",
+      "birthYear": 1938,
+      "deathYear": 2014,
+      "branch": "Chi trưởng",
+      "note": "Trưởng nam, giữ nhà thờ họ."
+    },
+    {
+      "id": "g2_2",
+      "name": "Nguyễn Văn E",
+      "spouse": "Phạm Thị F",
+      "generation": 2,
+      "parentId": "g1_1",
+      "birthYear": 1944,
+      "deathYear": null,
+      "branch": "Chi thứ",
+      "note": "Phát triển chi thứ tại miền Trung."
+    },
+    {
+      "id": "g3_1",
+      "name": "Nguyễn Minh G",
+      "spouse": "Hoàng Thị H",
+      "generation": 3,
+      "parentId": "g2_1",
+      "birthYear": 1968,
+      "deathYear": null,
+      "branch": "Chi trưởng",
+      "note": "Phụ trách quỹ khuyến học dòng tộc."
+    },
+    {
+      "id": "g3_2",
+      "name": "Nguyễn Thị K",
+      "spouse": "Đỗ Văn L",
+      "generation": 3,
+      "parentId": "g2_1",
+      "birthYear": 1972,
+      "deathYear": null,
+      "branch": "Chi trưởng",
+      "note": "Hậu duệ đời 3."
+    },
+    {
+      "id": "g3_3",
+      "name": "Nguyễn Quốc M",
+      "spouse": "Vũ Thị N",
+      "generation": 3,
+      "parentId": "g2_2",
+      "birthYear": 1975,
+      "deathYear": null,
+      "branch": "Chi thứ",
+      "note": "Hậu duệ đời 3."
+    },
+    {
+      "id": "g4_1",
+      "name": "Nguyễn Gia P",
+      "spouse": null,
+      "generation": 4,
+      "parentId": "g3_1",
+      "birthYear": 1998,
+      "deathYear": null,
+      "branch": "Chi trưởng",
+      "note": "Đời 4."
+    },
+    {
+      "id": "g4_2",
+      "name": "Nguyễn Bảo Q",
+      "spouse": null,
+      "generation": 4,
+      "parentId": "g3_3",
+      "birthYear": 2004,
+      "deathYear": null,
+      "branch": "Chi thứ",
+      "note": "Đời 4."
+    }
+  ]
+}
