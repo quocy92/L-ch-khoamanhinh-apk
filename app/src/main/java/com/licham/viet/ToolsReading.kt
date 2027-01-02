@@ -19,16 +19,108 @@ import androidx.compose.ui.unit.sp
 import java.time.LocalDate
 import java.util.Locale
 
+data class Prayer(
+    val title: String,
+    val offerings: String,
+    val body: String
+)
+
+val PRAYERS: List<Prayer> = listOf(
+    Prayer(
+        title = "Gia tiên mùng 1, ngày rằm",
+        offerings = "Hương, hoa tươi, ngũ quả, trầu cau, nước sạch, mâm cơm chay hoặc mặn.",
+        body = "Nam mô A Di Đà Phật! (3 lần)\n\n" +
+            "Con lạy chín phương Trời, mười phương Chư Phật, Chư Phật mười phương.\n" +
+            "Con kính lạy Hoàng Thiên Hậu Thổ, chư vị Tôn thần.\n" +
+            "Con kính lạy Cao Tằng Tổ khảo, Cao Tằng Tổ tỷ, Thúc Bá Đệ Huynh, Cô Di Tỷ Muội nội ngoại hai bên.\n\n" +
+            "Tín chủ con là {ten}, ngụ tại {diachi}.\n\n" +
+            "Hôm nay là {ngay}. Nhân ngày sóc vọng, con cháu thành tâm sắm sửa hương hoa, lễ vật dâng lên trước án.\n\n" +
+            "Cúi xin gia tiên tiền tổ chứng giám lòng thành, phù hộ độ trì cho toàn gia mạnh khỏe, bình an, công việc hanh thông, trên dưới thuận hòa.\n\n" +
+            "Nam mô A Di Đà Phật! (3 lần)"
+    ),
+    Prayer(
+        title = "Thần Tài – Thổ Địa",
+        offerings = "Hương, hoa cúc/hoa đồng tiền, trái cây, nước, rượu, vàng mã, lễ mặn hoặc chay tùy tâm.",
+        body = "Nam mô A Di Đà Phật! (3 lần)\n\n" +
+            "Con lạy chín phương Trời, mười phương Chư Phật, Chư Phật mười phương.\n" +
+            "Con kính lạy ngài Hoàng Thiên Hậu Thổ, chư vị Tôn thần.\n" +
+            "Con kính lạy ngài Thần Tài tiền vị, ngài Thổ Địa chính thần.\n\n" +
+            "Tín chủ con là {ten}, ngụ tại {diachi}.\n\n" +
+            "Hôm nay là {ngay}, tín chủ con thành tâm dâng lễ cầu tài lộc, buôn may bán đắt, khách hàng thuận hòa, gia đạo yên vui.\n\n" +
+            "Nam mô A Di Đà Phật! (3 lần)"
+    ),
+    Prayer(
+        title = "Nhập trạch về nhà mới",
+        offerings = "Mâm ngũ quả, hoa tươi, hương đèn, trầu cau, gạo muối, nước sạch, mâm cơm cúng.",
+        body = "Nam mô A Di Đà Phật! (3 lần)\n\n" +
+            "Con lạy chín phương Trời, mười phương Chư Phật, Chư Phật mười phương.\n" +
+            "Con kính lạy Hoàng Thiên Hậu Thổ, chư vị Tôn thần, Bản cảnh Thành Hoàng, Thổ Địa, Táo Phủ Thần Quân.\n\n" +
+            "Tín chủ con là {ten}, ngụ tại {diachi}.\n\n" +
+            "Hôm nay là {ngay}, gia đình con dọn về nhà mới. Cúi xin chư vị cho phép an cư lập bát hương, phù hộ nhà cửa bình yên, vượng khí.\n\n" +
+            "Nam mô A Di Đà Phật! (3 lần)"
+    ),
+    Prayer(
+        title = "Khai trương, mở hàng",
+        offerings = "Hương, hoa, ngũ quả, bánh kẹo, nước, gà luộc hoặc xôi chè, bộ lễ khai trương.",
+        body = "Nam mô A Di Đà Phật! (3 lần)\n\n" +
+            "Con lạy chín phương Trời, mười phương Chư Phật, Chư Phật mười phương.\n" +
+            "Con kính lạy Hoàng Thiên Hậu Thổ, chư vị Tôn thần cai quản xứ này.\n\n" +
+            "Tín chủ con là {ten}, ngụ tại {diachi}.\n\n" +
+            "Hôm nay là {ngay}, tín chủ con khởi sự khai trương. Kính xin chư vị chứng giám, cho đầu xuôi đuôi lọt, phát đạt bền vững.\n\n" +
+            "Nam mô A Di Đà Phật! (3 lần)"
+    ),
+    Prayer(
+        title = "Động thổ, sửa chữa",
+        offerings = "Hương, hoa, ngũ quả, trầu cau, rượu, gạo muối, xôi gà/lễ chay tùy nghi.",
+        body = "Nam mô A Di Đà Phật! (3 lần)\n\n" +
+            "Con lạy chín phương Trời, mười phương Chư Phật, Chư Phật mười phương.\n" +
+            "Con kính lạy Hoàng Thiên Hậu Thổ, Long Mạch Tôn Thần, Thổ Công Thổ Địa.\n\n" +
+            "Tín chủ con là {ten}, ngụ tại {diachi}.\n\n" +
+            "Hôm nay là {ngay}, tín chủ con khởi công động thổ. Xin chư vị che chở, thi công an toàn, vạn sự hanh thông.\n\n" +
+            "Nam mô A Di Đà Phật! (3 lần)"
+    ),
+    Prayer(
+        title = "Cúng xe, xuất hành",
+        offerings = "Hương, hoa, trái cây, nước, trầu cau, bánh kẹo.",
+        body = "Nam mô A Di Đà Phật! (3 lần)\n\n" +
+            "Con lạy chín phương Trời, mười phương Chư Phật, Chư Phật mười phương.\n" +
+            "Con kính lạy chư vị Tôn thần, Tiền đạo thần linh.\n\n" +
+            "Tín chủ con là {ten}, ngụ tại {diachi}.\n\n" +
+            "Hôm nay là {ngay}, tín chủ con cầu bình an trên mọi nẻo đường, đi đến nơi về đến chốn.\n\n" +
+            "Nam mô A Di Đà Phật! (3 lần)"
+    ),
+    Prayer(
+        title = "Cúng tất niên, giao thừa",
+        offerings = "Hương, đèn, hoa tươi, ngũ quả, mâm cỗ mặn/chay, trà rượu, trầu cau.",
+        body = "Nam mô A Di Đà Phật! (3 lần)\n\n" +
+            "Con lạy chín phương Trời, mười phương Chư Phật, Chư Phật mười phương.\n" +
+            "Con kính lạy Hoàng Thiên Hậu Thổ, chư vị Tôn thần và gia tiên nội ngoại.\n\n" +
+            "Tín chủ con là {ten}, ngụ tại {diachi}.\n\n" +
+            "Hôm nay là {ngay}, gia đình con dâng lễ tạ ơn năm cũ đã qua, cầu năm mới an khang thịnh vượng.\n\n" +
+            "Nam mô A Di Đà Phật! (3 lần)"
+    ),
+    Prayer(
+        title = "Giỗ chạp, thanh minh",
+        offerings = "Hương, hoa, ngũ quả, trầu cau, trà rượu, mâm cơm gia tiên.",
+        body = "Nam mô A Di Đà Phật! (3 lần)\n\n" +
+            "Con lạy chín phương Trời, mười phương Chư Phật, Chư Phật mười phương.\n" +
+            "Con kính lạy gia tiên tiền tổ, chư hương linh nội ngoại.\n\n" +
+            "Tín chủ con là {ten}, ngụ tại {diachi}.\n\n" +
+            "Hôm nay là {ngay}, con cháu sum họp tưởng nhớ công đức tổ tiên, nguyện cầu gia đạo bình an.\n\n" +
+            "Nam mô A Di Đà Phật! (3 lần)"
+    )
+)
+
 @Composable
-private fun MenuRow(title: String, subtitle: String, onClick: () -> Unit) = Surface(
+private fun PrayerMenuRow(title: String, subtitle: String, onClick: () -> Unit) = Surface(
     onClick = onClick,
     modifier = Modifier.fillMaxWidth(),
     shape = RoundedCornerShape(16.dp),
     color = Color.White,
-    border = BorderStroke(1.dp, CardBorder)
+    border = BorderStroke(1.dp, Color(0xFFE2E8F0))
 ) {
     Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
-        Text("$title  ›", fontWeight = FontWeight.SemiBold, fontSize = 16.sp)
+        Text("$title  ›", fontWeight = FontWeight.SemiBold, fontSize = 16.sp, color = Color(0xFF0F172A))
         Text(subtitle, color = ToolSub, fontSize = 13.sp, maxLines = 1)
     }
 }
@@ -47,7 +139,7 @@ fun PrayerTool(selected: Int, onSelect: (Int) -> Unit) {
 
         filtered.forEach { p ->
             val realIndex = items.indexOfFirst { it.id == p.id }.coerceAtLeast(0)
-            MenuRow(
+            PrayerMenuRow(
                 title = p.title,
                 subtitle = "${p.category} · Lễ vật: ${p.offerings}"
             ) { onSelect(realIndex) }
@@ -175,10 +267,17 @@ fun ZodiacTool(selected: Int, onSelect: (Int) -> Unit) {
                 else -> "Dễ hao sức — tránh quyết định vội, chú ý nghỉ ngơi."
             }
             Panel {
-                Text("${z.symbol} ${z.name} · ${viewDate.dayOfMonth}/${viewDate.monthValue}/${viewDate.year}",
-                    fontWeight = FontWeight.Bold, fontSize = 18.sp, color = ToolRed)
-                Text("Nguyên tố ${z.element} · Ngày ${LunarCalendar.canChiDay(viewDate)} (hành $dayElement)",
-                    color = ToolSub, fontSize = 13.sp)
+                Text(
+                    "${z.symbol} ${z.name} · ${viewDate.dayOfMonth}/${viewDate.monthValue}/${viewDate.year}",
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 18.sp,
+                    color = ToolRed
+                )
+                Text(
+                    "Nguyên tố ${z.element} · Ngày ${LunarCalendar.canChiDay(viewDate)} (hành $dayElement)",
+                    color = ToolSub,
+                    fontSize = 13.sp
+                )
                 Text(vibe, fontSize = 14.sp)
                 Button({ onSelect(idx) }, Modifier.fillMaxWidth()) {
                     Text("Xem chi tiết ${z.name}")
@@ -189,7 +288,7 @@ fun ZodiacTool(selected: Int, onSelect: (Int) -> Unit) {
         ZODIACS.forEachIndexed { i, z ->
             val next = ZODIACS[(i + 1) % 12]
             val end = LocalDate.of(2001, next.month, next.day).minusDays(1)
-            MenuRow("${z.symbol} ${z.name}", "${z.day}/${z.month} – ${end.dayOfMonth}/${end.monthValue}") { onSelect(i) }
+            PrayerMenuRow("${z.symbol} ${z.name}", "${z.day}/${z.month} – ${end.dayOfMonth}/${end.monthValue}") { onSelect(i) }
         }
         return
     }
