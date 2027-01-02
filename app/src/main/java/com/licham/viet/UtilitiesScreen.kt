@@ -30,17 +30,12 @@ private val ToolSurface = Color(0xFFF8FAFC)
 private data class UtilityMenuItem(
     val id: Int,
     val title: String,
-    val tag: String,
-    val badge: String
-)
-   private data class UtilityMenuItem(
-    val id: Int,
-    val title: String,
     val icon: String,
     val tag: String
 )
+
 private val UTILITY_ITEMS = listOf(
-     UtilityMenuItem(0, "Ngày tốt xấu", "17", "Lịch"),
+    UtilityMenuItem(0, "Ngày tốt xấu", "17", "Lịch"),
     UtilityMenuItem(1, "Tử Vi", "🔮", "Luận giải"),
     UtilityMenuItem(2, "Văn Khấn", "🙏", "Nghi lễ"),
     UtilityMenuItem(3, "Phong thủy", "🧭", "Hướng"),
@@ -48,7 +43,7 @@ private val UTILITY_ITEMS = listOf(
     UtilityMenuItem(5, "Thước Lỗ Ban", "📏", "Đo đạc"),
     UtilityMenuItem(6, "Xem tuổi", "🤝", "Hợp xung"),
     UtilityMenuItem(7, "Thần số học", "1234", "Số học"),
-    UtilityMenuItem(8, "12 Cung Hoàng đạo", "♈", "Cung")
+    UtilityMenuItem(8, "12 Cung Hoàng đạo", "♈", "Cung"),
     UtilityMenuItem(9, "Gia phả", "🌳", "Dòng tộc")
 )
 
@@ -115,7 +110,7 @@ fun UtilitiesScreen() {
                                 horizontalAlignment = Alignment.CenterHorizontally,
                                 verticalArrangement = Arrangement.Center
                             ) {
-                                Text(item.tag, fontSize = 22.sp, fontWeight = FontWeight.Bold, color = ToolBlue)
+                                Text(item.icon, fontSize = 22.sp, fontWeight = FontWeight.Bold, color = ToolBlue)
                                 Spacer(Modifier.height(6.dp))
                                 Text(
                                     item.title,
