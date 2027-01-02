@@ -80,7 +80,7 @@ private data class NumerologyFullReport(
 )
 
 private object LocalNumerologyEngine {
-    private val PYTHAGORAS = mapOf(
+    private val PYTHAGORAS: Map<Char, Int> = mapOf(
         'a' to 1, 'j' to 1, 's' to 1,
         'b' to 2, 'k' to 2, 't' to 2,
         'c' to 3, 'l' to 3, 'u' to 3,
@@ -103,16 +103,16 @@ private object LocalNumerologyEngine {
         Triple("Mũi tên Sáng tạo (3-6-9)", listOf(3, 6, 9), "Tư duy thẩm mỹ, linh hoạt ý tưởng và truyền cảm hứng.")
     )
 
-    private val YEAR_THEMES = mapOf(
-        1 to ("Khởi đầu mới", "Mở dự án, định hình hướng đi độc lập."),
-        2 to ("Kết nối & hợp tác", "Lắng nghe, xây dựng mối quan hệ và sự cân bằng."),
-        3 to ("Sáng tạo & giao tiếp", "Thể hiện bản thân, học kỹ năng và mở rộng mạng lưới."),
-        4 to ("Nền tảng & kỷ luật", "Tích lũy, tối ưu quy trình, xử lý việc thực tế."),
-        5 to ("Chuyển dịch & cơ hội", "Thích nghi nhanh, đổi mới, đi lại và thử nghiệm."),
-        6 to ("Trách nhiệm & gia đình", "Chăm sóc tổ ấm, cam kết dài hạn, hoàn thiện cam kết."),
-        7 to ("Chiêm nghiệm & chiều sâu", "Rà soát chiến lược, học hỏi chuyên sâu, giữ sức khỏe."),
-        8 to ("Thành tựu & tài chính", "Gặt hái, quản trị dòng tiền, mở rộng quy mô có kiểm soát."),
-        9 to ("Hoàn tất & chuyển giao", "Tổng kết chu kỳ, buông bỏ phần dư thừa để đón vòng mới.")
+    private val YEAR_THEMES: Map<Int, Pair<String, String>> = mapOf(
+        1 to ("Khởi đầu mới" to "Mở dự án, định hình hướng đi độc lập."),
+        2 to ("Kết nối & hợp tác" to "Lắng nghe, xây dựng mối quan hệ và sự cân bằng."),
+        3 to ("Sáng tạo & giao tiếp" to "Thể hiện bản thân, học kỹ năng và mở rộng mạng lưới."),
+        4 to ("Nền tảng & kỷ luật" to "Tích lũy, tối ưu quy trình, xử lý việc thực tế."),
+        5 to ("Chuyển dịch & cơ hội" to "Thích nghi nhanh, đổi mới, đi lại và thử nghiệm."),
+        6 to ("Trách nhiệm & gia đình" to "Chăm sóc tổ ấm, cam kết dài hạn, hoàn thiện cam kết."),
+        7 to ("Chiêm nghiệm & chiều sâu" to "Rà soát chiến lược, học hỏi chuyên sâu, giữ sức khỏe."),
+        8 to ("Thành tựu & tài chính" to "Gặt hái, quản trị dòng tiền, mở rộng quy mô có kiểm soát."),
+        9 to ("Hoàn tất & chuyển giao" to "Tổng kết chu kỳ, buông bỏ phần dư thừa để đón vòng mới.")
     )
 
     private fun reduceKeepMaster(n: Int): Pair<Int, String> {
@@ -228,10 +228,10 @@ private object LocalNumerologyEngine {
         }
         val chartCounts = (1..9).associateWith { d -> chartDigits.count { it == d } }
 
-        val presentArrows = ARROW_DEFS
+        val presentArrows: List<Pair<String, String>> = ARROW_DEFS
             .filter { (_, seq, _) -> seq.all { (chartCounts[it] ?: 0) > 0 } }
             .map { (nameArrow, _, desc) -> nameArrow to desc }
-        val missingArrows = ARROW_DEFS
+        val missingArrows: List<Pair<String, String>> = ARROW_DEFS
             .filter { (_, seq, _) -> seq.all { (chartCounts[it] ?: 0) == 0 } }
             .map { (nameArrow, _, desc) -> "Thiếu $nameArrow" to "Cần bù đắp: $desc" }
 
@@ -253,7 +253,7 @@ private object LocalNumerologyEngine {
         val potentialFormula = if (potentialNumbers.isEmpty()) "Chưa có" else "Xuất hiện $maxFreq lần: ${potentialNumbers.joinToString(", ")}"
 
         val karmicDebts = setOf(13, 14, 16, 19)
-        val karmicChecks = listOf(
+        val karmicChecks: List<Pair<String, String>> = listOf(
             "Ngày sinh" to if (birth.dayOfMonth in karmicDebts) "Có số nghiệp quả ${birth.dayOfMonth}" else "Không có",
             "Số chủ đạo" to if (birthDigitsSum in karmicDebts) "Có số nghiệp quả $birthDigitsSum" else "Không có",
             "Họ tên" to if (rawNameSum in karmicDebts || totalNameSum in karmicDebts) "Có số nghiệp quả" else "Không có"
@@ -262,8 +262,8 @@ private object LocalNumerologyEngine {
         val cycleStartYear = targetYear - (personalYear - 1)
         val nineYearCycle = (1..9).map { step ->
             val yr = cycleStartYear + (step - 1)
-            val (theme, summary) = YEAR_THEMES.getValue(step)
-            NineYearSlot(step, yr, theme, summary)
+            val pair = YEAR_THEMES[step] ?: ("Chu kỳ $step" to "")
+            NineYearSlot(step, yr, pair.first, pair.second)
         }
 
         return NumerologyFullReport(
@@ -314,11 +314,11 @@ fun Panel(content: @Composable ColumnScope.() -> Unit) = Surface(
 
 @Composable
 fun Rows(items: List<Pair<String, String>>) = Panel {
-    items.forEachIndexed { idx, (k, v) ->
+    items.forEachIndexed { idx, pair ->
         if (idx > 0) HorizontalDivider(color = NumBorder)
         Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(k, fontWeight = FontWeight.SemiBold, color = NumBlue, fontSize = 13.sp)
-            Text(v, color = Color(0xFF0F172A), fontSize = 14.sp)
+            Text(pair.first, fontWeight = FontWeight.SemiBold, color = NumBlue, fontSize = 13.sp)
+            Text(pair.second, color = Color(0xFF0F172A), fontSize = 14.sp)
         }
     }
 }
@@ -418,7 +418,8 @@ fun NumerologyTool() {
                     }
                 }
                 Choices(listOf("Mũi tên cá tính", "Mũi tên thiếu hụt"), arrowTab) { arrowTab = it }
-                val listArrows = if (arrowTab == 0) report.presentArrows else report.missingArrows
+                val listArrows: List<Pair<String, String>> =
+                    if (arrowTab == 0) report.presentArrows else report.missingArrows
                 if (listArrows.isEmpty()) {
                     Text(
                         if (arrowTab == 0) "Chưa hình thành mũi tên cá tính đầy đủ." else "Không có mũi tên thiếu hụt.",
@@ -472,7 +473,7 @@ fun NumerologyTool() {
                 Rows(report.karmicChecks)
             }
             NumAccordion("4 năng lực bẩm sinh", expanded = false) {
-                Rows(report.aptitudes.map { it.key to "${it.value} chữ cái" })
+                Rows(report.aptitudes.entries.map { it.key to "${it.value} chữ cái" })
             }
         }
     }
