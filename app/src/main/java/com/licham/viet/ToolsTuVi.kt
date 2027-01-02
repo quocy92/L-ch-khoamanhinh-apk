@@ -35,7 +35,10 @@ fun TuViTool(initialMode: Int = 0) {
         DatePickButton("Ngày xem", date) { epoch = it.toEpochDay() }
         val luck = remember(epoch, birth) { dayLuck(date, birth) }
         Panel {
-            Text("Tuổi ${canChiOf(birth)} ngày ${date.show()}", fontWeight = FontWeight.Bold)
+            Text(
+                "Tuổi ${canChiOf(birth)} ngày ${date.dayOfMonth}/${date.monthValue}/${date.year}",
+                fontWeight = FontWeight.Bold
+            )
             luck.scores.forEach { (n, s) ->
                 Row {
                     Text(n, Modifier.weight(1f))
